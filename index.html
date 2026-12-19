@@ -170,7 +170,7 @@ body:not(.chat) #note{position:fixed;left:0;right:var(--side);bottom:max(14px,en
 .a{margin-top:12px}
 .a h2{font-size:23px;line-height:1.2;margin-bottom:9px}
 .from{margin:0 0 26px;padding:13px 16px 10px;border-radius:18px;background:var(--tint);font-size:15px;line-height:1.4}
-.a p{margin:0 0 12px;max-width:66ch}
+.a p{margin:0 0 12px;max-width:66ch}.a>h3{font:700 18.500px/1.3 Overpass,sans-serif;margin:24px 0 7px}
 .a .lead{font-size:18px}.tel{white-space:nowrap;color:var(--link);font-weight:600;text-decoration:none}
 .a ul.l,.a ol{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:9px;max-width:66ch}
 .a ul.l li{position:relative;padding-left:22px}.a ul.l li::before{content:"";position:absolute;left:2px;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--accent)}
@@ -259,21 +259,22 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="kb.js?v=20261219f"></script>
-<script src="answers.js?v=20261219f"></script>
-<script src="questions.js?v=20261219f"></script>
-<script src="people.js?v=20261219f"></script>
-<script src="media.js?v=20261219f"></script>
-<script src="think.js?v=20261219f"></script>
-<script src="persona.js?v=20261219f"></script>
-<script src="talk.js?v=20261219f"></script>
-<script src="world.js?v=20261219f"></script>
-<script src="guess.js?v=20261219f"></script>
-<script src="talkback.js?v=20261219f"></script>
-<script src="engine.js?v=20261219f"></script>
-<script src="voice/voice.js?v=20261219f"></script>
-<script src="check.js?v=20261219f"></script>
-<script src="chats.js?v=20261219f"></script>
+<script src="kb.js?v=20261219g"></script>
+<script src="answers.js?v=20261219g"></script>
+<script src="depth.js?v=20261219g"></script>
+<script src="questions.js?v=20261219g"></script>
+<script src="people.js?v=20261219g"></script>
+<script src="media.js?v=20261219g"></script>
+<script src="think.js?v=20261219g"></script>
+<script src="persona.js?v=20261219g"></script>
+<script src="talk.js?v=20261219g"></script>
+<script src="world.js?v=20261219g"></script>
+<script src="guess.js?v=20261219g"></script>
+<script src="talkback.js?v=20261219g"></script>
+<script src="engine.js?v=20261219g"></script>
+<script src="voice/voice.js?v=20261219g"></script>
+<script src="check.js?v=20261219g"></script>
+<script src="chats.js?v=20261219g"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -313,6 +314,7 @@ function card(a, live, u) {
   for (const b of a.blocks) {
     if (b.person) { const h = el('div', 'who'), x = el('div'); x.append(el('h2', '', b.person.n), el('p', '', b.person.r)); h.append(face(b.person), x); c.append(h); }
     if (b.people) { const d = el('div', 'crew'); b.people.forEach(p => { const k = el('button'), x = el('span'); k.type = 'button'; x.append(el('b', '', p.n), el('small', '', p.r)); k.append(face(p), x); k.onclick = () => send(p.n); d.append(k); }); c.append(later(d)); }
+    if (b.h) c.append(later(el('h3', '', b.h)));
     if (b.p) { const p = el('p', b.lead ? 'lead' : '');
       if (live && b.lead) b.p.match(/\(050\) 447-70-63\S*|\S+/g).forEach(w => { const s = rich(el('span', 'w'), w + ' '); s.style.animationDelay = n++ * 22 + 'ms'; p.append(s); }); else { rich(p, b.p); later(p); } c.append(p); }
     if (b.list || b.steps) { const l = el(b.steps ? 'ol' : 'ul', b.steps ? '' : 'l'); (b.list || b.steps).forEach(t => { const li = el('li'); li.append(rich(el('span'), t)); l.append(later(li)); }); c.append(l); }
@@ -335,7 +337,7 @@ function card(a, live, u) {
   if (a.cta) { const b = el('button', 'cta'); b.type = 'button'; b.innerHTML = CLIP; const s = el('span'); s.append(el('b', '', 'Перевір своє медіа'), el('small', '', '14 запитань і список, що виправити')); b.append(s); b.onclick = () => openCheck(a.site); c.append(later(b)); }
   return c;
 }
-const plain = a => [a.title, ...a.blocks.flatMap(b => (b.person ? b.person.n + ', ' + b.person.r : '') || (b.people || []).map(p => p.n + ', ' + p.r).join('\n') || b.p || (b.doc ? (b.doc.q ? '«' + b.doc.q + '»' + (b.doc.by ? ' ' + b.doc.by : '') + '\n' : '') + b.doc.n + '\n' + SRC[b.doc.s][2] : '') || (b.growth || []).map(x => x[0] + ': ' + x[1]).join('\n') || (b.list || b.steps || []).map((t, i) => (b.steps ? i + 1 + '. ' : '- ') + t).join('\n') || (b.chips || []).join(', ') || (b.tiles || []).map(t => t[1] + ' ' + t[0]).join(', ') || (b.chart || []).map(y => y + ': ' + DATA.years[y].t).join('\n')), ...(a.also || []).filter(x => x.p).map(x => x.t + '\n' + x.p), ...a.src.filter(s => SRC[s]).map(s => SRC[s][0] + ': ' + SRC[s][2])].filter(Boolean).join('\n\n');
+const plain = a => [a.title, ...a.blocks.flatMap(b => (b.person ? b.person.n + ', ' + b.person.r : '') || (b.people || []).map(p => p.n + ', ' + p.r).join('\n') || b.h || b.p || (b.doc ? (b.doc.q ? '«' + b.doc.q + '»' + (b.doc.by ? ' ' + b.doc.by : '') + '\n' : '') + b.doc.n + '\n' + SRC[b.doc.s][2] : '') || (b.growth || []).map(x => x[0] + ': ' + x[1]).join('\n') || (b.list || b.steps || []).map((t, i) => (b.steps ? i + 1 + '. ' : '- ') + t).join('\n') || (b.chips || []).join(', ') || (b.tiles || []).map(t => t[1] + ' ' + t[0]).join(', ') || (b.chart || []).map(y => y + ': ' + DATA.years[y].t).join('\n')), ...(a.also || []).filter(x => x.p).map(x => x.t + '\n' + x.p), ...a.src.filter(s => SRC[s]).map(s => SRC[s][0] + ': ' + SRC[s][2])].filter(Boolean).join('\n\n');
 
 const COPY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M15 5.5A2.5 2.5 0 0 0 12.500 4H6.500A2.500 2.500 0 0 0 4 6.500v6A2.500 2.500 0 0 0 5.500 15"/></svg>', OKI = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
 const P = { edit: 'M14.500 5.500l4 4M4 20l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20Z', share: 'M12 15V3.500M7.500 7.800 12 3.300l4.500 4.500M5 12.500V18a2.500 2.500 0 0 0 2.500 2.500h9A2.500 2.500 0 0 0 19 18v-5.500', redo: 'M20 11.500A8 8 0 1 0 18 17M20 5.500v6h-6', thumb: 'M7 10.500V20M7 10.500l4-7.500a2.500 2.500 0 0 1 2.500 2.500V9h4.700a2 2 0 0 1 2 2.400l-1.300 7a2 2 0 0 1-2 1.600H5a1.500 1.500 0 0 1-1.500-1.500V12A1.500 1.500 0 0 1 5 10.500h2Z', link: 'M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1', bin: 'M4.500 6.500h15M9.500 6V4.500A1.500 1.500 0 0 1 11 3h2a1.500 1.500 0 0 1 1.500 1.500V6M6.500 6.500l.8 12a2 2 0 0 0 2 1.900h5.400a2 2 0 0 0 2-1.900l.8-12' };
