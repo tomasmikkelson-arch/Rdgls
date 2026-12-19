@@ -25,6 +25,7 @@ const Finder = (() => {
   const slug = n => { const k = Object.keys(REG).find(k => n.startsWith(k) || n.includes(k)); return k && REG[k]; };
   const CITY = [['chernivtsi', /черн(и|о)в(ц|ец)|буковин/], ['chernihiv', /черниг(и|о)в/], ['odesa', /одес/], ['lviv', /льв(и|о)в/], ['kharkiv', /харк(и|о)в/], ['kherson', /херсон/], ['zaporizhzhia', /запор(и|о)ж/], ['mykolaiv', /(микола|никола)[ие]в/], ['dnipropetrovsk', /(^| )дн(и|е)пр/], ['poltava', /полтав/], ['sumy', /(^| )сум(и|ы|ах|ськ|ск|щин)/], ['rivne', /(^| )р(и|о)вн(е|о|ен|еш)/], ['volyn', /волин|луцьк|луцк/], ['ternopil', /терноп/], ['khmelnytskyi', /хмельн/], ['zhytomyr', /житом/], ['vinnytsia', /винни/], ['cherkasy', /черкас/], ['kirovohrad', /кропивниц|кировогр/], ['zakarpattia', /закарп|ужгород/], ['ivano-frankivsk', /франк(и|о)вс?ь?к/], ['donetsk', /донец|донеч|(^| )славянськ|краматорс/], ['luhansk', /луган/], ['crimea', /(^| )к(ри|ры)м/], ['kyiv', /(^| )ки(и|е)в/]];
   const NAME = Object.fromEntries('елена-олена алексей-олексій александр-олександр александра-олександра екатерина-катерина владимир-володимир николай-микола сергей-сергій ирина-ірина анна-ганна евгений-євген евгения-євгенія дмитрий-дмитро андрей-андрій юрий-юрій виталий-віталій анастасия-анастасія наталья-наталія светлана-світлана ольга-ольга михаил-михайло виктория-вікторія алена-альона'.split(' ').map(x => x.split('-').map(y => stem(fold(y)))));
+  const TOWN = { chernivtsi: 'Чернівці', chernihiv: 'Чернігів', odesa: 'Одеса', lviv: 'Львів', kharkiv: 'Харків', kherson: 'Херсон', zaporizhzhia: 'Запоріжжя', mykolaiv: 'Миколаїв', dnipropetrovsk: 'Дніпро', poltava: 'Полтава', sumy: 'Суми', rivne: 'Рівне', volyn: 'Волинь', ternopil: 'Тернопіль', khmelnytskyi: 'Хмельницький', zhytomyr: 'Житомир', vinnytsia: 'Вінниця', cherkasy: 'Черкаси', kirovohrad: 'Кропивницький', zakarpattia: 'Закарпаття', 'ivano-frankivsk': 'Івано-Франківськ', donetsk: 'Донеччина', luhansk: 'Луганщина', crimea: 'Крим', kyiv: 'Київ' };
   const two = n => String(n).padStart(2, '0'), on = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
 
   /* з тексту в мітки. prev це розбір попереднього пошуку, щоб зрозуміти «а за серпень?» */
@@ -44,7 +45,7 @@ const Finder = (() => {
     // слова, які лишилися: назви, міста, прізвища, теми
     p.rest = [...new Set(s.split(' ').filter(w => w && !FILL.has(w) && !/^\d+$/.test(w) && !(x.month && new RegExp('^(' + fold(MN[x.month - 1]).slice(0, 4) + '|янв|фев|мар|апр|ма[ия]|июн|июл|авг|сен|окт|ноя|дек|лип|черв)').test(w))))];
     if (k) p.rest = p.rest.filter(w => !k[1].test(' ' + w) && !(p.kind === 'crimes' && /^(злочин|преступ|росия|росии|россии|рф|проти|против|зведен)/.test(w)));
-    p.rest = terms(p.rest.join(' ').replace(/росси(я|и|ю|ею|иск)/g, 'роси$1')); if (p.kind === 'news' && p.region && p.rest.length === 1) { p.word = p.rest; p.rest = []; } if (p.kind === 'method') { if (/(^| )мап/.test(s)) p.rest.push(stem('мапи')); if (/бил\S* спис/.test(s)) p.rest.push(stem('оцинки')); }
+    p.rest = terms(p.rest.join(' ').replace(/росси(я|и|ю|ею|иск)/g, 'роси$1')); if (p.kind === 'news' && p.region && p.rest.length === 1) { p.word = [stem(fold(TOWN[p.region]))]; p.rest = []; } if (p.kind === 'method') { if (/(^| )мап/.test(s)) p.rest.push(stem('мапи')); if (/бил\S* спис/.test(s)) p.rest.push(stem('оцинки')); }
     if (p.kind === 'baro' && !p.m && /^а за \d+ рик$/.test(s)) return null;
     if (!time && !p.kind && !strong && !noun && prev) return null;
     // «а за серпень?», «а 2020?», «липень»: беремо вид і слова з попереднього пошуку
@@ -56,10 +57,13 @@ const Finder = (() => {
       || strong && (p.kind || p.rest.length) || noun && (time || p.rest.length) && (weak || /(^| )про /.test(s) || time) || p.kind && time && (p.rest.length || p.region || /^(law|study|news|blog|advice|interview|slapp|dzhynsa|hender|fakes)$/.test(p.kind)) || p.by && p.rest.length && (noun || strong || p.kind)
       || p.kind && noun && /(^| )про /.test(s) || /^(book|interview|method)$/.test(p.kind) && p.rest.some(w => w !== stem('досліджень')) || /^(dzhynsa|hender|fakes|slapp)$/.test(p.kind) && p.rest.length && KIND.find(k => k[0] === 'study')[1].test(s)
       || /^(\S+ ){0,2}(новин|новост)\S* (про|о) /.test(s) && p.rest.length || p.kind === 'news' && p.region && p.rest.length < 2 && s.split(' ').length < 6;
-    if (!ok) return null; p.sure = strong || noun; p.need = p.by && !strong && !(noun && /(^| )про /.test(s)); return p;
+    // «статті Надії Кучер»: пошук лише тоді, коли таке ім’я справді є серед авторів
+    const named = !ok && noun && p.rest.length === 2 && !p.kind && s.split(' ').length < 5;
+    if (!ok && !named) return null; p.sure = strong || noun; p.need = named || p.by && !strong && !(noun && /(^| )про /.test(s)); return p;
   }
 
   const box = t => get('search/t/' + t + '.json').catch(() => []), meta = async ids => { const c = [...new Set(ids.map(i => i / 100 | 0))], D = Object.fromEntries(await Promise.all(c.map(async n => [n, await get('search/d/' + n + '.json')]))); return ids.map(i => { const m = D[i / 100 | 0][i % 100]; return m && { i, t: m[0], d: m[1], k: m[2], f: m[3], u: m[4], off: m[5], a: m[6], kinds: (m[7] || '').split(' ') }; }).filter(Boolean); };
+  const near = (a, b) => a === b || a.length > 2 && a.slice(0, 3) === b.slice(0, 3) && Math.abs(a.length - b.length) < 3; // Надії й Надія
   const both = (a, b) => { const B = new Set(b); return a.filter(x => B.has(x)); };
 
   async function find(p) {
@@ -67,8 +71,8 @@ const Finder = (() => {
     if (p.rest.length && (p.by || p.sure || p.kind)) { // прізвище автора чи авторки серед слів запиту
       const A = await get('search/authors.json').catch(() => ({})), full = Object.entries(A).map(([k, [n, c]]) => ({ k, n, c, w: stems(n) }));
       const rest = p.rest; p.rest = rest.map(w => NAME[w] && !full.some(a => a.w[0] === w && rest.includes(a.w[a.w.length - 1])) ? NAME[w] : w);
-      const hit = full.filter(a => a.w.length > 1 && p.rest.includes(a.w[a.w.length - 1]) && (p.by || p.rest.includes(a.w[0]) || p.rest.length === 1)).sort((a, b) => b.w.filter(w => p.rest.includes(w)).length - a.w.filter(w => p.rest.includes(w)).length || b.c - a.c)[0];
-      if (hit && hit.c > 1) { who = hit; p.rest = p.rest.filter(w => !hit.w.includes(w)); } else p.rest = rest;
+      const hit = full.filter(a => a.w.length > 1 && p.rest.includes(a.w[a.w.length - 1]) && (p.by || p.rest.some(w => near(w, a.w[0])) || p.rest.length === 1)).sort((a, b) => b.w.filter(w => p.rest.includes(w)).length - a.w.filter(w => p.rest.includes(w)).length || b.c - a.c)[0];
+      if (hit && hit.c > 1) { who = hit; p.rest = p.rest.filter(w => !hit.w.includes(w) && !near(w, hit.w[0])); } else p.rest = rest;
     }
     if (p.kind) boxes.push(p.kind === 'baro' && !p.m && p.y ? [...await box('k-baro'), ...await box('k-baroyear')] : await box('k-' + p.kind));
     if (who) boxes.push(await box('a-' + who.k));
