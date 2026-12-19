@@ -17,6 +17,7 @@ import argparse, datetime as dt, hashlib, html, json, pathlib, re, sys, time
 import urllib.error, urllib.parse, urllib.request, urllib.robotparser
 from html.parser import HTMLParser
 
+import catalog
 import search_index
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -25,34 +26,38 @@ BASE = 'https://imi.org.ua'
 HOSTS = ('imi.org.ua', 'j-mama.imi.org.ua')
 AGENT = 'RedagalusBot/1.0 (+https://github.com/tomasmikkelson-arch/Rdgls)'
 PAUSE = 1.0          # секунд між запитами, щоб не навантажувати сайт
+NEWS_TEXT_SINCE = '2023-01-01' # новин близько 50 тисяч: у каталозі всі, а повні тексти від цієї дати
 RECHECK_DAYS = 45    # свіжі матеріали перевіряємо повторно: раптом їх виправили або зняли
 
-# Розділ сайту, тема за замовчуванням і скільки сторінок списку читати під час повного обходу
+# Розділ сайту й тема за замовчуванням. Важливий порядок: тему дає перший розділ, де бот зустрів матеріал
 SECTIONS = [
-    ('/monitorings/barometr-svobody-slova', 'barometr', 60),
-    ('/doslidzhennya-standartiv', 'bilyj-spysok', 20),
-    ('/monitorings/doslidzhennya-profesijnyh-standartiv', 'standarty', 40),
-    ('/monitorings/legal-clarifications', 'pravo', 40),
-    ('/monitorings/metodolohiji-doslidzhen-imi', 'metodolohiyi', 10),
-    ('/monitorings/hendernyj-balans', 'hender', 30),
-    ('/monitorings/doslidzhennya-kontentu', 'kontent', 40),
-    ('/monitorings/fakes-and-narratives', 'dezinformatsiya', 40),
-    ('/monitorings/monitoring-soczialnih-merezh', 'sotsmerezhi', 20),
-    ('/monitorings/regionalna-analityka', 'rehiony', 20),
-    ('/monitorings/materialy', 'analityka', 30),
-    ('/monitorings/other', 'analityka', 20),
-    ('/russias-crimes', 'zlochyny-rf', 20),
-    ('/monitorings/monitoryng-fejkiv-ta-naratyviv', 'dezinformatsiya', 30),
-    ('/monitorings/doslidzhennya-dzhynsy', 'dzhynsa', 30),
-    ('/monitorings/monitoryng-prozorosti-media', 'standarty', 20),
-    ('/monitorings/opytuvannya-imi', 'analityka', 20),
-    ('/advices/etyka-ta-standarty', 'etyka', 30),
-    ('/advices/other', 'bezpeka', 30),
-    ('/advices/techno-help', 'tekhno', 20),
-    ('/advices', 'porady', 40),
-    ('/tag/diyalnist-mediabaz', 'mediabazy', 10),
-    ('/blogs', 'blohy', 10),
-    ('/news', 'novyny', 40),
+    ('/monitorings/barometr-svobody-slova', 'barometr'),
+    ('/doslidzhennya-standartiv', 'bilyj-spysok'),
+    ('/monitorings/doslidzhennya-profesijnyh-standartiv', 'standarty'),
+    ('/monitorings/legal-clarifications', 'pravo'),
+    ('/monitorings/metodolohiji-doslidzhen-imi', 'metodolohiyi'),
+    ('/monitorings/hendernyj-balans', 'hender'),
+    ('/monitorings/doslidzhennya-kontentu', 'kontent'),
+    ('/monitorings/fakes-and-narratives', 'dezinformatsiya'),
+    ('/monitorings/monitoring-soczialnih-merezh', 'sotsmerezhi'),
+    ('/monitorings/regionalna-analityka', 'rehiony'),
+    ('/monitorings/materialy', 'analityka'),
+    ('/monitorings/other', 'analityka'),
+    ('/russias-crimes', 'zlochyny-rf'),
+    ('/monitorings/monitoryng-fejkiv-ta-naratyviv', 'dezinformatsiya'),
+    ('/monitorings/doslidzhennya-dzhynsy', 'dzhynsa'),
+    ('/monitorings/monitoryng-prozorosti-media', 'standarty'),
+    ('/monitorings/opytuvannya-imi', 'analityka'),
+    ('/advices/etyka-ta-standarty', 'etyka'),
+    ('/advices/other', 'bezpeka'),
+    ('/advices/techno-help', 'tekhno'),
+    ('/advices', 'porady'),
+    ('/tag/diyalnist-mediabaz', 'mediabazy'),
+    ('/blogs', 'blohy'),
+    ('/books', 'posibnyky'),
+    ('/announcements', 'anonsy'),
+    ('/monitorings', 'analityka'),
+    ('/news', 'novyny'),
 ]
 # Окремі сторінки, які варто тримати свіжими
 PAGES = [
@@ -65,7 +70,7 @@ TOPICS = {
     'dezinformatsiya': 'Дезінформація та фейки', 'hender': 'Сексизм і гендерний баланс', 'kontent': 'Дослідження контенту',
     'sotsmerezhi': 'Соцмережі', 'pravo': 'Право і суди', 'slapp': 'SLAPP-позови', 'dostup': 'Доступ до інформації', 'etyka': 'Етика', 'bezpeka': 'Безпека',
     'shi': 'Штучний інтелект', 'tekhno': 'Інструменти', 'porady': 'Поради', 'metodolohiyi': 'Методології', 'mediabazy': 'Медіабази',
-    'rehiony': 'Медіа в регіонах', 'analityka': 'Аналітика', 'blohy': 'Блоги', 'novyny': 'Новини', 'pro-imi': 'Про ІМІ',
+    'rehiony': 'Медіа в регіонах', 'analityka': 'Аналітика', 'blohy': 'Блоги', 'novyny': 'Новини', 'posibnyky': 'Посібники', 'anonsy': 'Анонси', 'pro-imi': 'Про ІМІ',
 }
 # Тема за заголовком точніша за розділ. Перевіряємо згори донизу, перша збіжність перемагає
 RULES = [
@@ -87,11 +92,11 @@ RULES = [
     ('mediabazy', r'медіабаз'),
 ]
 RULES = [(k, re.compile(p, re.I)) for k, p in RULES]
-KEEP = {'bilyj-spysok', 'metodolohiyi', 'hender', 'barometr', 'pro-imi', 'mediabazy'}  # ці розділи точніші за заголовок
+KEEP = {'bilyj-spysok', 'metodolohiyi', 'hender', 'barometr', 'pro-imi', 'mediabazy', 'posibnyky', 'anonsy'}  # ці розділи точніші за заголовок
 
-ARTICLE = re.compile(r'^/(news|monitorings|advices|blogs|articles)/([a-z0-9][a-z0-9-]{11,})/?$')
+ARTICLE = re.compile(r'^/(news|monitorings|advices|blogs|articles|books|announcements)/([a-z0-9][a-z0-9-]{11,})/?$')
 JMAMA = re.compile(r'^/article/[a-z0-9-]{8,}/?$')
-SERVICE = {urllib.parse.urlsplit(BASE + p).path.rstrip('/') for p, *_ in SECTIONS}
+SERVICE = {urllib.parse.urlsplit(BASE + p).path.rstrip('/') for p, _ in SECTIONS}
 
 
 # ---------------------------------------------------------------- мережа
@@ -325,11 +330,16 @@ def lead_of(body, n=420):
 
 
 def reindex():
+    cat = catalog.Catalog(OUT)
     items = []
     for p in sorted(OUT.glob('*/*/*.md')):
         d = read(p)
         if d and d.get('title'): items.append({'t': d['title'], 'd': d.get('date', ''), 'k': d['topic'], 'u': d['url'].replace(BASE, ''), 'f': str(p.relative_to(OUT)), 's': lead_of(d['body']), **({'m': 1} if d.get('missing') else {})})
     items.sort(key=lambda x: x['d'], reverse=True)
+    for x in items: # автор і область відомі лише зі списків
+        c = cat.rows.get(x['u'], {}); x.update({k: c[k] for k in ('a', 'r') if c.get(k)})
+    have = {x['u'] for x in items}
+    rest = [{'t': c['t'], 'd': c['d'], 'k': topic_of(c['t'], c['s']), 'u': c['u'], 'f': '', **{k: c[k] for k in ('a', 'r') if c.get(k)}} for c in cat.rows.values() if c['u'] not in have]
     today = dt.date.today().isoformat(); count = {k: sum(x['k'] == k for x in items) for k in TOPICS}
     (OUT / 'index.json').write_text(json.dumps({'updated': today, 'topics': {k: TOPICS[k] for k in TOPICS if count[k]}, 'items': items}, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{'), 'utf-8')
     # легкий список для сайту: по кілька останніх матеріалів кожної теми, сталі сторінки позначено g
@@ -341,18 +351,18 @@ def reindex():
         if n[x['k']] <= 12: fresh.append(x)
     (OUT / 'fresh.json').write_text(json.dumps({'updated': today, 'total': len(items), 'items': fresh}, ensure_ascii=False, separators=(',', ':')), 'utf-8')
     rows = '\n'.join(f'| [{TOPICS[k]}]({k}) | {count[k]} | {next(x["d"] for x in items if x["k"] == k)} |' for k in TOPICS if count[k])
-    (OUT / 'README.md').write_text(f'# Архів матеріалів ІМІ\n\nЗбирає бот `bot/imi_bot.py` із сайту [imi.org.ua]({BASE}). Оновлено {today}, матеріалів {len(items)}.\n\n| Тема | Матеріалів | Останній |\n| --- | --- | --- |\n{rows}\n\nСайт ІМІ дозволяє відтворювати й поширювати інформацію за умови збереження джерела, тому посилання на оригінал є в кожному файлі. Файли створює бот, вручну їх краще не правити.\n', 'utf-8')
-    search_index.build(OUT, items, lambda x: plain(read(OUT / x['f'])['body']))
+    (OUT / 'README.md').write_text(f'# Архів матеріалів ІМІ\n\nЗбирає бот `bot/imi_bot.py` із сайту [imi.org.ua]({BASE}). Оновлено {today}, повних текстів {len(items)}, усього в каталозі {len(items) + len(rest)}.\n\n| Тема | Матеріалів | Останній |\n| --- | --- | --- |\n{rows}\n\nСайт ІМІ дозволяє відтворювати й поширювати інформацію за умови збереження джерела, тому посилання на оригінал є в кожному файлі. Файли створює бот, вручну їх краще не правити.\n', 'utf-8')
+    search_index.build(OUT, items + rest, lambda x: plain(read(OUT / x['f'])['body']) if x['f'] else '')
     return items
 
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--full', action='store_true'); a.add_argument('--limit', type=int, default=200)
-    a.add_argument('--minutes', type=int, default=40); a.add_argument('--reindex', action='store_true'); a.add_argument('--since', default='2019-01-01'); o = a.parse_args()
+    a.add_argument('--minutes', type=int, default=40); a.add_argument('--reindex', action='store_true'); o = a.parse_args()
     OUT.mkdir(exist_ok=True); sp = OUT / 'state.json'
-    state = json.loads(sp.read_text('utf-8')) if sp.exists() else {'seen': {}, 'done': {}}
+    state = json.loads(sp.read_text('utf-8')) if sp.exists() else {'seen': {}}
     if o.reindex: return print('матеріалів', len(reindex()))
-    net, t0, log = Net(), time.monotonic(), {'new': 0, 'changed': 0, 'gone': 0, 'empty': 0, 'failed': 0, 'kept': 0}
+    net, t0, log = Net(), time.monotonic(), {'new': 0, 'changed': 0, 'gone': 0, 'empty': 0, 'failed': 0, 'kept': 0, 'cat': 0}
     late = lambda: time.monotonic() - t0 > o.minutes * 60 or log['new'] >= o.limit
     where = {}
     for p in OUT.glob('*/*/*.md'):
@@ -400,34 +410,43 @@ def main():
     for url, (p, d) in list(where.items()):
         if (not d.get('date') or d['date'] >= edge) and url not in pages and not o.full and not late(): take(url, d['topic'])
 
-    found = tried = 0; tried_now = set()
-    for path, topic, depth in SECTIONS:
-        n = state['done'].get(path, 1) if o.full else 1; stop = 0
-        while n <= depth and not late():
-            status, text = net.page(BASE + path + (f'/page/{n}' if n > 1 else ''))
-            tried += 1
+    cat, found, tried, done = catalog.Catalog(OUT), 0, 0, state.setdefault('cat', {})
+    want = lambda u: u not in state['seen'] or re.fullmatch(r'(empty|gone)(:[1-4])?', state['seen'][u])
+
+    def walk(path, topic): # список розділу: з нього беремо заголовки, дати, авторів і області
+        nonlocal found, tried
+        whole = done.get(path) != 'end'; n = done.get(path, 1) if whole else 1 # спершу весь розділ, далі лише нове
+        while time.monotonic() - t0 < o.minutes * 60 and n < 5000:
+            status, text = net.page(BASE + path + (f'/page/{n}' if n > 1 else '')); tried += 1
+            got = catalog.cards(parse(text), lambda p: ARTICLE.match(p) and p not in SERVICE) if status == 200 else []
+            found += len(got); fresh = sum(cat.add(c, topic, BASE) for c in got); log['cat'] += fresh
+            if status in (404, 410) or status == 200 and not got:
+                if whole and n > 1: done[path] = 'end'
+                break
             if status != 200: break
-            urls = links(parse(text), 'imi.org.ua'); found += len(urls); fresh = [u for u in urls if u not in state['seen'] or re.fullmatch(r'(empty|gone)(:[1-4])?', state['seen'][u])]
-            fresh = [u for u in fresh if u not in tried_now]; tried_now.update(fresh)
-            old = 0
-            for u in fresh:
-                if late(): break
-                art = take(u, topic)
-                if art and art['date'] and art['date'] < o.since: old += 1
-            if not fresh and not o.full: break
-            stop = stop + 1 if not fresh else 0
-            if stop > 4 or old > 5: n = depth + 1; break
-            if not late(): n += 1
-        if o.full and found: state['done'][path] = n
-        print(f'{path}: сторінка {n}, {log}', flush=True)
+            n += 1
+            if whole: done[path] = n
+            elif not fresh: break
+        print(f'{path}: далі сторінка {done.get(path)}, у каталозі {len(cat.rows)}', flush=True)
+
+    def texts(rows): # повні тексти, найновіші спершу
+        for c in sorted(rows, key=lambda c: c['d'], reverse=True):
+            if late(): return
+            if want(BASE + c['u']) and BASE + c['u'] not in where: take(BASE + c['u'], c['s'])
+
+    for path, topic in SECTIONS[:-1]: walk(path, topic)
+    texts([c for c in cat.rows.values() if not c['u'].startswith('/news/') and c['s'] not in ('posibnyky', 'anonsy')])
+    walk(*SECTIONS[-1])
+    texts([c for c in cat.rows.values() if c['u'].startswith('/news/') and c['d'] >= NEWS_TEXT_SINCE])
+    cat.save()
     status, text = net.page('https://j-mama.imi.org.ua/')
     for u in links(parse(text), 'j-mama.imi.org.ua') if status == 200 else []:
         if u not in state['seen'] and not late(): take(u, 'pravo')
 
     items = reindex(); now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M')
-    state['runs'] = ([f"{now} нових {log['new']}, змінених {log['changed']}, зникло з сайту {log['gone']}, збережено стару версію {log['kept']}, порожніх {log['empty']}, збоїв {log['failed']}, запитів {net.count}, усього {len(items)}"] + state.get('runs', []))[:30]
+    state['runs'] = ([f"{now} нових {log['new'] + log['cat']}, з них у каталозі {log['cat']}, змінених {log['changed']}, зникло з сайту {log['gone']}, збережено стару версію {log['kept']}, порожніх {log['empty']}, збоїв {log['failed']}, запитів {net.count}, усього {len(items)}"] + state.get('runs', []))[:30]
     sp.write_text(json.dumps(state, ensure_ascii=False, indent=0), 'utf-8'); print(state['runs'][0])
-    if tried and not found and not log['new'] and not (o.full and state['done']): sys.exit('Жодного посилання у списках. Мабуть, сайт змінив верстку або не відповідає, архів не чіпаю.')
+    if tried and not found and not log['new'] : sys.exit('Жодного посилання у списках. Мабуть, сайт змінив верстку або не відповідає, архів не чіпаю.')
 
 
 if __name__ == '__main__':
