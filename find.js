@@ -24,6 +24,7 @@ const Finder = (() => {
   const REG = { 'АР Крим': 'crimea', Вінниц: 'vinnytsia', Волин: 'volyn', Дніпропетр: 'dnipropetrovsk', Донец: 'donetsk', Житомир: 'zhytomyr', Закарпат: 'zakarpattia', Запоріз: 'zaporizhzhia', 'Івано': 'ivano-frankivsk', Київ: 'kyiv', Кіровоград: 'kirovohrad', Луган: 'luhansk', Львів: 'lviv', Миколаїв: 'mykolaiv', Одес: 'odesa', Полтав: 'poltava', Рівнен: 'rivne', Сум: 'sumy', Терноп: 'ternopil', Харків: 'kharkiv', Херсон: 'kherson', Хмельн: 'khmelnytskyi', Черкас: 'cherkasy', Чернівец: 'chernivtsi', Чернігів: 'chernihiv' };
   const slug = n => { const k = Object.keys(REG).find(k => n.startsWith(k) || n.includes(k)); return k && REG[k]; };
   const CITY = [['chernivtsi', /черн(и|о)в(ц|ец)|буковин/], ['chernihiv', /черниг(и|о)в/], ['odesa', /одес/], ['lviv', /льв(и|о)в/], ['kharkiv', /харк(и|о)в/], ['kherson', /херсон/], ['zaporizhzhia', /запор(и|о)ж/], ['mykolaiv', /(микола|никола)[ие]в/], ['dnipropetrovsk', /(^| )дн(и|е)пр/], ['poltava', /полтав/], ['sumy', /(^| )сум(и|ы|ах|ськ|ск|щин)/], ['rivne', /(^| )р(и|о)вн(е|о|ен|еш)/], ['volyn', /волин|луцьк|луцк/], ['ternopil', /терноп/], ['khmelnytskyi', /хмельн/], ['zhytomyr', /житом/], ['vinnytsia', /винни/], ['cherkasy', /черкас/], ['kirovohrad', /кропивниц|кировогр/], ['zakarpattia', /закарп|ужгород/], ['ivano-frankivsk', /франк(и|о)вс?ь?к/], ['donetsk', /донец|донеч|(^| )славянськ|краматорс/], ['luhansk', /луган/], ['crimea', /(^| )к(ри|ры)м/], ['kyiv', /(^| )ки(и|е)в/]];
+  const NAME = Object.fromEntries('елена-олена алексей-олексій александр-олександр александра-олександра екатерина-катерина владимир-володимир николай-микола сергей-сергій ирина-ірина анна-ганна евгений-євген евгения-євгенія дмитрий-дмитро андрей-андрій юрий-юрій виталий-віталій анастасия-анастасія наталья-наталія светлана-світлана ольга-ольга михаил-михайло виктория-вікторія алена-альона'.split(' ').map(x => x.split('-').map(y => stem(fold(y)))));
   const two = n => String(n).padStart(2, '0'), on = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
 
   /* з тексту в мітки. prev це розбір попереднього пошуку, щоб зрозуміти «а за серпень?» */
@@ -65,8 +66,9 @@ const Finder = (() => {
     const boxes = []; let who = null;
     if (p.rest.length && (p.by || p.sure || p.kind)) { // прізвище автора чи авторки серед слів запиту
       const A = await get('search/authors.json').catch(() => ({})), full = Object.entries(A).map(([k, [n, c]]) => ({ k, n, c, w: stems(n) }));
+      const rest = p.rest; p.rest = rest.map(w => NAME[w] && !full.some(a => a.w[0] === w && rest.includes(a.w[a.w.length - 1])) ? NAME[w] : w);
       const hit = full.filter(a => a.w.length > 1 && p.rest.includes(a.w[a.w.length - 1]) && (p.by || p.rest.includes(a.w[0]) || p.rest.length === 1)).sort((a, b) => b.w.filter(w => p.rest.includes(w)).length - a.w.filter(w => p.rest.includes(w)).length || b.c - a.c)[0];
-      if (hit && hit.c > 1) { who = hit; p.rest = p.rest.filter(w => !hit.w.includes(w)); }
+      if (hit && hit.c > 1) { who = hit; p.rest = p.rest.filter(w => !hit.w.includes(w)); } else p.rest = rest;
     }
     if (p.kind) boxes.push(p.kind === 'baro' && !p.m && p.y ? [...await box('k-baro'), ...await box('k-baroyear')] : await box('k-' + p.kind));
     if (who) boxes.push(await box('a-' + who.k));
@@ -83,7 +85,7 @@ const Finder = (() => {
       out = rank.filter(x => M.has(x.i)).map(x => { const m = M.get(x.i), h = new Set(stems(m.t)), it = K.reduce((a, g, n) => a + (g.some(t => h.has(t)) ? idf[n] : 0), 0) / all, old = (Date.now() - Date.parse(m.d || '2010-01-01')) / 3.156e10; return { ...m, it, s: x.s * (1 + 1.2 * it) * (m.f ? 1 : .85) * (p.y ? 1 : p.last ? .15 + Math.exp(-old / 1.2) : .6 + .4 * Math.exp(-old / 4)) }; }).sort((a, b) => b.s - a.s);
       const best = out[0] && out[0].s; out = out.filter(x => x.s > best * .3);
     } else if (ids) {
-      out = await meta(ids.sort((a, b) => a - b).slice(-400)); if (p.region) { const reg = new Set(await box('r-' + p.region)), w = p.region; const a = out.filter(x => reg.has(x.i)); if (a.length || !p.word) out = a.length ? a : out; else return find({ ...p, rest: p.word, word: 0 }); }
+      out = await meta(ids.sort((a, b) => a - b).slice(-400)); if (p.region) { const reg = new Set(await box('r-' + p.region)), w = p.region; const a = out.filter(x => reg.has(x.i)); if (p.word) out = [...a, ...(await find({ ...p, rest: p.word, word: 0 })).out.filter(x => x.it)]; else if (a.length) out = a; }
       // спершу підсумки року, потім випуски за датою
       out.sort((a, b) => (p.kind === 'baro' && !p.m && p.y ? b.kinds.includes('baroyear') - a.kinds.includes('baroyear') : 0) || (b.d > a.d ? 1 : b.d < a.d ? -1 : 0)); if (p.m && p.kind === 'baro') out.sort((a, b) => /^Барометр/.test(b.t) - /^Барометр/.test(a.t));
     } else out = [];
@@ -103,7 +105,8 @@ const Finder = (() => {
   const said = p => { const b = p.kind && KIND.find(k => k[0] === p.kind); return (b ? b[2] : 'Матеріали') + when(p); };
   const when = p => p.m ? ` за ${MN[p.m - 1]} ${p.y} року` : p.h && p.y ? ` за ${p.h === 1 ? 'перше' : 'друге'} півріччя ${p.y} року` : p.q && p.y ? ` за ${['перший', 'другий', 'третій', 'четвертий'][p.q - 1]} квартал ${p.y} року` : p.ys && p.ys.length > 1 ? ` за ${p.ys.join(' і ')} роки` : p.y ? ` за ${p.y} рік` : '';
   const any = a => a[Math.floor(Math.random() * a.length)], label = x => { const k = KIND.find(k => x.kinds.includes(k[0]) && k[0] !== 'news'); return { baro: 'Барометр', baroyear: 'Підсумки', crimes: 'Злочини росії', wl: 'Білий список', map: 'Мапа медіа', method: 'Методологія', law: 'Роз’яснення', slapp: 'SLAPP', dzhynsa: 'Джинса', hender: 'Гендер', fakes: 'Дезінформація', interview: 'Інтерв’ю', book: 'Посібник', announce: 'Анонс', blog: 'Блог', advice: 'Порада', study: 'Дослідження' }[k ? k[0] : ''] || (x.kinds.includes('baroyear') ? 'Підсумки' : x.u.startsWith('/news') ? 'Новина' : ''); };
-  const card = (x, ps) => ({ found: { t: x.t, d: x.d, a: x.a, l: label(x), ps, u: /^http/.test(x.u) ? x.u : 'https://imi.org.ua' + x.u, ...(x.off ? { off: 1 } : {}) } });
+  const tidy = t => t.replace(/\s+[—–-]\s+ІМІ$/, '').replace(/\s+\|\s+[А-ЯІЇЄҐ][\p{L}’'-]+ [А-ЯІЇЄҐ][\p{L}’'-]+(, .{3,60})?$/u, '');
+  const card = (x, ps) => ({ found: { t: tidy(x.t), d: x.d, a: x.a, l: label(x), ps, u: /^http/.test(x.u) ? x.u : 'https://imi.org.ua' + x.u, ...(x.off ? { off: 1 } : {}) } });
   const step = (y, m, n) => { const d = new Date(y, m - 1 + n); return [d.getFullYear(), d.getMonth() + 1]; };
 
   function tips(p, out, more) {
@@ -131,7 +134,7 @@ const Finder = (() => {
     }
     const part = out.slice(skip, skip + n); if (!part.length) return { ...base, find: undefined, blocks: [{ p: 'Це все, що знайшлося за цим запитом. Спробуйте інший рік або інші слова.', lead: 1 }], next: [] };
     const more = out.length > skip + n, cnt = out.length, f = part[0], exact = p.kind === 'baro' && p.m || part.length === 1;
-    const lead = skip ? any(['Ось наступні.', 'Ідемо далі за списком.', 'Ще кілька матеріалів.']) : exact ? (p.kind && !p.rest.length ? any([`Знайшов. ${said(p)}.`, `Ось, будь ласка. ${said(p)}.`, `Є такий матеріал. ${said(p)}.`]) : any(['Знайшов один матеріал.', 'Ось що знайшлося.']))
+    const lead = skip ? any(['Ось наступні.', 'Ідемо далі за списком.', 'Ще кілька матеріалів.']) : exact ? (p.kind === 'baro' && !p.rest.length && !when(p) ? `Найсвіжіший випуск. ${tidy(f.t)}.` : p.kind && !p.rest.length ? any([`Знайшов. ${said(p)}.`, `Ось, будь ласка. ${said(p)}.`, `Є такий матеріал. ${said(p)}.`]) : any(['Знайшов один матеріал.', 'Ось що знайшлося.']))
       : who && !p.rest.length ? `${who.n}, матеріали на сайті ІМІ${when(p)}. Усього ${cnt}${cnt > 399 ? ' або більше' : ''}, ось найновіші.`
       : p.rest.length && !who && Math.max(...out.slice(0, 8).map(x => x.it || 0)) < .34 ? 'У заголовках таких слів немає, але в текстах вони трапляються. Ось найближче.'
       : any([`${p.kind ? said(p) + '. Знайшов' : 'За вашим запитом' + when(p) + ' знайшов'} ${cnt > 59 ? 'понад ' + (cnt > 399 ? 400 : 60) : cnt} ${on(cnt > 59 ? 60 : cnt, 'матеріал', 'матеріали', 'матеріалів')}, спершу ${p.rest.length ? 'найближчі за змістом' : 'найновіші'}.`, `Знайшлося ${cnt > 59 ? 'понад ' + (cnt > 399 ? 400 : 60) : cnt} ${on(cnt > 59 ? 60 : cnt, 'матеріал', 'матеріали', 'матеріалів')}${when(p)}. Ось ${p.rest.length ? 'найближчі до запиту' : 'найсвіжіші'}.`]);
