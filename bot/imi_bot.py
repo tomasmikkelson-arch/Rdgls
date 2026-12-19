@@ -17,6 +17,8 @@ import argparse, datetime as dt, hashlib, html, json, pathlib, re, sys, time
 import urllib.error, urllib.parse, urllib.request, urllib.robotparser
 from html.parser import HTMLParser
 
+import search_index
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'archive'
 BASE = 'https://imi.org.ua'
@@ -290,9 +292,9 @@ def quote(s):
 def write(url, art, topic, old=None):
     slug = url.rstrip('/').rsplit('/', 1)[1][:90]
     path = OUT / topic / (art['date'][:4] or 'bez-daty') / f"{art['date'] + '-' if art['date'] else ''}{slug}.md"
-    if old and old != path and old.exists(): old.unlink()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"---\ntitle: {quote(art['title'])}\ndate: {art['date']}\ntopic: {topic}\nurl: {url}\ntags: {json.dumps(art['tags'], ensure_ascii=False)}\nsource: Інститут масової інформації\n---\n\n# {art['title']}\n\n{short(art)}\n\nДжерело [imi.org.ua]({url})\n", 'utf-8')
+    path.write_text(f"---\ntitle: {quote(art['title'])}\ndate: {art['date']}\ntopic: {topic}\nurl: {url}\ntags: {json.dumps(art['tags'], ensure_ascii=False)}\nsource: Інститут масової інформації\n{'missing: ' + art['missing'] + chr(10) if art.get('missing') else ''}---\n\n# {art['title']}\n\n{short(art)}\n\nДжерело [imi.org.ua]({url})\n", 'utf-8')
+    if old and old != path and old.exists(): old.unlink() # стаття переїхала в іншу тему чи дату, нова копія вже записана
     return path
 
 
@@ -326,19 +328,21 @@ def reindex():
     items = []
     for p in sorted(OUT.glob('*/*/*.md')):
         d = read(p)
-        if d and d.get('title'): items.append({'t': d['title'], 'd': d.get('date', ''), 'k': d['topic'], 'u': d['url'].replace(BASE, ''), 'f': str(p.relative_to(OUT)), 's': lead_of(d['body'])})
+        if d and d.get('title'): items.append({'t': d['title'], 'd': d.get('date', ''), 'k': d['topic'], 'u': d['url'].replace(BASE, ''), 'f': str(p.relative_to(OUT)), 's': lead_of(d['body']), **({'m': 1} if d.get('missing') else {})})
     items.sort(key=lambda x: x['d'], reverse=True)
     today = dt.date.today().isoformat(); count = {k: sum(x['k'] == k for x in items) for k in TOPICS}
     (OUT / 'index.json').write_text(json.dumps({'updated': today, 'topics': {k: TOPICS[k] for k in TOPICS if count[k]}, 'items': items}, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{'), 'utf-8')
     # легкий список для сайту: по кілька останніх матеріалів кожної теми, сталі сторінки позначено g
     fresh, n, fixed = [], {}, {p for p, _ in PAGES}
     for x in items:
+        if x.get('m'): continue # зникле з сайту лишається в архіві, але у відповіді не йде
         if x['u'] in fixed: fresh.append({**x, 'g': 1}); continue
         n[x['k']] = n.get(x['k'], 0) + 1
         if n[x['k']] <= 12: fresh.append(x)
     (OUT / 'fresh.json').write_text(json.dumps({'updated': today, 'total': len(items), 'items': fresh}, ensure_ascii=False, separators=(',', ':')), 'utf-8')
     rows = '\n'.join(f'| [{TOPICS[k]}]({k}) | {count[k]} | {next(x["d"] for x in items if x["k"] == k)} |' for k in TOPICS if count[k])
     (OUT / 'README.md').write_text(f'# Архів матеріалів ІМІ\n\nЗбирає бот `bot/imi_bot.py` із сайту [imi.org.ua]({BASE}). Оновлено {today}, матеріалів {len(items)}.\n\n| Тема | Матеріалів | Останній |\n| --- | --- | --- |\n{rows}\n\nСайт ІМІ дозволяє відтворювати й поширювати інформацію за умови збереження джерела, тому посилання на оригінал є в кожному файлі. Файли створює бот, вручну їх краще не правити.\n', 'utf-8')
+    search_index.build(OUT, items, lambda x: plain(read(OUT / x['f'])['body']))
     return items
 
 
@@ -348,7 +352,7 @@ def main():
     OUT.mkdir(exist_ok=True); sp = OUT / 'state.json'
     state = json.loads(sp.read_text('utf-8')) if sp.exists() else {'seen': {}, 'done': {}}
     if o.reindex: return print('матеріалів', len(reindex()))
-    net, t0, log = Net(), time.monotonic(), {'new': 0, 'changed': 0, 'gone': 0, 'empty': 0, 'failed': 0}
+    net, t0, log = Net(), time.monotonic(), {'new': 0, 'changed': 0, 'gone': 0, 'empty': 0, 'failed': 0, 'kept': 0}
     late = lambda: time.monotonic() - t0 > o.minutes * 60 or log['new'] >= o.limit
     where = {}
     for p in OUT.glob('*/*/*.md'):
@@ -361,17 +365,30 @@ def main():
     for u, (p, d) in list(where.items()): # файли, збережені за старими правилами
         if topic_of(d['title'], d['topic']) != d['topic'] or short(d) != d['body']: where[u] = (write(u, d, topic_of(d['title'], d['topic']), p), d)
 
+    def again(url, why): # порожню чи недоступну сторінку пробуємо ще кілька запусків, раптом сайт лежав
+        n = int(str(state['seen'].get(url, '')).partition(':')[2] or 0) + 1; state['seen'][url] = f'{why}:{n}'
+
     def take(url, section, page=False):
         status, text = net.page(url)
         if status in (404, 410):
-            if url in where: where.pop(url)[0].unlink(); log['gone'] += 1
-            state['seen'][url] = 'gone'; return None
+            # з архіву нічого не видаляємо, лише позначаємо, що на сайті сторінки зараз немає
+            if url in where:
+                p, d = where[url]
+                if not d.get('missing'): d['missing'] = dt.date.today().isoformat(); write(url, d, d['topic'], p); log['gone'] += 1
+            else: again(url, 'gone')
+            return None
         if status != 200: log['failed'] += 1; return None
         art = article(text, url)
-        if not art['title'] or len(art['body']) < (60 if page else 200): log['empty'] += 1; state['seen'][url] = 'empty'; return art
+        if not art['title'] or len(art['body']) < (60 if page else 200): 
+            log['empty'] += 1
+            if url not in where: again(url, 'empty')
+            return art
         if page: art['date'] = dt.date.today().isoformat() if url not in where else where[url][1]['date']
-        old = where.get(url); h = hashlib.sha1((art['title'] + art['body']).encode()).hexdigest()[:12]
-        if old and state['seen'].get(url) == h: return art
+        old = where.get(url)
+        # сторінка раптом схудла більш ніж удвічі: схоже на збій або злам, тримаємо повну версію
+        if old and not page and len(old[1]['body']) > 800 and len(art['body']) < len(old[1]['body']) * .5: log['kept'] += 1; return art
+        h = hashlib.sha1((art['title'] + art['body']).encode()).hexdigest()[:12]
+        if old and state['seen'].get(url) == h and not old[1].get('missing'): return art
         topic = section if page else topic_of(art['title'], section)
         if page: art['date'] = dt.date.today().isoformat()
         where[url] = (write(url, art, topic, old and old[0]), art); state['seen'][url] = h; log['changed' if old else 'new'] += 1
@@ -383,14 +400,15 @@ def main():
     for url, (p, d) in list(where.items()):
         if (not d.get('date') or d['date'] >= edge) and url not in pages and not o.full and not late(): take(url, d['topic'])
 
-    found = tried = 0
+    found = tried = 0; tried_now = set()
     for path, topic, depth in SECTIONS:
         n = state['done'].get(path, 1) if o.full else 1; stop = 0
         while n <= depth and not late():
             status, text = net.page(BASE + path + (f'/page/{n}' if n > 1 else ''))
             tried += 1
             if status != 200: break
-            urls = links(parse(text), 'imi.org.ua'); found += len(urls); fresh = [u for u in urls if u not in state['seen']]
+            urls = links(parse(text), 'imi.org.ua'); found += len(urls); fresh = [u for u in urls if u not in state['seen'] or re.fullmatch(r'(empty|gone)(:[1-4])?', state['seen'][u])]
+            fresh = [u for u in fresh if u not in tried_now]; tried_now.update(fresh)
             old = 0
             for u in fresh:
                 if late(): break
@@ -407,7 +425,7 @@ def main():
         if u not in state['seen'] and not late(): take(u, 'pravo')
 
     items = reindex(); now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M')
-    state['runs'] = ([f"{now} нових {log['new']}, змінених {log['changed']}, знятих {log['gone']}, порожніх {log['empty']}, збоїв {log['failed']}, запитів {net.count}, усього {len(items)}"] + state.get('runs', []))[:30]
+    state['runs'] = ([f"{now} нових {log['new']}, змінених {log['changed']}, зникло з сайту {log['gone']}, збережено стару версію {log['kept']}, порожніх {log['empty']}, збоїв {log['failed']}, запитів {net.count}, усього {len(items)}"] + state.get('runs', []))[:30]
     sp.write_text(json.dumps(state, ensure_ascii=False, indent=0), 'utf-8'); print(state['runs'][0])
     if tried and not found and not log['new'] and not (o.full and state['done']): sys.exit('Жодного посилання у списках. Мабуть, сайт змінив верстку або не відповідає, архів не чіпаю.')
 
