@@ -1,7 +1,7 @@
 ---
 title: "Росія скоїла 148 злочинів проти журналістів та медіа в Україні за місяць нападу"
 date: 2022-03-23
-topic: zlochyny-rf
+topic: vypadky
 url: https://imi.org.ua/monitorings/rosiya-skoyila-148-zlochyniv-proty-zhurnalistiv-ta-media-v-ukrayini-za-misyats-napadu-i44595
 tags: ["Діяльність медіабаз"]
 source: Інститут масової інформації
