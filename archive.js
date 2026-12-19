@@ -56,7 +56,7 @@ const Archive = (() => {
   const age = d => (Date.now() - Date.parse(d || '2015-01-01')) / 3.156e10;
 
   /* q запитання, skip адреси вже показаних статей, max скільки знайти, near текст готової відповіді, щоб не повторювати її */
-  async function search(q, { skip = [], max = 3, near = '', strict = .62, sure = 0, fresh = 0 } = {}) {
+  async function search(q, { skip = [], max = 3, near = '', strict = .62, sure = 0 } = {}) {
     const T = terms(q); if (!T.length) return [];
     const K = T.map(kin), files0 = [...new Set(K.flat().map(shard))], [{ total }, ...parts] = await Promise.all([get('search/info.json'), ...files0.map(n => get('search/w/' + n + '.json'))]), P = t => parts[files0.indexOf(shard(t))][t] || [];
     const post = K.map(g => { if (g.length < 2) return P(g[0]); const m = new Map(); g.forEach((t, n) => { const p = P(t); for (let i = 0; i < p.length; i += 2) m.set(p[i], Math.max(m.get(p[i]) || 0, p[i + 1] * (n ? .85 : 1))); }); return [...m].flat(); }), idf = post.map(p => Math.log(1 + (total - p.length / 2 + .5) / (p.length / 2 + .5))), all = idf.reduce((a, b) => a + b, 0), S = new Map();
@@ -65,7 +65,7 @@ const Archive = (() => {
     const rank = [...S].map(([i, o]) => ({ i, c: o.c / all, s: o.s * Math.pow(o.c / all, 1.5) })).filter(x => x.c >= strict).sort((a, b) => b.s - a.s).slice(0, 40); if (!rank.length) return [];
     const ch = [...new Set(rank.map(x => x.i / 100 | 0))], D = Object.fromEntries(await Promise.all(ch.map(async c => [c, await get('search/d/' + c + '.json')])));
     const years = (q.match(/\b(19|20)\d\d\b/g) || []);
-    const best = rank.map(x => { const m = D[x.i / 100 | 0][x.i % 100]; return m && { ...x, t: m[0], d: m[1], k: m[2], f: m[3], u: m[4], off: m[5] }; }).filter(x => x && !x.off && (!fresh || age(x.d) < fresh) && !skip.includes(x.u) && x.k !== 'pro-imi');
+    const best = rank.map(x => { const m = D[x.i / 100 | 0][x.i % 100]; return m && { ...x, t: m[0], d: m[1], k: m[2], f: m[3], u: m[4], off: m[5] }; }).filter(x => x && !x.off && !skip.includes(x.u) && x.k !== 'pro-imi');
     best.forEach(x => { x.s *= years.length ? years.some(y => x.d.startsWith(y) || x.t.includes(y)) ? 1.3 : .5 : .5 + .5 * Math.exp(-age(x.d) / (x.k === 'pravo' ? 2.5 : 4)); });
     best.sort((a, b) => b.s - a.s); const top = best.slice(0, max + 3), files = await Promise.all(top.map(x => get(x.f).catch(() => '')));
     const num = /(скільки|сколько|цифр|статистик|кількіст|відсот|процент|штраф|сум[аиу]|кошту|стоит|розмір)/i.test(q), sum = /(штраф|сум[аиу]|кошту|стоит|зарплат|збитк)/i.test(q), cov = h => K.reduce((a, g, i) => a + (g.some(t => h.has(t)) ? idf[i] : 0), 0) / all, found = [];
@@ -80,6 +80,7 @@ const Archive = (() => {
     });
     found.sort((a, b) => b.v - a.v); const out = [];
     for (const z of found) { if (out.length >= max || z.v < found[0].v * .62) break; if (near && alike(z.p, near) > .6 || out.some(o => alike(o.p, z.p) > .6)) continue; out.push(z); }
+    if (sure && out.length === 1 && T.length < 4 && out[0].it < .3) out.length = 0; // випадковий збіг слів
     out.cov = s => cov(new Set(stems(s))); return out;
   }
 
@@ -95,10 +96,11 @@ const Archive = (() => {
     if (a.none && /^\s*(а |і |и )?(хто|кто) (так|це|эт)/i.test(text)) return a; // про людей розповідаємо лише перевірене
     if (a.none) { const l = await soon(search(text, { max: 3, sure: 1 }), 6000); return l.length ? answer(l, text, [], any(LEAD)) : a; }
     const t = TOPICS.find(t => t.id === a.topic), q = terms(text).length > 1 ? text : (t && t.t) || text, near = a.blocks.map(b => b.p || (b.list || b.steps || []).join(' ') || '').join(' ');
-    const l = await soon(search(q, { max: 2, near, strict: q === text ? .7 : .8, sure: q !== text, fresh: /^(wl-|map-|diff|projects)/.test(a.topic) ? .6 : /^(baro|russia|freedom)/.test(a.topic) ? 1.1 : 0 }), 3500); if (!l.length) return a;
+    let l = await soon(search(q, { max: 2, near, strict: q === text ? .7 : .8, sure: q !== text }), 3500); if (!l.length) return a;
     // готова відповідь не про те, що спитали, а стаття саме про це: тоді головною стає стаття
     const z = l[0], said = l.cov((a.title || '') + ' ' + near); if (q === text && (said < .6 || a.topic === 'clarif') && z.it >= .5 && z.h >= .6 && (a.topic === 'legal' || !SERIOUS.test(a.topic))) return answer(l, q, [], any(LEAD));
-    const lead = a.blocks.findIndex(b => b.lead), top = q === text && z.h >= .7 && lead >= 0 && l.cov(a.blocks[lead].p) < .7; // точніший уривок ставимо вище
+    const fresh = /^(wl-|map-|diff|projects)/.test(a.topic) ? .6 : /^(baro|russia|freedom)/.test(a.topic) ? 1.1 : 0; if (fresh) l = l.filter(z => age(z.d) < fresh); if (!l.length) return a;
+    const lead = a.blocks.findIndex(b => b.lead), top = q === text && l[0].h >= .7 && lead >= 0 && l.cov(a.blocks[lead].p) < .7; // точніший уривок ставимо вище
     a.blocks.splice(top ? lead + 1 : a.blocks.length, 0, { h: HEAD }, ...l.map(cite)); if (top && a.blocks[lead + l.length + 2] && a.blocks[lead + l.length + 2].p) a.blocks.splice(lead + l.length + 2, 0, { h: 'Що ще варто знати' }); a.arch = { q, skip: l.map(z => z.id) }; return a;
   }
   // «покажи ще»: prev це попередня відповідь, у якій були уривки
