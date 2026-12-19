@@ -266,10 +266,21 @@ def article(text, url):
 
 # ---------------------------------------------------------------- архів
 def topic_of(title, section):
+    if section == 'barometr' and CRIMES.search(title): return 'zlochyny-rf' # щомісячні зведення про російські злочини
     if section in KEEP and section != 'mediabazy': return section
     for k, rx in RULES:
         if rx.search(title): return k
     return section
+
+
+CRIMES = re.compile(r'\d+\s+злочин|злочин\w* (рф|росі\w+)', re.I)
+LONG = 90_000 # старі зведення повторюють увесь перелік із 2022 року, тож зберігаємо початок і посилання
+
+
+def short(art):
+    b, old = art['body'], (dt.date.today() - dt.timedelta(days=120)).isoformat()
+    if len(b) <= LONG or (art['date'] or old) > old: return b
+    return b[:LONG].rsplit('\n\n', 1)[0] + '\n\nТут збережено початок матеріалу. Повний перелік є в оригіналі.'
 
 
 def quote(s):
@@ -281,7 +292,7 @@ def write(url, art, topic, old=None):
     path = OUT / topic / (art['date'][:4] or 'bez-daty') / f"{art['date'] + '-' if art['date'] else ''}{slug}.md"
     if old and old != path and old.exists(): old.unlink()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"---\ntitle: {quote(art['title'])}\ndate: {art['date']}\ntopic: {topic}\nurl: {url}\ntags: {json.dumps(art['tags'], ensure_ascii=False)}\nsource: Інститут масової інформації\n---\n\n# {art['title']}\n\n{art['body']}\n\nДжерело [imi.org.ua]({url})\n", 'utf-8')
+    path.write_text(f"---\ntitle: {quote(art['title'])}\ndate: {art['date']}\ntopic: {topic}\nurl: {url}\ntags: {json.dumps(art['tags'], ensure_ascii=False)}\nsource: Інститут масової інформації\n---\n\n# {art['title']}\n\n{short(art)}\n\nДжерело [imi.org.ua]({url})\n", 'utf-8')
     return path
 
 
@@ -346,6 +357,9 @@ def main():
 
     for u in (BASE + '/deceased-journalists', BASE + '/russias-crimes'): # це сторінки-фільтри без тексту
         if u in where: where.pop(u)[0].unlink()
+
+    for u, (p, d) in list(where.items()): # файли, збережені за старими правилами
+        if topic_of(d['title'], d['topic']) != d['topic'] or short(d) != d['body']: where[u] = (write(u, d, topic_of(d['title'], d['topic']), p), d)
 
     def take(url, section, page=False):
         status, text = net.page(url)
