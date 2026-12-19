@@ -65,7 +65,7 @@ const Archive = (() => {
     const rank = [...S].map(([i, o]) => ({ i, c: o.c / all, s: o.s * Math.pow(o.c / all, 1.5) })).filter(x => x.c >= strict).sort((a, b) => b.s - a.s).slice(0, 40); if (!rank.length) return [];
     const ch = [...new Set(rank.map(x => x.i / 100 | 0))], D = Object.fromEntries(await Promise.all(ch.map(async c => [c, await get('search/d/' + c + '.json')])));
     const years = (q.match(/\b(19|20)\d\d\b/g) || []);
-    const best = rank.map(x => { const m = D[x.i / 100 | 0][x.i % 100]; return m && { ...x, t: m[0], d: m[1], k: m[2], f: m[3], u: m[4], off: m[5] }; }).filter(x => x && !x.off && !skip.includes(x.u) && x.k !== 'pro-imi');
+    const best = rank.map(x => { const m = D[x.i / 100 | 0][x.i % 100]; return m && { ...x, t: m[0], d: m[1], k: m[2], f: m[3], u: m[4], off: m[5] }; }).filter(x => x && x.f && !x.off && !skip.includes(x.u) && x.k !== 'pro-imi');
     best.forEach(x => { x.s *= years.length ? years.some(y => x.d.startsWith(y) || x.t.includes(y)) ? 1.3 : .5 : .5 + .5 * Math.exp(-age(x.d) / (x.k === 'pravo' ? 2.5 : 4)); });
     best.sort((a, b) => b.s - a.s); const top = best.slice(0, max + 3), files = await Promise.all(top.map(x => get(x.f).catch(() => '')));
     const num = /(скільки|сколько|цифр|статистик|кількіст|відсот|процент|штраф|сум[аиу]|кошту|стоит|розмір)/i.test(q), sum = /(штраф|сум[аиу]|кошту|стоит|зарплат|збитк)/i.test(q), cov = h => K.reduce((a, g, i) => a + (g.some(t => h.has(t)) ? idf[i] : 0), 0) / all, found = [];
@@ -109,5 +109,5 @@ const Archive = (() => {
   async function more(prev) { const { q, skip } = prev.arch, l = await soon(search(q, { skip, max: 3 }), 6000); return l.length ? answer(l, q, skip, any(MORE)) : { topic: 'archive', title: '', len: 'm', blocks: [{ p: 'Більше на цю тему в архіві нічого не знайшов. Спробуйте уточнити запитання, назвіть місто, рік або редакцію.', lead: 1 }], src: [], next: [] }; }
   // коли ту саму відповідь кажемо інакше, уривки лишаються
   const keep = (from, to) => { if (from.arch && to.len !== 's') { to.blocks.push(...from.blocks.filter(b => b.cite || b.h === HEAD)); to.arch = from.arch; } return to; };
-  return { enrich, keep, wants, more, search, terms, fold, stem, shard, use(dir, fn) { root = dir; load = fn; memo.clear(); } };
+  return { parts: { get, fold, stem, stems, terms, kin, shard, passages, cut }, ready: () => !!root, enrich, keep, wants, more, search, terms, fold, stem, shard, use(dir, fn) { root = dir; load = fn; memo.clear(); } };
 })();
