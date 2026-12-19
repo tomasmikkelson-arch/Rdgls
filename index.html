@@ -195,6 +195,7 @@ body:not(.chat) #note{position:fixed;left:0;right:var(--side);bottom:max(14px,en
 .a .doc p{font-size:16px;margin:0 0 8px;color:var(--text2)}.doc a{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--text);text-decoration:none;font-weight:600;font-size:16px}.doc a:hover span{color:var(--link)}.doc a span{flex:1;line-height:1;padding-top:3px}.doc a>svg.i:last-child{width:16px;height:16px;color:var(--link)}
 svg.fav{height:22px;width:auto;flex:none}svg.fav.i{width:22px;color:var(--text2)}
 .doc+.src{margin-top:8px}
+.cite{background:var(--soft);border-radius:24px;padding:18px 18px 8px;margin:14px 0 0}.cite blockquote{margin:0 0 8px;text-wrap:pretty}.cite blockquote small{display:block;font-size:15px;line-height:1.4;color:var(--text2);margin-top:8px}.cite a{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 0;color:var(--text);text-decoration:none;border-top:1px solid var(--line)}.cite a>span{flex:1;min-width:0}.cite b{display:block;font-size:15px;line-height:1.3}.cite a small{display:block;font-size:14px;line-height:1.35;color:var(--text2);margin-top:2px}.cite a:hover b{color:var(--link)}.cite a>svg.i:last-child{width:16px;height:16px;flex:none;color:var(--link)}
 .src{margin:18px 0 0;border-top:1px solid var(--line)}
 .src a{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 2px 6px;color:inherit;text-decoration:none;line-height:1.3;border-bottom:1px solid var(--line)}
 .src a>span{flex:1}.src b{font-weight:600;font-size:15.500px;display:block}.src small{font-size:14px;color:var(--text3);display:block;margin-top:1px}.src a:hover b{color:var(--link)}.src a>svg:last-child{width:16px;height:16px;color:var(--text3)}.src a>svg.fav{height:20px;width:28px}
@@ -260,22 +261,23 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="kb.js?v=20261219i"></script>
-<script src="answers.js?v=20261219i"></script>
-<script src="questions.js?v=20261219i"></script>
-<script src="people.js?v=20261219i"></script>
-<script src="media.js?v=20261219i"></script>
-<script src="think.js?v=20261219i"></script>
-<script src="persona.js?v=20261219i"></script>
-<script src="talk.js?v=20261219i"></script>
-<script src="world.js?v=20261219i"></script>
-<script src="guess.js?v=20261219i"></script>
-<script src="talkback.js?v=20261219i"></script>
-<script src="imi.js?v=20261219i"></script>
-<script src="engine.js?v=20261219i"></script>
-<script src="voice/voice.js?v=20261219i"></script>
-<script src="check.js?v=20261219i"></script>
-<script src="chats.js?v=20261219i"></script>
+<script src="kb.js?v=20261219k"></script>
+<script src="answers.js?v=20261219k"></script>
+<script src="questions.js?v=20261219k"></script>
+<script src="people.js?v=20261219k"></script>
+<script src="media.js?v=20261219k"></script>
+<script src="think.js?v=20261219k"></script>
+<script src="persona.js?v=20261219k"></script>
+<script src="talk.js?v=20261219k"></script>
+<script src="world.js?v=20261219k"></script>
+<script src="guess.js?v=20261219k"></script>
+<script src="talkback.js?v=20261219k"></script>
+<script src="imi.js?v=20261219k"></script>
+<script src="engine.js?v=20261219k"></script>
+<script src="voice/voice.js?v=20261219k"></script>
+<script src="archive.js?v=20261219k"></script>
+<script src="check.js?v=20261219k"></script>
+<script src="chats.js?v=20261219k"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -305,6 +307,7 @@ for (const name in THEMES) { const b = el('button', '', name); b.type = 'button'
 /* Малюємо відповідь */
 // фото людини, а поки його немає, ініціали
 const face = p => { const f = el('span', 'face'); if (p.photo) { const i = el('img'); i.src = p.photo; i.alt = p.n; if (p.by) i.title = 'Фото: ' + p.by; f.append(i); } else { f.setAttribute('aria-hidden', 'true'); f.append(el('span', '', p.n.split(' ').map(w => w[0]).join(''))); } return f; };
+const when = d => new Date(d + 'T12:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року');
 const plural = n => n % 10 === 1 && n % 100 !== 11 ? 'тему' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'теми' : 'тем';
 const bare = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 function card(a, live, u) {
@@ -325,6 +328,8 @@ function card(a, live, u) {
       b.growth.forEach(([y, v]) => { const r = el('div', 'r'), t = el('div', 't'), bar = el('div', 'b'); bar.style.width = `calc((100% - 46px) * ${v / mx})`; const i = el('i'); i.style.flex = 1; bar.append(i); t.append(bar, el('b', '', v)); r.append(el('span', '', y), t); d.append(r); }); c.append(later(d)); }
     if (b.doc) { const d = el('div', 'doc'), [t, , href] = SRC[b.doc.s], l = el('a'); if (b.doc.q) { const q = el('blockquote', '', '«' + b.doc.q + '»'); if (b.doc.by) q.append(el('small', '', b.doc.by)); d.append(q); }
       d.append(el('p', '', b.doc.n)); l.href = href; l.target = '_blank'; l.rel = 'noopener'; l.title = t; l.setAttribute('aria-label', site(href) + ': ' + t); l.append(fav(href), el('span', '', site(href))); l.insertAdjacentHTML('beforeend', ICON); d.append(l); c.append(later(d)); }
+    if (b.cite && /^https:\/\/([\w-]+\.)*imi\.org\.ua\//.test(b.cite.u)) { const z = b.cite, d = el('figure', 'cite'), q = el('blockquote', '', z.p), l = el('a'), x = el('span'); if (z.old) q.append(el('small', '', 'Матеріал ' + z.d.slice(0, 4) + ' року. Відтоді закони для медіа змінювалися, тож звірте з юристами ІМІ.'));
+      l.href = z.u; l.target = '_blank'; l.rel = 'noopener'; x.append(el('b', '', z.t), el('small', '', site(z.u) + (z.d ? ', ' + when(z.d) : ''))); l.append(fav(z.u), x); l.insertAdjacentHTML('beforeend', ICON); d.append(q, l); c.append(later(d)); }
     if (b.chart) { const d = el('div', 'bars'), Y = DATA.years, mx = Math.max(...b.chart.map(y => Y[y].t));
       b.chart.forEach(y => { const r = el('div', 'r'), t = el('div', 't'), bar = el('div', 'b'); bar.style.width = `calc((100% - 46px) * ${Y[y].t / mx})`;
         if (Y[y].ru) { const i = el('i', 'ru'); i.style.flex = Y[y].ru; bar.append(i); } const i = el('i'); i.style.flex = Y[y].ua || Y[y].t; bar.append(i); t.append(bar, el('b', '', Y[y].t)); r.append(el('span', '', y), t); d.append(r); });
@@ -338,7 +343,7 @@ function card(a, live, u) {
   if (a.cta) { const b = el('button', 'cta'); b.type = 'button'; b.innerHTML = CLIP; const s = el('span'); s.append(el('b', '', 'Перевір своє медіа'), el('small', '', '14 запитань і список, що виправити')); b.append(s); b.onclick = () => openCheck(a.site); c.append(later(b)); }
   return c;
 }
-const plain = a => [a.title, ...a.blocks.flatMap(b => (b.person ? b.person.n + ', ' + b.person.r : '') || (b.people || []).map(p => p.n + ', ' + p.r).join('\n') || b.h || b.p || (b.doc ? (b.doc.q ? '«' + b.doc.q + '»' + (b.doc.by ? ' ' + b.doc.by : '') + '\n' : '') + b.doc.n + '\n' + SRC[b.doc.s][2] : '') || (b.growth || []).map(x => x[0] + ': ' + x[1]).join('\n') || (b.list || b.steps || []).map((t, i) => (b.steps ? i + 1 + '. ' : '- ') + t).join('\n') || (b.chips || []).join(', ') || (b.tiles || []).map(t => t[1] + ' ' + t[0]).join(', ') || (b.chart || []).map(y => y + ': ' + DATA.years[y].t).join('\n')), ...(a.also || []).filter(x => x.p).map(x => x.t + '\n' + x.p), ...a.src.filter(s => SRC[s]).map(s => SRC[s][0] + ': ' + SRC[s][2])].filter(Boolean).join('\n\n');
+const plain = a => [a.title, ...a.blocks.flatMap(b => (b.person ? b.person.n + ', ' + b.person.r : '') || (b.people || []).map(p => p.n + ', ' + p.r).join('\n') || b.h || b.p || (b.cite ? '«' + b.cite.p + '»\n' + b.cite.t + '\n' + b.cite.u : '') || (b.doc ? (b.doc.q ? '«' + b.doc.q + '»' + (b.doc.by ? ' ' + b.doc.by : '') + '\n' : '') + b.doc.n + '\n' + SRC[b.doc.s][2] : '') || (b.growth || []).map(x => x[0] + ': ' + x[1]).join('\n') || (b.list || b.steps || []).map((t, i) => (b.steps ? i + 1 + '. ' : '- ') + t).join('\n') || (b.chips || []).join(', ') || (b.tiles || []).map(t => t[1] + ' ' + t[0]).join(', ') || (b.chart || []).map(y => y + ': ' + DATA.years[y].t).join('\n')), ...(a.also || []).filter(x => x.p).map(x => x.t + '\n' + x.p), ...a.src.filter(s => SRC[s]).map(s => SRC[s][0] + ': ' + SRC[s][2])].filter(Boolean).join('\n\n');
 
 const COPY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M15 5.5A2.5 2.5 0 0 0 12.500 4H6.500A2.500 2.500 0 0 0 4 6.500v6A2.500 2.500 0 0 0 5.500 15"/></svg>', OKI = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
 const P = { edit: 'M14.500 5.500l4 4M4 20l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20Z', share: 'M12 15V3.500M7.500 7.800 12 3.300l4.500 4.500M5 12.500V18a2.500 2.500 0 0 0 2.500 2.500h9A2.500 2.500 0 0 0 19 18v-5.500', redo: 'M20 11.500A8 8 0 1 0 18 17M20 5.500v6h-6', thumb: 'M7 10.500V20M7 10.500l4-7.500a2.500 2.500 0 0 1 2.500 2.500V9h4.700a2 2 0 0 1 2 2.400l-1.300 7a2 2 0 0 1-2 1.600H5a1.500 1.500 0 0 1-1.500-1.500V12A1.500 1.500 0 0 1 5 10.500h2Z', link: 'M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1', bin: 'M4.500 6.500h15M9.500 6V4.500A1.500 1.500 0 0 1 11 3h2a1.500 1.500 0 0 1 1.500 1.500V6M6.500 6.500l.8 12a2 2 0 0 0 2 1.900h5.400a2 2 0 0 0 2-1.900l.8-12' };
@@ -367,8 +372,8 @@ function controls(c, t) { // дії під відповіддю: у всіх о�
     r.append(up, dn, ico(svg(P.share), 'Поділитися відповіддю', b => shareAnswer(t, b)));
   }
   if (last) {
-    const redo = len => { const a2 = Engine.again(len); if (!a2) return; t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
-    if (a.topic && !a.chat) r.append(ico(svg(P.redo), 'Сказати інакше', () => redo()));
+    const redo = len => { const a2 = Engine.again(len); if (!a2) return; Archive.keep(a, a2); t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
+    if (a.topic && !a.chat && a.topic !== 'archive') r.append(ico(svg(P.redo), 'Сказати інакше', () => redo()));
     const add = (n, len) => { if (!r.querySelector('.sep')) r.append(el('i', 'sep')); const b = el('button', 't', n); b.type = 'button'; b.onclick = () => redo(len); r.append(b); };
     if (a.canMore) add('Докладніше', 'l'); if (a.canLess) add('Коротше', 's');
   }
@@ -430,7 +435,7 @@ async function shareAnswer(t, b) { const text = t.u + '\n\n' + plain(t.a); if (n
 async function shared(s) { // відкрили посилання: проходимо ті самі запитання ще раз
   let l; try { l = await Chats.unpack(s); } catch { l = []; } try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   if (!l.length) { toast('Посилання пошкоджене'); return false; }
-  Engine.reset(); turns = l.map(t => { let a = Engine.ask(t.u); if (t.d && !a.chat) a = Engine.deep(t.u, a) || a; if (t.n && !a.chat && a.topic && a.len !== t.n) a = Engine.again(t.n) || a; return { ...t, a }; }); chat = null;
+  Engine.reset(); turns = []; for (const t of l) { const last = turns[turns.length - 1]; if (Archive.wants(t.u, last && last.a)) { turns.push({ ...t, a: await Archive.more(last.a) }); continue; } let a = Engine.ask(t.u); if (t.d && !a.chat) a = Engine.deep(t.u, a) || a; if (t.n && !a.chat && a.topic && a.len !== t.n) a = Engine.again(t.n) || a; turns.push({ ...t, a: await Archive.enrich(t.u, a) }); } chat = null;
   paint('Цією розмовою з вами поділилися. Можете продовжити її тут, вона збережеться у ваших чатах після першого повідомлення.'); $('main').scrollTop = 0; return true;
 }
 const far = () => { const m = $('main'); $('down').hidden = m.scrollHeight - m.scrollTop - m.clientHeight < 260; };
@@ -461,9 +466,10 @@ function send(text, quick) {
   const main = $('main'); main.scrollTop = main.scrollHeight;
   const done = (a, d) => { const t = { u: text, a, ...d && { d: 1 } }, p = turns[turns.length - 1]; turns.push(t); const c = t.el = card(t.a, 1, text); w.replaceWith(c); if (p && p.el) controls(p.el, p); controls(c, t); chips(a); busy = 0; keep(); requestAnimationFrame(far);
     main.scrollTo({ top: Math.max(0, u.offsetTop - main.offsetTop - 34 + (log.offsetParent === main ? main.offsetTop : 0)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-  setTimeout(() => { const a = Engine.ask(text), grave = !!a.grave || SERIOUS.test(a.topic || '');
-    if (quick || a.chat || !(wide || Engine.unsure(a, text))) return done(a);
-    const r = a.chat ? a : Engine.deep(text, a); think(w, r.topic, grave, () => done(r, 1), !r.topic); }, 480);
+  setTimeout(async () => { const last = turns[turns.length - 1]; if (Archive.wants(text, last && last.a)) return done(await Archive.more(last.a));
+    const a = Engine.ask(text), grave = !!a.grave || SERIOUS.test(a.topic || ''), slow = !quick && !a.chat && (wide || Engine.unsure(a, text));
+    const r = await Archive.enrich(text, slow ? Engine.deep(text, a) : a); // уривки зі статей ІМІ, якщо архів доступний
+    if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic); }, 480);
 }
 const sideSet = () => { try { return localStorage.getItem('redagalus-side'); } catch { return null; } };
 
