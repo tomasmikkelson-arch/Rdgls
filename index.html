@@ -350,7 +350,7 @@ function stopMic() { if (!listening) return; try { dict ? dict.stop() : stopVoic
 window.claude?.use?.('dictation').then(d => { if (!d) return; dict = d; d.onPartial(({ text }) => listening && heard(text)); d.onFinal(({ text }) => listening && heard(text, 1)); d.onState(({ state }) => setMic(state === 'listening')); }).catch(() => {});
 let stopVoice = null, loading = 0, mute = 0;
 const voiceOn = { text: (t, fin) => { if (mute) return; q.value = (base ? base + ' ' : '') + t; size(); q.scrollTop = 1e6; if (fin) { base = ''; hideSug(); say(''); if (!matchMedia('(pointer:coarse)').matches) q.focus(); } },
-  state: s => { stopVoice = s === 'listening' ? stopVoice : null; if (s === 'listening') setMic(1); else { setMic(0); if (!mute) say(s === 'thinking' ? 'Розпізнаю…' : ''); } B.classList.toggle('thinking', s === 'thinking' && !mute); }, fail: t => mute || say(t), none: () => { setMic(0); say('У цьому браузері диктування поки не працює. Відкрийте сторінку в Safari або натисніть мікрофон на клавіатурі.'); } };
+  state: s => { stopVoice = s === 'listening' ? stopVoice : null; if (s === 'listening') setMic(1); else { setMic(0); if (!mute) say(s === 'thinking' ? 'Розпізнаю…' : ''); } B.classList.toggle('thinking', s === 'thinking' && !mute); }, fail: t => mute || say(t), none: () => { setMic(0); say(matchMedia('(pointer:coarse)').matches ? 'У цьому браузері диктування поки не працює. Натисніть мікрофон на клавіатурі або відкрийте сторінку в Safari.' : 'У цьому браузері диктування поки не працює. Спробуйте Chrome, Edge або Safari.'); } };
 let there = false; Voice.server().then(v => there = v);
 $('mic').onclick = async () => {
   if (loading) return; if (listening || stopVoice) { if (dict) stopMic(); else stopVoice?.(); return; }
