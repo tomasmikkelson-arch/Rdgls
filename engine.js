@@ -398,8 +398,8 @@ const Engine = (() => {
   function follow(s, raw, deep) {
     const l = past[past.length - 1], ws = s.split(' ').filter(Boolean), n = ws.length, F = tone === 'formal'; if (deep > 2) return null;
     if (/(про що|що) (ми|я) (тилки що |щоино |до цього |ранише )*(говорил|розмовлял|питав|питала|спитав|спитала|писав|писала|балакал|спрашивал|спросил)|(о чем|что) (мы|я) (говорил|спрашивал|спросил|писал)|нагадаи,? (про що|що) (ми|я)|(яке|какои) (було|был) (мое |мои )?(попередн|останн|предыдущ)/.test(s)) {
-      const ts = [...new Set(past.filter(p => !/^me-(care|any|okay|what|yes|no|recall|sure|menu|go|stop|react|why)$/.test(p.t || '')).map(p => '«' + p.u.replace(/[«»]/g, '').replace(/[?!.]+$/, '') + '»'))].slice(-3);
-      return ts.length ? say('me-recall', pick('rc', BACK.recall).replace('{l}', ts.length > 1 ? ts.slice(0, -1).join(', ') + ' і ' + ts[ts.length - 1] : ts[0]), past.slice(-3).map(p => p.u).filter(u => u.length < 60)) : say('me-recall', pick('nr', BACK.norecall)); }
+      const ts = [...new Set(past.filter(p => !/^(hi|thx|me-(care|any|okay|what|yes|no|recall|sure|menu|go|stop|react|why|bye|fine|dying|sad|cry))$/.test(p.t || '')).map(p => '«' + p.u.replace(/[«»]/g, '').replace(/[?!.]+$/, '') + '»'))].slice(-3);
+      return ts.length ? say('me-recall', pick('rc', BACK.recall).replace('{l}', ts.length > 1 ? ts.slice(0, -1).join(', ') + ' і ' + ts[ts.length - 1] : ts[0]), ts.map(t => t.slice(1, -1)).filter(u => u.length < 60)) : say('me-recall', pick('nr', BACK.norecall)); }
     if (!l) return null;
     const L = l.t || '', two = past.slice(-2).map(p => p.t || '').join(' '), three = () => BACK.chips[Math.floor(Math.random() * 3)];
     // подробиці про Клоді
