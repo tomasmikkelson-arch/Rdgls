@@ -5,15 +5,15 @@
 ],
 "alona-bereza": [
 "Альона Береза",
-91
+133
 ],
 "alona-chorna": [
 "Альона Чорна",
-118
+156
 ],
 "alona-yacyna": [
 "Альона Яцина",
-12
+30
 ],
 "anastasiya-neboga": [
 "Анастасія Небога",
@@ -29,7 +29,7 @@
 ],
 "anton-bulhakov": [
 "Антон Булгаков",
-95
+120
 ],
 "dana-grynko": [
 "Дана Гринько",
@@ -37,15 +37,15 @@
 ],
 "dmytro-barkar": [
 "Дмитро Баркар",
-8
+16
 ],
 "ganna-chabaray": [
 "Ганна Чабарай",
-17
+21
 ],
 "ganna-kalaur": [
 "Ганна Калаур",
-97
+143
 ],
 "google": [
 "Google",
@@ -61,11 +61,11 @@
 ],
 "iryna-nebesna": [
 "Ірина Небесна",
-64
+93
 ],
 "iryna-zemlyana": [
 "Ірина Земляна",
-4
+5
 ],
 "katerina-lisyuk": [
 "Катерина Лисюк",
@@ -77,7 +77,7 @@
 ],
 "kateryna-dyachuk": [
 "Катерина Дячук",
-2169
+3679
 ],
 "kateryna-lysyuk": [
 "Катерина Лисюк",
@@ -85,11 +85,11 @@
 ],
 "kateryna-sereda": [
 "Катерина Середа",
-91
+125
 ],
 "lesya-lucyuk": [
 "Леся Луцюк",
-41
+73
 ],
 "mariya-ignatyeva": [
 "Марія Ігнатьєва",
@@ -109,31 +109,35 @@
 ],
 "maya-holub": [
 "Мая Голуб",
-86
+139
 ],
 "nadiya-kucher": [
 "Надія Кучер",
-108
+157
 ],
 "nataliya-vyhovska": [
 "Наталія Виговська",
-118
+155
 ],
 "oksana-romanyuk": [
 "Оксана Романюк",
-3
+4
 ],
 "oksana-trokoz": [
 "Оксана Трокоз",
-59
+89
 ],
 "oleksandr-ruban": [
 "Олександр Рубан",
-12
+17
 ],
 "olena-golub": [
 "Олена Голуб",
 3
+],
+"olena-holub": [
+"Олена Голуб",
+4
 ],
 "olga-panfilova": [
 "Ольга Панфілова",
@@ -141,19 +145,19 @@
 ],
 "olga-vasylec": [
 "Ольга Василець",
-10
+36
 ],
 "pavlo-kolotvin": [
 "Павло Колотвін",
-60
+82
 ],
 "pavlo-lisnichenko": [
 "Павло Лісниченко",
-74
+101
 ],
 "pavlo-puschenko": [
 "Павло Пущенко",
-49
+74
 ],
 "petro-stojnov-yuryst-instytutu-masovoyi-informatsiyi": [
 "Петро Стойнов",
@@ -165,11 +169,15 @@
 ],
 "serhij-nikitenko": [
 "Сергій Нікітенко",
-64
+81
 ],
 "svitlana-bilous": [
 "Світлана Білоус",
 11
+],
+"tetyana-kavunenko": [
+"Тетяна Кавуненко",
+1
 ],
 "tetyana-romanyuk": [
 "Тетяна Романюк",
@@ -177,7 +185,7 @@
 ],
 "valentyna-troyan": [
 "Валентина Троян",
-4036
+6004
 ],
 "volodymyr-zelenchuk": [
 "Володимир Зеленчук",
@@ -185,18 +193,18 @@
 ],
 "yana-mashkova": [
 "Яна Машкова",
-6
+17
 ],
 "yelyena-shhepak": [
 "Єлєна Щепак",
-88
+108
 ],
 "yuliya-garkusha": [
 "Юлія Гаркуша",
-52
+75
 ],
 "yuliya-napolska": [
 "Юлія Напольська",
-62
+92
 ]
 }
