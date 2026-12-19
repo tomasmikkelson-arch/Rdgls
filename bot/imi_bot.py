@@ -40,6 +40,10 @@ SECTIONS = [
     ('/monitorings/materialy', 'analityka', 30),
     ('/monitorings/other', 'analityka', 20),
     ('/russias-crimes', 'zlochyny-rf', 20),
+    ('/monitorings/monitoryng-fejkiv-ta-naratyviv', 'dezinformatsiya', 30),
+    ('/monitorings/doslidzhennya-dzhynsy', 'dzhynsa', 30),
+    ('/monitorings/monitoryng-prozorosti-media', 'standarty', 20),
+    ('/monitorings/opytuvannya-imi', 'analityka', 20),
     ('/advices/etyka-ta-standarty', 'etyka', 30),
     ('/advices/other', 'bezpeka', 30),
     ('/advices/techno-help', 'tekhno', 20),
@@ -51,7 +55,6 @@ SECTIONS = [
 # Окремі сторінки, які варто тримати свіжими
 PAGES = [
     ('/about', 'pro-imi'), ('/ethics', 'pro-imi'), ('/contacts', 'pro-imi'), ('/mediabaza', 'mediabazy'),
-    ('/deceased-journalists', 'zlochyny-rf'), ('/russias-crimes', 'zlochyny-rf'),
     ('/monitorings/ukrayinski-zhurnalisty-u-poloni-rosiyi-aktualnyj-spysok-i64223', 'zlochyny-rf'),
 ]
 TOPICS = {
@@ -299,7 +302,7 @@ def plain(s):
 
 def lead_of(body, n=420):
     """Перші речення статті, без обриву на півслові."""
-    ps = [plain(p) for p in body.split('\n\n') if not p.startswith(('#', '|', '-'))]
+    ps = [plain(p) for p in body.split('\n\n') if not p.startswith(('#', '|', '-')) and not re.match(r'(Ілюстрація|Фото|Скриншот|Скрін|Колаж|Зображення|Інфографіка)\b', p)]
     text = ' '.join(p for p in ps[:4] if len(p) > 50)
     out = ''
     for s in re.split(r'(?<=[.!?…»])\s+(?=[А-ЯІЇЄҐA-Z«])', text):
@@ -316,11 +319,12 @@ def reindex():
     items.sort(key=lambda x: x['d'], reverse=True)
     today = dt.date.today().isoformat(); count = {k: sum(x['k'] == k for x in items) for k in TOPICS}
     (OUT / 'index.json').write_text(json.dumps({'updated': today, 'topics': {k: TOPICS[k] for k in TOPICS if count[k]}, 'items': items}, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{'), 'utf-8')
-    # легкий список для сайту: останні матеріали кожної теми
-    fresh, n = [], {}
+    # легкий список для сайту: по кілька останніх матеріалів кожної теми, сталі сторінки позначено g
+    fresh, n, fixed = [], {}, {p for p, _ in PAGES}
     for x in items:
+        if x['u'] in fixed: fresh.append({**x, 'g': 1}); continue
         n[x['k']] = n.get(x['k'], 0) + 1
-        if n[x['k']] <= 60: fresh.append(x)
+        if n[x['k']] <= 12: fresh.append(x)
     (OUT / 'fresh.json').write_text(json.dumps({'updated': today, 'total': len(items), 'items': fresh}, ensure_ascii=False, separators=(',', ':')), 'utf-8')
     rows = '\n'.join(f'| [{TOPICS[k]}]({k}) | {count[k]} | {next(x["d"] for x in items if x["k"] == k)} |' for k in TOPICS if count[k])
     (OUT / 'README.md').write_text(f'# Архів матеріалів ІМІ\n\nЗбирає бот `bot/imi_bot.py` із сайту [imi.org.ua]({BASE}). Оновлено {today}, матеріалів {len(items)}.\n\n| Тема | Матеріалів | Останній |\n| --- | --- | --- |\n{rows}\n\nСайт ІМІ дозволяє відтворювати й поширювати інформацію за умови збереження джерела, тому посилання на оригінал є в кожному файлі. Файли створює бот, вручну їх краще не правити.\n', 'utf-8')
@@ -339,6 +343,9 @@ def main():
     for p in OUT.glob('*/*/*.md'):
         d = read(p)
         if d: where[d['url']] = (p, d)
+
+    for u in (BASE + '/deceased-journalists', BASE + '/russias-crimes'): # це сторінки-фільтри без тексту
+        if u in where: where.pop(u)[0].unlink()
 
     def take(url, section, page=False):
         status, text = net.page(url)

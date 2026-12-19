@@ -206,6 +206,9 @@ const Engine = (() => {
     const add = (id, sure) => { if (got.has(id) || !PARTS[id]) return; const q = PARTS[id], v = pick('pv' + id, q.v), z = [].concat(v).join(' '), w = new Set(toks(said())), T = toks(z), N = nums(z), S = new Set(nums(said()));
       if (!sure && (q.list && a.blocks.some(b => b.list || b.steps) || T.filter(x => w.has(x)).length > T.length * .42 || N.length && N.filter(x => S.has(x)).length > Math.max(1, N.length * .5) - (N.length < 3 ? 1 : 0))) return;
       got.add(id); a.blocks.push({ h: q.h }, q.list ? { list: v } : { p: v }); if (!a.src.includes(q.s)) a.src.push(q.s); };
+    const L = ARCH.live && !spec && LIVE[t.id], hot = L && ARCH.items.find(i => i.s && L.rx.test(i.t) && (!L.after || i.d > L.after)); // свіже з архіву
+    if (hot && L.lead) { const m = hot.s.split(/(?<=[.!?])\s+(?=[А-ЯІЇЄҐ])/).find(z => L.lead.test(z)); if (m) a.blocks.find(b => b.lead).p = m; }
+    else if (hot) { got.add(L.skip); a.blocks.push({ h: L.h }, { p: hot.s }); SRC['hot-' + t.id] = [hot.t, when(hot.d), 'https://imi.org.ua' + hot.u]; a.src.unshift('hot-' + t.id); }
     must.forEach(id => add(id, 1)); for (let i = 0; any.length && got.size < want && i < any.length * 2; i++) add(pick('pl' + t.id, any)); if (!spec && P.last) add(P.last, 1);
     a.src = a.src.filter(s => !d.doc || s !== d.doc.s).slice(0, 4);
   }
@@ -350,7 +353,7 @@ const Engine = (() => {
   function news(s) {
     if (/(новин|новост|нового|ситуац)\S* .{0,6}(на|з|с) фронт/.test(s)) return say('me-front', 'Новин із фронту я не веду, моя база про медіа та права журналістів. Найнадійніше читати видання з Білого списку ІМІ, там перевіряють джерела.', ['Хто зараз у Білому списку?', 'Скільки злочинів проти медіа скоїла росія?']);
     if (!/((що|шо|что|чи е|есть) .{0,12}(нового|новеньк|свиж|свеж)|^(а |и )?(свижи|свежие|останни|последние|нови|новые) (новин|новост|матер|статт|стат|публик|дослидж|порад|роз?яснен|блог)|(останни|свижи|нови|последние) (матер|новин|статт|публик)\S* (ими|про|з|на сайти|институт))/.test(s) || /(у|в) (теб|вас)/.test(s) || /(фронт|свити|мире|погод|спорт|футбол|кино)/.test(s)) return null;
-    const k = SHELF.find(([, r]) => new RegExp(r).test(s)); if (!k && !/(ими|институт|саит|матер|новин|новост|публик|статт|стат|дослидж)/.test(s)) return null; const all = ARCH.items.map(i => ({ ...i, k: i.k || i.topic })), hit = k ? all.filter(i => i.k === k[0]) : all, list = (hit.length ? hit : all).slice(0, 5);
+    const k = SHELF.find(([, r]) => new RegExp(r).test(s)); if (!k && !/(ими|институт|саит|матер|новин|новост|публик|статт|стат|дослидж)/.test(s)) return null; const all = ARCH.items.filter(i => !i.g), hit = k ? all.filter(i => i.k === k[0]) : all, list = (hit.length ? hit : all).slice(0, 5);
     const a = say('news', k && hit.length ? pick('nwk', ['Ось останні матеріали ІМІ на цю тему.', 'Найсвіжіше, що ІМІ опублікував про це.']) : k ? 'Нових матеріалів саме на цю тему я поки не бачу. Ось останнє, що вийшло на сайті ІМІ.' : pick('nw', ['Ось що вийшло на сайті ІМІ останнім часом.', 'Свіжі матеріали ІМІ, від найновіших.']));
     a.chat = 0; a.title = 'Нове в ІМІ'; list.forEach((i, n) => { SRC['n' + n] = [i.t, when(i.d), /^http/.test(i.u) ? i.u : 'https://imi.org.ua' + i.u]; }); a.src = list.map((_, n) => 'n' + n); const p = list.find(i => i.s); if (p) a.blocks.push({ h: p.t }, { p: p.s }); a.polished = 1; a.next = ['Що таке Барометр свободи слова?', 'Скільки злочинів проти медіа скоїла росія?', 'Що таке SLAPP?']; return a; }
   // пам'ять про співрозмовника: ім'я та редакція
