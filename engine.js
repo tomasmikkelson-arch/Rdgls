@@ -304,7 +304,7 @@ const Engine = (() => {
     const s = x.s || '', a = build(w, x, 'm');
     if (w.mix) { const p = MIX[w.mix].map((l, i) => pick('mx' + w.mix + i, l)); let o = p[0];
       if (/(^| )(помер|умер|вмер|вбили|убили|загинув|здох|сдох)/.test(s)) o = pick('rumor', MIX.rumor) + ' ' + o;
-      else if (/(^| )(мирн|хорош|добр|гарн|молодец|друг|друз|брат|не (винн|виноват|напад|починал|начинал|почав|начал|агрес)|прав(а|и|ии|ы)( |$)|перемож|победит|люблю|слава|помил|ошиб|велик|красив|класн|крут|найкращ|лучш|захища|защища|освободи|звилн)/.test(s)) o = pick('deny', MIX.deny) + ' ' + o;
+      else if (/(^| )(мирн|хорош|добр|гарн|молодец|друг|друз|брат|не (винн|виноват|напад|починал|начинал|почав|начал|агрес)|прав(а|и|ии|ы)( |$)|перемож|победит|люблю|слава|помил|ошиб|велик|красив|класн|крут|найкращ|лучш|захища|защища|освободи|звилн)/.test(s)) { if (/^w-(put|rus|rusn|war|feb24)$/.test(w.id)) o = pick('deny', MIX.deny) + ' ' + o; else if (w.id === 'w-tru') o = pick('neutral', BACK.neutral) + ' ' + o; }
       a.blocks = [{ p: o, lead: 1 }, ...p.slice(1).map(p => ({ p }))]; }
     a.next = chips(); a.canMore = a.canLess = false; return a;
   }
@@ -375,17 +375,113 @@ const Engine = (() => {
     const s = fold(text), was = care; let a;
     if (care && !CRISIS.test(s)) { care--; const c = caring(s); if (c) { if (care) care = 3; a = say('me-care', c); a.next = []; } }
     a = a || ask0(text);
+    if (a && a.none && !a.grave && !care) { const r = replied(s, text); if (r) a = say('me-any', r, soft(/$^/)); }
     if (carer && a && (a.none || /^me-(any|what|okay|yes|no|guess|joke|good|talk|where|feel)$|^thx$/.test(a.topic))) { a = say('me-care', pick('care-fr', CARE.friend)); a.next = []; }
     carer = a && a.topic === 'me-friendsos' ? 2 : Math.max(0, carer - 1);
     if (was && a && /^me-(any|what|okay|yes|no|guess|joke|good|mycity|talk|today|feel|where|ready|whatsup|notthat|doing-\w+|human2|idiom3|story|advice)$/.test(a.topic) || was && a && a.none) { a = say('me-care', pick('care-more', CARE.more)); a.next = []; care = 2; }
     if (a && /^(sos|me-dying)$/.test(a.topic)) care = 4; else if (a && /^me-(cry|selflow|lonely|grief)$/.test(a.topic)) care = 2;
     if (a && /^(me-care|me-dying|sos)$/.test(a.topic)) offer = null;
-    return after(a); }
+    return remember(text, after(a)); }
+  // ——— пам'ять розмови, тексти у файлі talkback.js
+  let past = []; // останні репліки: u текст людини, t тема, n назва, k чим закінчилася відповідь, next кнопки
+  const NT = { test: s => /(^| )(мап|бил(ии|ого|ому) спис|барометр|медиабаз|джинс|стандарт|редакц|журналист)/.test(s) };
+  const tail = a => { const b = (a.blocks || []).filter(b => b.p), l = b.length ? b[b.length - 1].p : ''; return a.offer || (/\?[^?.!]{0,4}$/.test(l) ? l.split(/(?<![.!?])[.!?]+\s+/).slice(-1)[0] : ''); };
+  function kind(a) {
+    const t = fold(tail(a)); if (!t) return '';
+    if (/(про що|з чого почн|з чого почат|куди (рушаемо|звертаемо|рухаемос)|що (шукаемо|шукаете|робитимемо|дали|ще|будемо робити)|чим (можу|допомогти|зам?иматимемос|займемос|стати)|про кого|питаите|яку тему|котрус|до чого поверн|вас цикавит|куди дали|що розповисти|чого бажаете|продовжуемо|який накази|яки будут)/.test(t)) return 'topic';
+    if (/(як (ви|ваш|вам|у вас|минае|минув|настри|справи|ся)|а (ви|ваши|у вас) як|у вас як|а ваши)/.test(t)) return 'how';
+    if (/(що стало|що трапил|розкажете|розказати|поделит|що саме|хочете розказ)/.test(t)) return 'tell';
+    return 'open';
+  }
+  const remember = (u, a) => { if (!a) return a; const w = /^w-/.test(a.topic || ''); past.push({ u: u.trim().slice(0, 160), t: a.topic, n: a.title || (w && topic(a.topic) ? topic(a.topic).t : ''), k: kind(a), q: tail(a).slice(0, 200), src: (a.src || []).length, next: (a.next || []).slice(0, 4) }); past = past.slice(-8); return a; };
+  // коротка репліка, яка має сенс лише разом із попередньою
+  function follow(s, raw, deep) {
+    const l = past[past.length - 1], ws = s.split(' ').filter(Boolean), n = ws.length, F = tone === 'formal'; if (deep > 2) return null;
+    if (/(про що|що) (ми|я) (тилки що |щоино |до цього |ранише )*(говорил|розмовлял|питав|питала|спитав|спитала|писав|писала|балакал|спрашивал|спросил)|(о чем|что) (мы|я) (говорил|спрашивал|спросил|писал)|нагадаи,? (про що|що) (ми|я)|(яке|какои) (було|был) (мое |мои )?(попередн|останн|предыдущ)/.test(s)) {
+      const ts = [...new Set(past.filter(p => !/^me-(care|any|okay|what|yes|no|recall|sure|menu|go|stop|react|why)$/.test(p.t || '')).map(p => '«' + p.u.replace(/[«»]/g, '').replace(/[?!.]+$/, '') + '»'))].slice(-3);
+      return ts.length ? say('me-recall', pick('rc', BACK.recall).replace('{l}', ts.length > 1 ? ts.slice(0, -1).join(', ') + ' і ' + ts[ts.length - 1] : ts[0]), past.slice(-3).map(p => p.u).filter(u => u.length < 60)) : say('me-recall', pick('nr', BACK.norecall)); }
+    if (!l) return null;
+    const L = l.t || '', two = past.slice(-2).map(p => p.t || '').join(' '), three = () => BACK.chips[Math.floor(Math.random() * 3)];
+    // подробиці про Клоді
+    if (L === 'me-monkey') { const M = /(скилки|сколько).*(рок|лет)|вик( |$)|возраст/.test(s) ? 'age' : /(ист(ь|и|)( |$)|ее? ест|годуеш|кормиш|любит|люби)/.test(s) && /(що|что|чим|чем|вона|она)/.test(s) ? 'eat' : /(де|где).*(живе|живет|спит|сидит)/.test(s) ? 'home' : /(як|какая|яка).*(виглядае|вигляд|выгляд|порода|колир|цвет)/.test(s) ? 'look' : null; if (M) return say('me-monkey', pick('mk' + M, BACK.monkey[M]), soft(/$^/)); }
+    if (L === 'legal' && n <= 6 && /^(а |и )(скилки|сколько|якщо|если|коли|когда|чи|можна|можно|який|який|треба) /.test(s) && !DOMAIN.test(' ' + s)) return say('legal', pick('lawmore', BACK.lawmore));
+    // «вона», коли щойно йшлося про Клоді
+    if (/^me-(monkey|real|kind)$/.test(L) && /(^| )(вона|ии|неи|нею|она|ее)( |$)/.test(s)) { const m = (' ' + s + ' ').replace(/ (вона|она) /, ' мавпа клоди ').replace(/ (ии|неи|нею|ее) /, ' мавпу клоди ').trim(), r = self(m); if (r) return r; }
+    if (/^(а )?(можна|можно) (и )?(з тобою|с тобои|мени|мне|до тебе|к тебе|з вами|приеднатис\S*)( теж| тоже)?$/.test(s)) return say('me-join', pick('join', BACK.join));
+    if (/^me-(today|weekend)$/.test(L) && /^(а |и )?(завтра|вчора|потим|ввечери|вечером|вранци|утром|на вихидних|писля завтра)$/.test(s)) return self('що ти будеш робити завтра');
+    if (/^(а |и )?(що|шо|что|куди|куда) (тепер |теперь |зараз )?(мы |ми )?(будемо|будем|пидемо|поидем|робитимемо)( робити| делат| дали)?$/.test(s)) { offer = null; return say('me-menu', pick('menu', BACK.menu), three()); }
+    if (/^me-|^(who|hi|thx)/.test(L) && (/^(яка |таки |така |такии |дуже |ну и )*(сумн|смишн|гарн|цикав|класн|приколн|крут|страшн|дивн|мил|чудов|весел|зворушлив)\S*( истори\S*| жарт\S*| казк\S*| видповид\S*| думк\S*)?$/.test(s) || /^(шкода|жаль|ничого соби|ну и ну|оце так|клас|круто|прикол|приколно|здорово|красиво|мило)$/.test(s))) return say('me-react', /(сумн|шкода|жаль|страшн)/.test(s) ? pick('rs', BACK.reactSad) : pick('rg', BACK.react));
+    const dep = /^(?:давай|даваи|хочу|можна|а|розкажи|тоди|ну|краще|лучше)(?: (?:давай|даваи|краще|лучше|поговоримо|поговорим|поговорити|розкажи))* (?:про|о|за) (.+)$/.exec(s);
+    if (dep && n <= 5) { const t = dep[1]; if (/^(мап|карт)/.test(t)) return ask0('Що таке Мапа рекомендованих медіа?'); if (/^(бил|бел)\S* спис/.test(t)) return ask0('Що таке Білий список?'); if (/^барометр/.test(t)) return ask0('Що таке Барометр свободи слова?'); if (/^(себе|тебе|тебя)$/.test(t)) return self('розкажи про себе'); if (/^(мавп|клоди|обезян)/.test(t)) return self('мавпа'); }
+    if (ctx && !/^w-/.test(ctx.t.id)) {
+      const x = slots(raw);
+      if (ctx.t.fam && x.media.length && n <= 5) return polish(go(topic('wl-who'), x), raw);
+      if (/^(attack|police|legal|law|access|slapp|slapp-do|cyber|safe)/.test(ctx.t.id) && /(^| )(куди|кому|куда) .*(дзвон|телефон|звон|зверн|обратит|писат|поскарж)/.test(s)) return go(topic('legal'), x);
+      if (ctx.t.id === 'baro' && /(коли|як часто|когда|как часто)/.test(s) && /(онов|виход|обнов|выход|нов)/.test(s)) return go(topic('baro'), slots('барометр'));
+    }
+    // «і що за це буде», «який штраф» про попередню тему
+    if (ctx && !/^w-/.test(ctx.t.id) && /(^| )(що (мени |нам )?(за це|буде)|який штраф|яка видповидалн|что за это|каков штраф|це карается|чи карают)/.test(s) && n <= 6) { const r = near3(ctx.t, /(штраф|карают|видповидалн|законно|поруш|наслидк)/); return r || again('l'); }
+    if (/^(а |ну |давай )*(про|о) (життя|жизн|все|усе|все на свити|щос|будь що|погоду|роботу|людеи)$/.test(s) && /^me-|^(who|hi|thx)/.test(L)) return say('me-life', pick('life', BACK.life), soft(/$^/));
+    if (/^(не знаю|хз|хтозна|без поняття|складно сказати|важко сказати)$/.test(s) && !offer && /^me-(life|any|what)$/.test(L)) return say('me-menu', pick('menu', BACK.menu), three());
+    if (/^(а )?(хто|кто) (з них|из них|з них двох|з двох) (кращ|лучш|гирш|хужe|розумниш|умнее|сильниш)/.test(s)) return say('me-nojudge', pick('nj', BACK.nojudge));
+    if (/^(бо|тому що|потому что|потому) /.test(s) && n <= 6 && !DOMAIN.test(' ' + s)) { const r = self(s.replace(/^(бо|тому що|потому что|потому) /, '')); if (r && !/^me-(any|what)$/.test(r.topic)) return r; return say('me-any', pick('got2', BACK.because)); }
+    if (/(^| )(хто|кто) (мени |мне |нам |може |зможе |може мени )*(допомож|поможе|допомог|помочь)/.test(s) && /^(attack|police|legal|law|access|slapp|slapp-do|cyber|safe)/.test(L)) return go(topic('legal'), slots(raw));
+    if (/^(а |и )?(наприклад|например|приклад|пример|даи приклад|а приклад)$/.test(s)) { if (ctx && !/^w-/.test(ctx.t.id)) return again('l'); if (ctx) return worldCard(ctx.t, ctx.x); return say('me-example', pick('ex', BACK.example)); }
+    // «перше», «друге», «останнє», «1»
+    const ord = n <= 3 && /(^| )(1|перш\S*|перв\S*|2|друг(е|ии|а|у|ий|ое|ую|ои)|втор\S*|3|трет\S*|останн\S*|последн\S*)$/.exec(s);
+    if (ord && l.next.length) { const i = /^(1|пер)/.test(ord[2]) ? 0 : /^(2|дру|вто)/.test(ord[2]) ? 1 : /^(3|тр)/.test(ord[2]) ? 2 : l.next.length - 1; if (l.next[i]) return ask0(l.next[i]); }
+    // виправлення: «ні, я про Мапу», «я мав на увазі Трампа»
+    const fix = /^\s*(?:(?:ні|нет|та ні)[,.\s]+)?(?:а\s+)?(?:я\s+)?(?:питав|питала|питаю|кажу|говорю|спрашиваю|спрашивал[а]?)?\s*(?:мав на увазі|мала на увазі|маю на увазі|имел[а]? в виду|имею в виду|не про \S+[,\s]+а про|я про|мова про|говорю про|йдеться про)\s+(.{3,})$/i.exec(raw);
+    if (fix && !/^(це|те|інше|другое|это|то)\b/i.test(fix[1])) { const q = fix[1].replace(/^про\s+/i, ''); offer = null; return ask0(q); }
+    if (n > 7) return null;
+    // «а про що можемо?», «не знаю», «запропонуй», «обирай ти»
+    const menu = /^(а |ну |и |то |тоди )*((про|о) (що|чем|чому) (ми |мы |з тобою |с тобои |ще |еще |можна |можно |ты |ти )*(можемо|можем|можна|можно|хочеш|поговорим\S*|говорит\S*|поговорит\S*|говорити|вмиеш|знаеш|любиш говор\S*|поговорити|спилкуват\S*|розкажеш|расскажеш|запропонуеш|предложиш)?( \S+){0,2}|що (е|есть|можна|можеш|пропонуеш|запропонуеш|порадиш|ти пропонуеш|ти запропонуеш|ти порадиш|ти хочеш)( \S+)?|(яки|какие) (е |есть |в тебе |у тебя )*(теми|темы|вариант\S*)( \S+)?|запропонуи( \S+){0,2}|предложи( \S+){0,2}|(обираи|вибираи|выбираи|вибери|обери|решаи|вириш\S*)( \S+){0,2}|(на твии|на твои|на ваш) (вибир|розсуд|выбор|смак|вкус)|(про )?(що|о чем|что) (завгодно|хочеш|угодно|небуд)|(мени |мне )?(все одно|все ривно|без разници|баидуже|однаково)|не знаю( \S+){0,3}|буд що|буд про що|ти скажи|скажи ти|ти перш\S*|давай ти|начинаи ты|починаи ти)$/;
+    if (menu.test(s) && (l.k && l.k !== 'tell' || !/^не знаю/.test(s)) && !(offer && /^(не знаю|все одно)/.test(s))) { const c = pick('mc', BACK.chips.map((_, i) => String(i))); offer = null; return say('me-menu', F ? BACK.menuf[0] : pick('menu', BACK.menu), BACK.chips[+c]); }
+    if (/^(досит|хватит|закрили тему|змини\S* тему|иншу тему|інша тема|инша тема|давай (про )?инш(е|у)( тему)?|давай (о|про) друг(ом|ое)|смени тему|не хочу про це|другая тема)$/.test(s)) { ctx = null; offer = null; return say('me-menu', pick('stop', BACK.stop), BACK.chips[Math.floor(Math.random() * 3)]); }
+    // «а ти?», «а тобі?», «а в тебе?»
+    if (/^(а |и |ну а )+(ти|ты|ти сам|ты сам|тоби|тебе|тебя|в тебе|у тебе|у тебя|твии|твоя|твое|твои|ти як|як ти|в тебе як|у тебя как)$/.test(s)) {
+      const u = fold(l.u).replace(/^(а |ну |и )?(я |мени |мне |у мене |в мене |у меня |мои |моя |мий )/, ''), fit = /^(а |ну |и )?(я|мени|мне|у мене|в мене|у меня|мои|моя|мии) /.test(fold(l.u)), t = !fit || /^me-(tired|sad|happy|angry|ill|cry)$/.test(L) ? (/me-(how|mood|fine|tired|sad|happy|angry|okay)/.test(two) || l.k === 'how' ? self('який в тебе настрий') || chat('як твои справи') : null) : chat('ти ' + u.replace(/(люблю|обожнюю)/, 'любиш').replace(/^хочу/, 'хочеш').replace(/^пю/, 'пеш').replace(/^курю/, 'куриш')) || self('ти ' + u.replace(/(люблю|обожнюю)/, 'любиш'));
+      return t && !/^(who|me-(rude|lewd|any|wrong|values|you))$/.test(t.topic) ? t : say('me-any', pick('bme', BACK.me)); }
+    // «правда?», «серйозно?», «точно?»
+    if (/^(а |и |та |да )?(це |это |ти |ты )?(правда|справди|сериозно|серезно|точно|да ладно|та ладно|впевнении|упевнении|уверен|невже|неужели|реално|шутиш|жартуеш|гониш)( що| сериозно)?$/.test(s)) return say('me-sure', l.src ? pick('ss', BACK.sureSrc) : pick('su', BACK.sure));
+    const world1 = ctx && /^w-/.test(ctx.t.id), name = l.n || ctx && ctx.t.t;
+    // «розкажи більше», «а ще?», «далі», «докладніше»
+    const more = /^(а |и |ну |ок |так |давай )*(ще|еще|билше|болше|дали|далше|деталнише|докладнише|подробнее|що ще|что еще|розкажи (ще|билше|дали|деталнише|докладнише|про це|про це билше)|расскажи (еще|болше|подробнее|об этом)|продовжуи|продолжаи|а дали|и що дали|и що|ну и що|хочу билше|поясни|поясни деталнише)( про це| об этом| будь ласка)?$/.test(s);
+    if (more) {
+      if (offer) { const q = offer; offer = null; return polish(answer(q), q); }
+      if (/^me-(joke|story|advice|beast|kind|animals|monkey)$/.test(l.t || '')) { const m = [...ME, ...TALK].find(m => m.id === l.t); if (m) return say(m.id, voice(m, s), soft(/$^/)); }
+      if (/^(who|me-about|me-maker)$/.test(l.t || '')) return say('me-about', voice(ME.find(m => m.id === 'me-about')), soft(/$^/));
+      if (world1) return worldCard(ctx.t, ctx.x);
+      if (ctx) { const was = ctx.len, r = again('l'); if (was === 'l' && r) { const q = r.next.find(q => /\?$/.test(q)); if (q) return polish(answer(q), q); } return r; }
+      return say('me-tellmore', pick('menu', BACK.menu), BACK.chips[Math.floor(Math.random() * 3)]);
+    }
+    // «чому?», «навіщо?», «а чому так?»
+    if (/^(а |и |ну |але |но )*(чому|чого|чего|почему|навищо|зачем|нащо|з якого дива|як так|как так)( (так|це|це так|это|ти так|саме так|вин|вона|вони|саме|раптом|ни|нет))*$/.test(s)) {
+      if (ctx && !world1) { const r = near3(ctx.t, /^(чому|навищо|для чого)/); if (r) return r; return again('l'); }
+      if (world1) return worldCard(ctx.t, ctx.x);
+      if (/^(me-|who|thx|hi)/.test(l.t || '')) return say('me-why', pick('why', BACK.why)); }
+    // «а коли?», «а де?», «скільки?», «а хто?» про попередню тему
+    const wh = /^(а |и |ну )*(коли|когда|де|где|куди|куда|скилки|сколько|хто|кто|як|как|що|что|звидки|откуда|яки|какие|чим|чем)( (це|это|саме|именно|там|тут|вин|вона|воно|вони|им|иого|ии|его|ее|було|буде|був|была|треба|можна|потрибно|зробити|робити|подати|подавати|подаватися|звернутися|оновлюють|працюе|дие|коштуе))*$/.exec(s);
+    if (wh && ctx && !world1) { const w = wh[2], g = /^(коли|когда)/.test(w) ? /^(коли|як часто)/ : /^(де|где|куд)/.test(w) ? /^(де|куди)/ : /^(скил|скол)/.test(w) ? /^(скилки|чи платно|чи безкошт)/ : /^(хто|кто)/.test(w) ? /^(хто|кого)/ : /^(як|как)$/.test(w) ? /^як / : null, r = g && near3(ctx.t, g); if (r) return r; }
+    // займенник замість назви: «скільки йому років», «а він хороший?», «що він робить»
+    if (world1 && n <= 6 && /(^| )(вин|вона|вони|иого|иому|ним|неи|ним|ии|ий|их|он|она|его|ему|ее|ей)( |$)/.test(s) && !world(s)) { if (/(скилки|сколько|коли народ|де народ|дружин|дит(и|еи)|зарплат|статк|освит|зрист|вага|телефон|адрес|живе)/.test(s)) return say('me-nodetail', pick('nd', BACK.nodetail).replace('{t}', name), [name + ', розкажи ще раз'].slice(1)); return worldCard(ctx.t, Object.assign({}, ctx.x, { s })); }
+    // відповідь на його запитання
+    if (l.k && n <= 5 && !/\?/.test(raw)) {
+      if (/^(так|да|ага|угу|давай|даваи|звисно|авжеж|хочу)( (дуже|звисно|очен|конечно|хочу|авжеж|мабут|трохи))?$/.test(s) && !offer) return l.k === 'topic' ? say('me-menu', pick('menu', BACK.menu), BACK.chips[Math.floor(Math.random() * 3)]) : l.k === 'how' ? null : say('me-go', pick('byes', BACK.yes));
+      if (/^(ни|нет|неа|не хочу|не треба)$/.test(s) && !offer && !hunch) return say('me-stop', pick('bno', BACK.no), BACK.chips[Math.floor(Math.random() * 3)]);
+    }
+    return null;
+  }
+  // відповідь без підказки: якщо він щойно питав, вважаємо репліку відповіддю
+  const replied = (s, raw) => { const l = past[past.length - 1], n = s.split(' ').length; if (!l || l.k === 'topic' || n > 6 || !l.k && (n > 3 || !/^me-/.test(l.t || '') || /^me-(any|what)$/.test(l.t)) || /\?/.test(raw) || /^(?:(?:а|и|ну|та) )*(якщо|если|яка|яки|який|якии|куди|навищо|звидки|як|що|хто|де|коли|чому|скилки|чи|как|что|кто|где|почему)( |$)/.test(s) || DOMAIN.test(' ' + s) || tone === 'formal') return null; return l.k === 'tell' ? pick('shsay', SHAPE.say) : pick('got', BACK.got); };
+  // найближче запитання тієї самої сім'ї, яке починається з потрібного слова
+  function near3(t, re) { const l = (t.q || []).concat(t.next || []); let q = l.find(q => re.test(fold(q)) && !last['n3' + q]); if (!q && t.fam) { const id = new Set(t.next || []), f = OPEN.filter(o => o.fam === t.fam && o !== t), o = f.find(o => [...id].some(x => (o.q || []).includes(x) || o.q0 === x) && re.test(fold(o.q0 || o.q[0]))); q = o && (o.q0 || o.q[0]); } if (!q) return null; const a = answer(q); return a && !a.none && a.topic !== t.id ? polish(a, q) : null; }
   function after(a) { const l = a && a.chat && a.blocks.length ? a.blocks[a.blocks.length - 1].p : ''; asked = /якої редакції/.test(l) ? 'desk' : /\?[^?.!]{0,4}$/.test(l); return a; }
   function ask0(text) { if (!offer) hunch = 0;
     const s = fold(text), ws = s.split(' ').filter(Boolean);
     if (CRISIS.test(s)) { offer = null; return go(topic('sos'), slots(text)); }
     if (offer && ws.length <= 4 && /^(так|да|давай|даваи|ага|угу|хочу|ок|океи|звисно|конечно|авжеж|розкажи|раскажи|расскажи|го|погнали|продовжуи|продолжаи|дали|далше|цикаво|интересно|треба|поясни|пояснит)( |$)/.test(s) && !/(про|о) /.test(s)) { const q = offer, h = hunch; offer = null; hunch = 0; return h ? answerOne(q) : polish(answer(q), q); }
+    if (!hunch && ws.length <= 7 && !care) { const fw = follow(s, text, 0); if (fw) return fw; }
     if (ws.length <= 4 && /^(ни|нет|не треба|не надо|не хочу|неа|поки ни|пока нет|поки все|це все)( |$)/.test(s) && !/(мап|спис|карт)/.test(s)) { if (hunch) { hunch = 0; return say('me-guess', pick('miss', MISSED)); } return say('me-no', voice({ id: 'nope', ...NOPE })); }
     if (/^(так|да|давай|даваи|ага|угу|хочу|океи|ок|звисно|конечно|авжеж|погнали|го)( (давай|даваи|звисно|хочу|розкажи|расскажи))?$/.test(s)) return say('me-yes', voice({ id: 'sure', ...SURE }));
     // тон
@@ -401,6 +497,8 @@ const Engine = (() => {
     const s2 = hi ? fold(bare) : s, hd = handy(s2, bare); if (hd) return say('me-handy', hd);
     const grim = chat(s2, 1); if (grim) return grim;
     const self1 = about(s2, bare); if (self1) return self1;
+    if (/^(а |и )?(хто|кто|яки медиа|какие сми|яки редакции)( зараз| сеичас| е)? (у|в) (билому|белом)( список| списку| списке)$/.test(s2)) return polish(go(topic('wl-who'), slots('хто зараз у білому списку')), bare);
+    if (/(^| )(як|как|чи|коли|скилки|можу|можна|можно|маю право|треба|що|приклад) .*(написат|подат|склас|складат|оформ|отправит|надислат)\S* .*(запит|запрос)|(запит|запрос)\S* (на|до|про|в|у) (публичн|информац|доступ|орган|мисцев|мер|мин|рад)|(знимат|фотограф|снимат|фильм|записуват|записыват|видео)\S* .*(суд|полици|полиции|держустанов|лікарн|ликарн|школ|сесі|сеси|засидан|вулиц|без дозвол|без згод|в магазин)/.test(s2) && !/(мап|карт|бил\S* спис|обстрил|зсу|виискп|блокпост)/.test(s2)) { const r = go(topic('legal'), slots(bare)); if (r) { r.blocks.unshift({ p: pick('lawref', BACK.law) }); r.topic = 'legal'; return r; } }
     const gs = guess(s2, bare); if (gs) return gs;
     const live = chat(s2); if (live) return live;
     const w = world(s2), me = !(w && /^w-(put|rus|rusn|war|luk|prop|occ|feb24|y14|bil|moz|mar)$/.test(w.id)) && self(s2); if (me) return me;
@@ -496,5 +594,5 @@ const Engine = (() => {
   }
   // сам переходить у розширений режим: немає певної відповіді або запитання довге
   const unsure = (a, text) => !!a.none || (!a.chat && fold(text).split(' ').length > 13);
-  return { deep, unsure, family, idx, ask, again, suggest, search, slots, tone: () => tone, reset() { ctx = null; offer = null; guest = null; asked = false; care = carer = 0; tone = 'friendly'; }, state: () => ({ id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, care }), restore(s) { tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; care = s && s.care || 0; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; } };
+  return { deep, unsure, family, idx, ask, again, suggest, search, slots, tone: () => tone, reset() { ctx = null; offer = null; guest = null; asked = false; care = carer = 0; past = []; tone = 'friendly'; }, state: () => ({ id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, care, past }), restore(s) { tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; care = s && s.care || 0; past = s && s.past || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; } };
 })();

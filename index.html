@@ -83,6 +83,10 @@ body:not(.typed) #mic{background:var(--accent);color:#fff}body:not(.typed) #mic:
 body.listen #mic{background:var(--fiery)!important;display:flex;align-items:center;justify-content:center;gap:4px}body.listen #mic svg{display:none}body.listen #mic i{display:block;animation:hop .45s ease-in-out infinite alternate}#mic i:nth-of-type(2){animation-delay:.15s!important}#mic i:nth-of-type(3){animation-delay:.3s!important}
 #send{background:var(--accent);color:#fff}#send:hover{background:var(--press)}#send:disabled{display:none}
 #hint{margin:8px 14px 0;font-size:14px;color:var(--text2);text-align:center}
+.vo{display:grid;gap:4px;background:var(--card);border-radius:24px;padding:16px 20px 16px;text-align:left;line-height:1.4;color:var(--text2);box-shadow:var(--shadow)}.vo b{color:var(--text);font-size:16px}
+.vr{display:flex;align-items:center;gap:8px;margin-top:8px;min-height:44px}.vr button{height:44px;padding:3px 18px 0;border-radius:99px;font-size:15px;font-weight:600;background:var(--soft);color:var(--text)}.vr .yes{background:var(--accent);color:#fff}
+.vb{flex:1;height:8px;border-radius:8px;background:var(--soft);overflow:hidden}.vb i{display:block;height:100%;width:0;background:var(--accent);border-radius:8px;transition:width .2s}.vr>span{min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+body.thinking #mic svg{animation:hop .5s ease-in-out infinite alternate}
 #sug{margin:0 0 8px;padding:6px;background:var(--card);border-radius:24px;box-shadow:var(--shadow);list-style:none;text-align:left}
 body:not(.chat) #dock{display:flex;flex-direction:column;position:relative}
 body:not(.chat) #sug{position:absolute;z-index:2;top:120px;left:0;right:0;margin:0}body:not(.chat) #hint{order:1}body:not(.chat) #ex{order:3}body:not(.chat) #note{order:4}
@@ -208,18 +212,20 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="kb.js"></script>
-<script src="answers.js"></script>
-<script src="questions.js"></script>
-<script src="people.js"></script>
-<script src="media.js"></script>
-<script src="think.js"></script>
-<script src="persona.js"></script>
-<script src="talk.js"></script>
-<script src="world.js"></script>
-<script src="guess.js"></script>
-<script src="engine.js"></script>
-<script src="check.js"></script>
+<script src="kb.js?v=20261219"></script>
+<script src="answers.js?v=20261219"></script>
+<script src="questions.js?v=20261219"></script>
+<script src="people.js?v=20261219"></script>
+<script src="media.js?v=20261219"></script>
+<script src="think.js?v=20261219"></script>
+<script src="persona.js?v=20261219"></script>
+<script src="talk.js?v=20261219"></script>
+<script src="world.js?v=20261219"></script>
+<script src="guess.js?v=20261219"></script>
+<script src="talkback.js?v=20261219"></script>
+<script src="engine.js?v=20261219"></script>
+<script src="voice/voice.js?v=20261219"></script>
+<script src="check.js?v=20261219"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -307,9 +313,9 @@ function think(w, id, grave, end, lost) { // підписи змінюються
   b.onclick = stop; step(); const m = $('main'); m.scrollTop = m.scrollHeight;
 }
 function send(text, quick) {
-  text = text.trim(); if (!text || busy) return; busy = 1; stopMic(); if (matchMedia('(pointer:coarse)').matches) q.blur();
+  text = text.trim(); if (!text || busy) return; busy = 1; stopMic(); mute = 1; if (matchMedia('(pointer:coarse)').matches) q.blur();
   const first = !B.classList.contains('chat'), y0 = $('f').getBoundingClientRect().top;
-  B.classList.add('chat'); $('new').hidden = false; q.value = ''; size(); hideSug(); hint.hidden = true;
+  B.classList.add('chat'); $('new').hidden = false; q.value = ''; size(); hideSug(); if (!loading) hint.hidden = true;
   if (first && !matchMedia('(prefers-reduced-motion:reduce)').matches) $('f').animate([{ transform: `translateY(${y0 - $('f').getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
   log.querySelectorAll('.next,.act').forEach(e => e.remove());
   const u = el('div', 'u', text); log.append(u); const w = el('div', 'load'); w.innerHTML = '<i></i><i></i><i></i>'; w.setAttribute('aria-label', 'Шукаю відповідь'); log.append(w);
@@ -327,7 +333,7 @@ function size() { q.style.height = '44px'; q.style.height = Math.min(q.scrollHei
 let on = -1;
 function hideSug() { sug.hidden = true; sug.textContent = ''; on = -1; }
 function showSug() { const l = Engine.suggest(q.value); hideSug(); $('ex').style.visibility = l.length ? 'hidden' : ''; if (!l.length) return; l.slice(0, B.classList.contains('chat') ? 3 : 4).forEach(s => { const li = el('li'), b = el('button', '', s); b.type = 'button'; b.tabIndex = -1; b.onpointerdown = e => e.preventDefault(); b.onclick = () => send(s); li.append(b); sug.append(li); }); sug.hidden = false; }
-q.addEventListener('input', () => { size(); showSug(); hint.hidden = true; });
+q.addEventListener('input', () => { size(); showSug(); if (!loading) hint.hidden = true; });
 q.addEventListener('blur', () => setTimeout(() => { hideSug(); $('ex').style.visibility = ''; }, 150));
 q.addEventListener('keydown', e => {
   const bs = [...sug.querySelectorAll('button')];
@@ -337,20 +343,33 @@ q.addEventListener('keydown', e => {
 });
 $('f').addEventListener('submit', e => { e.preventDefault(); send(q.value); });
 
-/* Мікрофон: диктування платформи, на власному сайті розпізнавання браузера, інакше клавіатура */
-let dict = null, rec = null, base = '', listening = 0;
+/* Мікрофон: як саме розпізнаємо мову, описано у voice/voice.js */
+let dict = null, base = '', listening = 0;
 const say = t => { hint.textContent = t; hint.hidden = !t; };
 const heard = (t, fin) => { q.value = (base + ' ' + t).trim(); if (fin) base = q.value; size(); };
 const setMic = v => { listening = v; B.classList.toggle('listen', !!v); $('mic').setAttribute('aria-label', v ? 'Зупинити запис' : 'Надиктувати запитання'); if (v) say('Слухаю. Натисніть ще раз, щоб зупинити.'); else if (/^Слухаю/.test(hint.textContent)) say(''); };
-function stopMic() { if (!listening) return; try { dict ? dict.stop() : rec && rec.stop(); } catch {} setMic(0); }
+function stopMic() { if (!listening) return; try { dict ? dict.stop() : stopVoice?.(); } catch {} setMic(0); }
 window.claude?.use?.('dictation').then(d => { if (!d) return; dict = d; d.onPartial(({ text }) => listening && heard(text)); d.onFinal(({ text }) => listening && heard(text, 1)); d.onState(({ state }) => setMic(state === 'listening')); }).catch(() => {});
-const SR = window.top === window && (window.SpeechRecognition || window.webkitSpeechRecognition);
-$('mic').onclick = () => {
-  if (listening) { stopMic(); q.focus(); return; }
-  base = q.value.trim();
+// підказка завантажити модуль диктування
+let stopVoice = null, loading = 0, mute = 0;
+const voiceOn = { text: (t, fin) => { if (mute) return; q.value = (base ? base + ' ' : '') + t; size(); q.scrollTop = 1e6; if (fin) { base = ''; hideSug(); say(''); if (!matchMedia('(pointer:coarse)').matches) q.focus(); } },
+  state: s => { stopVoice = s === 'listening' ? stopVoice : null; if (s === 'listening') setMic(1); else { setMic(0); if (!mute) say(s === 'thinking' ? 'Розпізнаю…' : ''); } B.classList.toggle('thinking', s === 'thinking' && !mute); }, fail: t => mute || say(t), offer: () => offerVoice() };
+function offerVoice() {
+  setMic(0); if (!Voice.able()) { say('Цей браузер не дає сторінці мікрофон. Спробуйте Safari або Chrome, а поки можна диктувати з клавіатури.'); return; }
+  hint.textContent = ''; hint.hidden = false; const box = el('span', 'vo'), b = el('button', 'yes', 'Завантажити'), n = el('button', '', 'Не зараз'); b.type = n.type = 'button';
+  box.append(el('b', '', 'Диктування без клавіатури'), el('span', '', `Один раз завантажу модуль, який розуміє українську, близько ${Voice.MB} МБ, краще через Wi-Fi. Далі голос розпізнається просто на вашому пристрої й нікуди не надсилається.`)); const row = el('span', 'vr'); row.append(b, n); box.append(row); hint.append(box);
+  n.onclick = () => say(''); b.onclick = async () => {
+    loading = 1; row.textContent = ''; const bar = el('i', 'vb'), fill = el('i'), pc = el('span', '', '0%'); bar.append(fill); row.append(bar, pc);
+    try { await Voice.load((p, c) => { fill.style.width = p * 100 + '%'; pc.textContent = p >= 1 ? 'Запускаю' : Math.floor(p * 100) + '%'; }); if (!hint.contains(box)) return; say('Готово. Натисніть мікрофон і говоріть.'); }
+    catch { say('Не вдалося завантажити. Перевірте інтернет і спробуйте ще раз.'); } finally { loading = 0; } };
+}
+$('mic').onclick = async () => {
+  if (loading) return; if (listening || stopVoice) { if (dict) stopMic(); else stopVoice?.(); return; }
+  mute = 0; base = q.value.trim(); hideSug();
   if (dict) { dict.start().catch(e => { setMic(0); say(e?.code === 'not_granted' || /not_granted/.test(e) ? 'Доступ до мікрофона не надано. Можна писати текстом.' : 'Не вдалося почати запис. Спробуйте ще раз.'); }); return; }
-  if (SR) { rec = new SR(); rec.lang = 'uk-UA'; rec.interimResults = true; rec.onresult = e => { const r = [...e.results].map(x => x[0].transcript).join(' '); heard(r, e.results[e.results.length - 1].isFinal && 0); }; rec.onend = () => setMic(0); rec.onerror = () => { setMic(0); say('Мікрофон недоступний. Можна писати текстом.'); }; try { rec.start(); setMic(1); } catch { say('Мікрофон недоступний.'); } return; }
-  q.focus(); say('Натисніть мікрофон на клавіатурі телефона й диктуйте просто сюди.');
+  if (Voice.native()) { stopVoice = Voice.browser(voiceOn); return; }
+  if (!Voice.able() || !Voice.has()) return offerVoice();
+  const s = await Voice.own(voiceOn); if (listening) stopVoice = s;
 };
 
 /* Тест «Перевір своє медіа» */
