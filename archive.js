@@ -91,7 +91,8 @@ const Archive = (() => {
 
   function answer(list, q, skip, lead) { const ids = [...skip, ...list.map(z => z.id)]; return { topic: 'archive', title: '', len: 'm', none: 0, chat: 0, blocks: [{ p: lead, lead: 1 }, ...list.map(cite)], src: [], arch: { q, skip: ids }, next: [BTN, ...new Set(list.map(z => ASK[z.k]).filter(Boolean))].slice(0, 3) }; }
   // додає до готової відповіді уривки зі статей або складає з них відповідь, якщо готової немає
-  async function enrich(text, a) {
+  const enrich = (text, a) => enrich0(text, a).catch(() => a); // збій архіву не заважає звичайній відповіді
+  async function enrich0(text, a) {
     if (!root || !a || a.chat || a.grave || !a.none && QUIET.test(a.topic || '')) return a;
     if (a.none && /^\s*(а |і |и )?(хто|кто) (так|це|эт)/i.test(text)) return a; // про людей розповідаємо лише перевірене
     if (a.none) { const l = await soon(search(text, { max: 3, sure: 1 }), 6000); return l.length ? answer(l, text, [], any(LEAD)) : a; }
@@ -99,8 +100,8 @@ const Archive = (() => {
     let l = await soon(search(q, { max: 2, near, strict: q === text ? .7 : .8, sure: q !== text }), 3500); if (!l.length) return a;
     // готова відповідь не про те, що спитали, а стаття саме про це: тоді головною стає стаття
     const z = l[0], said = l.cov((a.title || '') + ' ' + near); if (q === text && (said < .6 || a.topic === 'clarif') && z.it >= .5 && z.h >= .6 && (a.topic === 'legal' || !SERIOUS.test(a.topic))) return answer(l, q, [], any(LEAD));
-    const fresh = /^(wl-|map-|diff|projects)/.test(a.topic) ? .6 : /^(baro|russia|freedom)/.test(a.topic) ? 1.1 : 0; if (fresh) l = l.filter(z => age(z.d) < fresh); if (!l.length) return a;
-    const lead = a.blocks.findIndex(b => b.lead), top = q === text && l[0].h >= .7 && lead >= 0 && l.cov(a.blocks[lead].p) < .7; // точніший уривок ставимо вище
+    const fresh = /^(wl-|map-|diff|projects)/.test(a.topic) ? .6 : /^(baro|russia|freedom)/.test(a.topic) ? 1.1 : 0; const cov = l.cov; if (fresh) l = l.filter(z => age(z.d) < fresh); if (!l.length) return a;
+    const lead = a.blocks.findIndex(b => b.lead), top = q === text && l[0].h >= .7 && lead >= 0 && cov(a.blocks[lead].p) < .7; // точніший уривок ставимо вище
     a.blocks.splice(top ? lead + 1 : a.blocks.length, 0, { h: HEAD }, ...l.map(cite)); if (top && a.blocks[lead + l.length + 2] && a.blocks[lead + l.length + 2].p) a.blocks.splice(lead + l.length + 2, 0, { h: 'Що ще варто знати' }); a.arch = { q, skip: l.map(z => z.id) }; return a;
   }
   // «покажи ще»: prev це попередня відповідь, у якій були уривки
