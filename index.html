@@ -262,24 +262,26 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="kb.js?v=20261219p"></script>
-<script src="answers.js?v=20261219p"></script>
-<script src="questions.js?v=20261219p"></script>
-<script src="people.js?v=20261219p"></script>
-<script src="media.js?v=20261219p"></script>
-<script src="think.js?v=20261219p"></script>
-<script src="persona.js?v=20261219p"></script>
-<script src="talk.js?v=20261219p"></script>
-<script src="world.js?v=20261219p"></script>
-<script src="guess.js?v=20261219p"></script>
-<script src="talkback.js?v=20261219p"></script>
-<script src="imi.js?v=20261219p"></script>
-<script src="engine.js?v=20261219p"></script>
-<script src="voice/voice.js?v=20261219p"></script>
-<script src="archive.js?v=20261219p"></script>
-<script src="find.js?v=20261219p"></script>
-<script src="check.js?v=20261219p"></script>
-<script src="chats.js?v=20261219p"></script>
+<script src="kb.js?v=20261219q"></script>
+<script src="answers.js?v=20261219q"></script>
+<script src="questions.js?v=20261219q"></script>
+<script src="people.js?v=20261219q"></script>
+<script src="media.js?v=20261219q"></script>
+<script src="think.js?v=20261219q"></script>
+<script src="persona.js?v=20261219q"></script>
+<script src="talk.js?v=20261219q"></script>
+<script src="life.js?v=20261219q"></script>
+<script src="world.js?v=20261219q"></script>
+<script src="guess.js?v=20261219q"></script>
+<script src="talkback.js?v=20261219q"></script>
+<script src="imi.js?v=20261219q"></script>
+<script src="engine.js?v=20261219q"></script>
+<script src="voice/voice.js?v=20261219q"></script>
+<script src="archive.js?v=20261219q"></script>
+<script src="find.js?v=20261219q"></script>
+<script src="proof.js?v=20261219q"></script>
+<script src="check.js?v=20261219q"></script>
+<script src="chats.js?v=20261219q"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -379,7 +381,7 @@ function controls(c, t) { // дії під відповіддю: у всіх о�
   }
   if (last) {
     const redo = len => { const a2 = Engine.again(len); if (!a2) return; Archive.keep(a, a2); t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
-    if (a.topic && !a.chat && a.topic !== 'archive' && a.topic !== 'find') r.append(ico(svg(P.redo), 'Сказати інакше', () => redo()));
+    if (a.topic && !a.chat && !/^(archive|find|proof)$/.test(a.topic)) r.append(ico(svg(P.redo), 'Сказати інакше', () => redo()));
     const add = (n, len) => { if (!r.querySelector('.sep')) r.append(el('i', 'sep')); const b = el('button', 't', n); b.type = 'button'; b.onclick = () => redo(len); r.append(b); };
     if (a.canMore) add('Докладніше', 'l'); if (a.canLess) add('Коротше', 's');
   }
@@ -441,7 +443,7 @@ async function shareAnswer(t, b) { const text = t.u + '\n\n' + plain(t.a); if (n
 async function shared(s) { // відкрили посилання: проходимо ті самі запитання ще раз
   let l; try { l = await Chats.unpack(s); } catch { l = []; } try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   if (!l.length) { toast('Посилання пошкоджене'); return false; }
-  Engine.reset(); turns = []; for (const t of l) { const last = turns[turns.length - 1], got = await Finder.reply(t.u, last && last.a); if (got) { turns.push({ ...t, a: got }); continue; } if (Archive.wants(t.u, last && last.a)) { turns.push({ ...t, a: await Archive.more(last.a) }); continue; } let a = Engine.ask(t.u); if (t.d && !a.chat) a = Engine.deep(t.u, a) || a; if (t.n && !a.chat && a.topic && a.len !== t.n) a = Engine.again(t.n) || a; turns.push({ ...t, a: await Archive.enrich(t.u, a) }); } chat = null;
+  Engine.reset(); turns = []; for (const t of l) { const last = turns[turns.length - 1], got = await Proof.reply(t.u, turns) || await Finder.reply(t.u, last && last.a); if (got) { turns.push({ ...t, a: got }); continue; } if (Archive.wants(t.u, last && last.a)) { turns.push({ ...t, a: await Archive.more(last.a) }); continue; } let a = Engine.ask(t.u); if (t.d && !a.chat) a = Engine.deep(t.u, a) || a; if (t.n && !a.chat && a.topic && a.len !== t.n) a = Engine.again(t.n) || a; turns.push({ ...t, a: await Archive.enrich(t.u, a) }); } chat = null;
   paint('Цією розмовою з вами поділилися. Можете продовжити її тут, вона збережеться у ваших чатах після першого повідомлення.'); $('main').scrollTop = 0; return true;
 }
 const far = () => { const m = $('main'); $('down').hidden = m.scrollHeight - m.scrollTop - m.clientHeight < 260; };
@@ -472,9 +474,10 @@ function send(text, quick) {
   const main = $('main'); main.scrollTop = main.scrollHeight;
   const done = (a, d) => { const t = { u: text, a, ...d && { d: 1 } }, p = turns[turns.length - 1]; turns.push(t); const c = t.el = card(t.a, 1, text); w.replaceWith(c); if (p && p.el) controls(p.el, p); controls(c, t); chips(a); busy = 0; keep(); requestAnimationFrame(far);
     main.scrollTo({ top: Math.max(0, u.offsetTop - main.offsetTop - 34 + (log.offsetParent === main ? main.offsetTop : 0)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-  setTimeout(async () => { const last = turns[turns.length - 1], got = await Finder.reply(text, last && last.a); if (got) return done(got); // пошук матеріалу за міткою
+  setTimeout(async () => { const last = turns[turns.length - 1], got = await Proof.reply(text, turns) || await Finder.reply(text, last && last.a); if (got) return done(got); // пошук матеріалу за міткою
     if (Archive.wants(text, last && last.a)) return done(await Archive.more(last.a));
     const a = Engine.ask(text), grave = !!a.grave || SERIOUS.test(a.topic || ''), slow = !quick && !a.chat && (wide || Engine.unsure(a, text));
+    if (a.none && !a.grave) { const z = await Proof.near(text, turns); if (z) return done(z); } // уточнення до попередньої відповіді
     const r = await Archive.enrich(text, slow ? Engine.deep(text, a) : a); // уривки зі статей ІМІ, якщо архів доступний
     if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic); }, 480);
 }

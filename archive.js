@@ -109,5 +109,5 @@ const Archive = (() => {
   async function more(prev) { const { q, skip } = prev.arch, l = await soon(search(q, { skip, max: 3 }), 6000); return l.length ? answer(l, q, skip, any(MORE)) : { topic: 'archive', title: '', len: 'm', blocks: [{ p: 'Більше на цю тему в архіві нічого не знайшов. Спробуйте уточнити запитання, назвіть місто, рік або редакцію.', lead: 1 }], src: [], next: [] }; }
   // коли ту саму відповідь кажемо інакше, уривки лишаються
   const keep = (from, to) => { if (from.arch && to.len !== 's') { to.blocks.push(...from.blocks.filter(b => b.cite || b.h === HEAD)); to.arch = from.arch; } return to; };
-  return { parts: { get, fold, stem, stems, terms, kin, shard, passages, cut }, ready: () => !!root, enrich, keep, wants, more, search, terms, fold, stem, shard, use(dir, fn) { root = dir; load = fn; memo.clear(); } };
+  return { parts: { get, fold, stem, stems, terms, kin, shard, passages, cut, tidy, safe: t => !PROP.test(t) }, ready: () => !!root, enrich, keep, wants, more, search, terms, fold, stem, shard, use(dir, fn) { root = dir; load = fn; memo.clear(); } };
 })();
