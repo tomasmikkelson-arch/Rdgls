@@ -1,14 +1,15 @@
 /* Диктування в поле запитання. Людина нічого не завантажує.
    1. Усередині Claude працює диктування самого Claude.
    2. На власному хостингу (server.js) мову розпізнає наш сервер, це працює в усіх браузерах.
-   3. Без сервера, наприклад на GitHub Pages, беремо розпізнавання самого браузера, якщо воно є. */
+   3. Без сервера беремо розпізнавання самого браузера, якщо воно є. */
 const Voice = (() => {
-  const URL_ = new URL('api/voice', document.baseURI).href, HERE = new URL('voice/', document.baseURI).href;
+  // адресу сервера можна задати в index.html: <meta name="redagalus-voice" content="https://…">, інакше шукаємо його поруч із сайтом
+  const FAR = document.querySelector('meta[name="redagalus-voice"]')?.content.trim() || '', URL_ = new URL('api/voice', FAR ? FAR.replace(/\/*$/, '/') : document.baseURI).href, HERE = new URL('voice/', document.baseURI).href;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   // у сторонніх браузерах на iOS розпізнавання оголошене, але не працює (WebKit 239816)
   const alien = /CriOS|FxiOS|EdgiOS|OPT\/|OPiOS|GSA\/|DuckDuckGo|FBAN|FBAV|Instagram|Telegram/.test(navigator.userAgent);
   const mic = !!(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
-  const off = !mic || !!window.claude || /\.github\.io$/.test(location.hostname) || !/^http/.test(location.protocol);
+  const off = !mic || !!window.claude || !FAR && /\.github\.io$/.test(location.hostname) || !/^http/.test(location.protocol);
   try { window.caches?.delete('redagalus-voice-1').catch(() => {}); } catch {} // прибираємо модель, яку колись завантажувала стара версія
   let has = null; // чи є сервер, питаємо один раз
   const server = () => has ||= off ? Promise.resolve(false) : fetch(URL_).then(r => r.ok ? r.json() : 0).then(j => !!j?.ok, () => false);

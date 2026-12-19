@@ -11,6 +11,8 @@ import { Worker } from 'node:worker_threads';
 const ROOT = fileURLToPath(new URL('.', import.meta.url)), PORT = process.env.PORT || 3000;
 const RATE = 16000, MAX_SEC = 46, MAX_BYTES = RATE * 2 * MAX_SEC, MAX_QUEUE = 6, PER_MIN = 60, IDLE = 20 * 60e3;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' };
+// інші адреси цього ж сайту, яким можна користуватися диктуванням (через кому у змінній ALLOW_ORIGINS)
+const FRIENDS = (process.env.ALLOW_ORIGINS || 'https://tomasmikkelson-arch.github.io').split(',').map(x => x.trim()).filter(Boolean);
 // файли сервера й модель назовні не віддаємо
 const HIDDEN = /(^|\/)(\.|node_modules|server\.js|package(-lock)?\.json|README\.md|.*\.(bin|wasm|mjs)$)/;
 
@@ -33,9 +35,11 @@ async function recognise(pcm) { const w = await start(); return new Promise((ok,
 const hits = new Map(); setInterval(() => hits.clear(), 60e3).unref();
 const ip = q => String(q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim();
 const json = (r, code, o) => { r.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); r.end(JSON.stringify(o)); };
-const own = q => { const o = q.headers.origin; if (!o) return true; try { const h = new URL(o).host; return h === q.headers.host || h === q.headers['x-forwarded-host']; } catch { return false; } };
+const own = q => { const o = q.headers.origin; if (!o || FRIENDS.includes(o)) return true; try { const h = new URL(o).host; return h === q.headers.host || h === q.headers['x-forwarded-host']; } catch { return false; } };
 let busy = 0;
 async function voice(q, r) {
+  if (FRIENDS.includes(q.headers.origin)) { r.setHeader('access-control-allow-origin', q.headers.origin); r.setHeader('vary', 'origin'); }
+  if (q.method === 'OPTIONS') { r.writeHead(own(q) ? 204 : 403, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, x-draft', 'access-control-max-age': '86400' }); return r.end(); }
   if (q.method === 'GET') { if (/[?&]wake/.test(q.url)) start().catch(() => {}); return json(r, 200, { ok: true }); } // ?wake будить модель, щойно натиснули мікрофон
   if (q.method !== 'POST') return json(r, 405, { error: 'method' });
   if (!own(q)) return json(r, 403, { error: 'origin' });
