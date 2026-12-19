@@ -594,5 +594,5 @@ const Engine = (() => {
   }
   // сам переходить у розширений режим: немає певної відповіді або запитання довге
   const unsure = (a, text) => !!a.none || (!a.chat && fold(text).split(' ').length > 13);
-  return { deep, unsure, family, idx, ask, again, suggest, search, slots, tone: () => tone, reset() { ctx = null; offer = null; guest = null; asked = false; care = carer = 0; past = []; tone = 'friendly'; }, state: () => ({ id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, care, past }), restore(s) { tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; care = s && s.care || 0; past = s && s.past || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; } };
+  return { fold, crisis: t => CRISIS.test(fold(t)), deep, unsure, family, idx, ask, again, suggest, search, slots, tone: () => tone, reset() { ctx = null; offer = null; guest = null; asked = false; care = carer = 0; past = []; tone = 'friendly'; }, state: () => ({ id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, care, past }), restore(s) { tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; care = s && s.care || 0; past = s && s.past || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; } };
 })();
