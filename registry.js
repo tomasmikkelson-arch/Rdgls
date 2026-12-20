@@ -68,6 +68,8 @@ const REG = (() => {
     const m = []; if (cur.length > 1) m.push('Також ' + cur.slice(1).map(r => roleLine(r)).join('; ') + '.');
     if (old.length && cur.length) m.push('В історичних джерелах є ще роль ' + old.map(r => roleLine(r)).join('; ') + ', але чинною я її не називаю.');
     const hs = [...new Set(rows.map(r => host(r[4])))]; m.push(`Дані з офіційних сторінок (${hs.join(', ')}), перевірено ${D.date}.`);
+    const SAME = { 'Дмитро Баркар': 'Це та сама людина, що працює в ІМІ медіааналітиком.', 'Павло Лісниченко': 'Це та сама людина, що представляє ІМІ в Кіровоградській області й координує мережу Медіабаз.' };
+    if (SAME[p.n] && byOrg.length && !byOrg.some(r => /ІМІ/.test(r[0]))) { const ss = [...new Set(rows.map(r => src((r[0] || host(r[4])) + ', ' + host(r[4]), r[4], r[5])))]; return card('reg-p', p.n, [o + ' ' + SAME[p.n]], m, [], ss, []); }
     const twin = p.known && byOrg.length && !byOrg.some(r => /ІМІ/.test(r[0])) ? [`Зверніть увагу, в ІМІ працює людина з таким самим ім’ям. Що це та сама особа, джерела не стверджують, тому ролі я не поєдную.`] : [];
     return card('reg-p', p.n, [o], twin.length ? [twin[0], ...m] : m, [], [...new Set(rows.map(r => src((r[0] || host(r[4])) + ', ' + host(r[4]), r[4], r[5])))], []);
   }
@@ -131,7 +133,7 @@ const REG = (() => {
     [/(^| )fpu( |$)|free press unlimited/, 'cand:Free Press Unlimited'], [/(^| )(мфв|irf)( |$)|видроджен/, 'p:Фонд «Відродження»'], [/(сорос|soros|open society)/, 'p:Open Society Foundations'], [/(^| )irex( |$)/, 'cand:IREX'],
     [/(^| )(rsf|rfs|репортер\S* без кордон\S*|репортер\S* без границ)/, 'rsf'], [/(ifrum|фонд\S* видновлен\S*)/, 'ifrum'],
     [/(матернов\S*|mathernov\S*)/, 'mat'], [/(дорхаут|dorhout)/, 'dor'], [/(сантил\S*|лузуриаг\S*)/, 'asier'],
-    [/(^| )(сша|америк\S*|usa|американ\S*)( |$)/, 'us'], [/(росси\S*|роси\S*|кремл\S*|путин\S*)/, 'ru'],
+    [/(^| )(сша|америк\S*|usa|американ\S*)( |$)/, 'us'], [/(^| )(росси\S*|роси[ияюе]\S*|кремл\S*|путин\S*)/, 'ru'],
   ];
   const ETH = 'https://imi.org.ua/ethics';
   const IMIS = src('Хто ми, ІМІ (розділ «Звіти»)', 'https://imi.org.ua/about', '19.12.2026');
