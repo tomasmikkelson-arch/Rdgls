@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 }</style>
-<link rel="stylesheet" href="layout.css?v=20261220e">
+<link rel="stylesheet" href="layout.css?v=20261220f">
 </head>
 <body>
 
@@ -81,7 +81,7 @@ body.side #side{transform:none;visibility:visible;transition:transform .28s cubi
 #toast{position:fixed;z-index:50;left:calc((100% - var(--side))/2);transform:translateX(-50%);bottom:132px;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);background:#222;color:#fff;border-radius:14px;padding:3px 16px 0;min-height:44px;font-size:15px;line-height:1.3;animation:pop .18s both}#toast button{font-weight:700;min-height:44px;margin:-3px -8px 0 6px;padding:3px 8px 0;color:#a9b7ff}
 }</style>
 <div id="scrim"></div>
-<aside id="side" aria-label="Ваші чати">
+<aside id="side" aria-label="Ваші чати" tabindex="-1">
   <div id="sh1"><h2>Чати</h2><button class="ib" id="sx" type="button" aria-label="Закрити панель"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.9 6.9 10.2 10.2M17.1 6.9 6.9 17.1"/></svg></button></div>
   <button class="row" id="sn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.1c4.8 0 8.4 3.2 8.4 7.5s-3.6 7.5-8.4 7.5c-.9 0-1.7-.1-2.5-.3-1.3 1-2.9 1.6-4.7 1.6.8-1 1.3-2.1 1.4-3.2-1.6-1.4-2.6-3.3-2.6-5.6C3.6 7.3 7.2 4.1 12 4.1Z"/><path d="M12 8.9v5.4M9.3 11.6h5.4"/></svg><span>Новий чат</span></button>
   <button class="row" id="hc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M8.3 12.5l2.5 2.5c1.2-2.5 2.8-4.4 5-6"/></svg><span>Перевір своє медіа</span></button>
@@ -295,27 +295,27 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="icons.js?v=20261220e"></script>
-<script src="kb.js?v=20261220e"></script>
-<script src="answers.js?v=20261220e"></script>
-<script src="questions.js?v=20261220e"></script>
-<script src="people.js?v=20261220e"></script>
-<script src="media.js?v=20261220e"></script>
-<script src="think.js?v=20261220e"></script>
-<script src="persona.js?v=20261220e"></script>
-<script src="talk.js?v=20261220e"></script>
-<script src="life.js?v=20261220e"></script>
-<script src="world.js?v=20261220e"></script>
-<script src="guess.js?v=20261220e"></script>
-<script src="talkback.js?v=20261220e"></script>
-<script src="imi.js?v=20261220e"></script>
-<script src="engine.js?v=20261220e"></script>
-<script src="voice/voice.js?v=20261220e"></script>
-<script src="archive.js?v=20261220e"></script>
-<script src="find.js?v=20261220e"></script>
-<script src="proof.js?v=20261220e"></script>
-<script src="check.js?v=20261220e"></script>
-<script src="chats.js?v=20261220e"></script>
+<script src="icons.js?v=20261220f"></script>
+<script src="kb.js?v=20261220f"></script>
+<script src="answers.js?v=20261220f"></script>
+<script src="questions.js?v=20261220f"></script>
+<script src="people.js?v=20261220f"></script>
+<script src="media.js?v=20261220f"></script>
+<script src="think.js?v=20261220f"></script>
+<script src="persona.js?v=20261220f"></script>
+<script src="talk.js?v=20261220f"></script>
+<script src="life.js?v=20261220f"></script>
+<script src="world.js?v=20261220f"></script>
+<script src="guess.js?v=20261220f"></script>
+<script src="talkback.js?v=20261220f"></script>
+<script src="imi.js?v=20261220f"></script>
+<script src="engine.js?v=20261220f"></script>
+<script src="voice/voice.js?v=20261220f"></script>
+<script src="archive.js?v=20261220f"></script>
+<script src="find.js?v=20261220f"></script>
+<script src="proof.js?v=20261220f"></script>
+<script src="check.js?v=20261220f"></script>
+<script src="chats.js?v=20261220f"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -436,7 +436,7 @@ function openChat(id) { if (busy) return; const c = Chats.load(id); if (!c) { Ch
   stopMic(); if (B.classList.contains('check')) closeCheck(); turns = c.turns; chat = { id: c.id, title: c.title, named: c.named }; Engine.restore(c.ctx); tab(id); paint(); panel(); narrow() && side(false); }
 function fresh() { if (busy) return; turns = []; chat = null; tab(''); log.textContent = ''; Engine.reset(); stopMic(); if (B.classList.contains('check')) closeCheck(); B.classList.remove('chat'); tabs.querySelector('[aria-expanded=true]')?.click(); panel(); narrow() && side(false); if (!touch) q.focus(); }
 const narrow = () => innerWidth < 1000;
-function side(v, quiet) { B.classList.toggle('side', v); ['hb', 'tb'].forEach(i => $(i).setAttribute('aria-expanded', v)); if (!narrow() && !quiet) try { localStorage.setItem('redagalus-side', v ? 1 : 0); } catch {} if (v && !quiet) $("sx").focus({ preventScroll: true }); else if ($("side").contains(document.activeElement)) $(B.classList.contains("chat") ? "hb" : "tb").focus({preventScroll:true}); }
+function side(v, quiet) { B.classList.toggle('side', v); ['hb', 'tb'].forEach(i => $(i).setAttribute('aria-expanded', v)); if (!narrow() && !quiet) try { localStorage.setItem('redagalus-side', v ? 1 : 0); } catch {} if (v && !quiet) $("side").focus({ preventScroll: true }); else if ($("side").contains(document.activeElement)) $(B.classList.contains("chat") ? "hb" : "tb").focus({preventScroll:true}); }
 const groupOf = at => { const d = new Date(), z = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), day = 864e5; return at >= z ? 'Сьогодні' : at >= z - day ? 'Вчора' : at >= z - 7 * day ? 'Цього тижня' : at >= z - 30 * day ? 'Цього місяця' : 'Раніше'; };
 let menu = null; const shut = () => { if (!menu) return; menu.at.setAttribute('aria-expanded', 'false'); menu.box.remove(); menu = null; };
 function pop(at, rows, wide) { const same = menu && menu.at === at; shut(); if (same) return; const box = el('div', 'pop' + (wide ? ' wide' : '')); box.append(...rows); document.body.append(box); at.setAttribute('aria-expanded', 'true'); menu = { at, box };
@@ -647,6 +647,6 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 addEventListener('hashchange', () => { const r = /^#r=([\w-]+)$/.exec(location.hash); if (r && !busy) { closeCheck(); shared(r[1]).then(panel); } });
 }
 </script>
-<script src="layout.js?v=20261220e"></script>
+<script src="layout.js?v=20261220f"></script>
 </body>
 </html>
