@@ -217,7 +217,7 @@ const Engine = (() => {
     const d = t.fn ? FN[t.fn](t, x) : { o: pick(t.id + 'o', t.o), m: t.m.map((v, i) => pick(t.id + 'm' + i, v)), l: t.l.map((v, i) => pick(t.id + 'l' + i, v)), list: t.list, steps: t.steps, growth: t.growth, doc: t.doc, src: t.src };
     const P = PLAN[t.id] && PLAN[t.id], spec = !!(t.fn && x && (x.region || x.month || x.base || x.all || x.years && x.years.length));
     if (P && !spec) { if (P.lead) d.o = pick(t.id + 'ld', P.lead); else if (P.plus && t.o) d.o = pick(t.id + 'ld', [...t.o, ...P.plus]); if (P.only) { d.m = []; d.l = []; if (P.only > 1) d.list = null; } }
-    const n = LV.indexOf(len), a = { topic: t.id, title: d.t || t.t, len, chat: !!t.chat, cta: t.cta, site: x && x.site, blocks: [{ p: d.o, lead: 1 }], src: (d.src || []).filter(i => !d.doc || i !== d.doc.s).slice(0, d.doc ? [0, 2, 2][n] : n ? 3 : 1), next: d.next || t.next };
+    const n = LV.indexOf(len), a = { topic: t.id, title: d.t || t.t, len, chat: !!t.chat, cta: t.cta, site: x && x.site, blocks: [{ p: d.o, lead: 1 }], src: (d.src || []).filter(i => !d.doc || i !== d.doc.s).slice(0, t.allsrc ? 9 : d.doc ? [0, 2, 2][n] : n ? 3 : 1), next: d.next || t.next };
     if (d.chart) a.blocks.push({ chart: d.chart }); if (d.tiles) a.blocks.push({ tiles: d.tiles });
     if (d.chips) a.blocks.push({ chips: d.chips, mark: d.mark });
     if (t.person) { a.title = ''; a.blocks.unshift({ person: t.person }); }
@@ -253,6 +253,9 @@ const Engine = (() => {
   function persons(s) {
     const ws = s.split(' '), hit = (w, n) => n.endsWith('$') ? w === n.slice(0, -1) : w.startsWith(n), fn = x => ws.some(w => FN0(x.p).some(n => w.startsWith(n)));
     let l = NAMES.filter(x => ws.some(w => x.st.some(n => hit(w, n))) && (!x.need || ws.some(w => x.need.some(n => w.startsWith(n))) || ws.length <= 4 && (/(^| )(хто|кто) (такии|така|такая|такои|це|ето)( |$)/.test(s) && !x.p.net && !x.p.strict || x.p.loose && ws.length <= 3 || /^(голуб|гармаш)$/.test(s))));
+    if (!l.length) { const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+      const near = (w, n) => { n = n.replace(/\$$/, ''); if (n.length < 5 || w.length < 5) return false; for (let k = n.length - 1; k <= n.length + 1; k++) if (lev(w.slice(0, k), n) <= 1) return true; return false; };
+      l = NAMES.filter(x => (!x.need || ws.some(w => x.need.some(n => w.startsWith(n)))) && fn(x) && !ws.some(w => x.st.some(n => hit(w, n))) && ws.some(w => !FN0(x.p).some(n => w.startsWith(n)) && x.st.some(n => near(w, n)))); } // одна помилка в прізвищі, якщо ім’я збігається
     const by = new Map(); for (const x of l) { const k = ws.find(w => x.st.some(n => hit(w, n))); by.set(k, [...(by.get(k) || []), x]); }
     const out = []; let same = null; for (const g of by.values()) { if (g.length < 2) { out.push(g[0].p); continue; } const e = g.filter(fn); if (e.length === 1) out.push(e[0].p); else same = g.map(x => x.p); }
     return { list: [...new Set(out)], same: !out.length && same }; }
@@ -662,7 +665,7 @@ const Engine = (() => {
     if (/^(цю |нашу |эту )?(велику |повномасштабну )?(війн[уи]|войн[уеы])(,? (в|у) (україні|украине))?$/i.test(x)) return 'яка війна'; if (/^(нашу |всю )?(україну|украину|украине)$/i.test(x)) return 'столиця україни'; return (past.length && /(^|[^а-яіїєґ])(ще|еще|іще|більше|больше)(?![а-яіїєґ])/i.test(t) ? 'розкажи більше про ' : 'розкажи про ') + x; };
   function ask0(text) { if (!offer) hunch = 0;
     const r0 = fold(text), rs = ROSTER.norm(r0); if (!care && !CRISIS.test(r0) && typeof REG !== 'undefined') { const rg = REG.early(r0) || REG.find(r0, text); if (rg) { offer = null; return polish(go(rg, slots(text)), text); } } // реєстр: фінансування, Мапа, Білий список, люди й організації
-    if (!care && !CRISIS.test(r0) && typeof RIGHTS_FIND !== 'undefined' && r0.split(' ').length <= 45 && !persons(rs).list.length) { const id = RIGHTS_FIND(r0) || past.length && /^rt-/.test(past[past.length - 1].t || '') && /^(а |и |ну )?(якщо|если|а якщо|а если|що як|а що як|а що коли|что если|тоди|тогда)( |$)/.test(r0) && r0.split(' ').length <= 16 && past[past.length - 1].t; if (id) { offer = null; return polish(go(topic(id), slots(text)), text); } } // права журналістів
+    if (!care && !CRISIS.test(r0) && typeof RIGHTS_FIND !== 'undefined' && r0.split(' ').length <= 45 && !persons(rs).list.length) { const id = (typeof TEAM_FIND !== 'undefined' && TEAM_FIND(r0)) || RIGHTS_FIND(r0) || past.length && /^rt-/.test(past[past.length - 1].t || '') && /^(а |и |ну )?(якщо|если|а якщо|а если|що як|а що як|а що коли|что если|тоди|тогда)( |$)/.test(r0) && r0.split(' ').length <= 16 && past[past.length - 1].t; if (id) { offer = null; return polish(go(topic(id), slots(text)), text); } } // права журналістів
     if (!care && !CRISIS.test(r0)) { const pp = persons(rs), st = !pp.same && ROSTER.find(r0, (slots(text).base || [])[0], pp) || pp.same && ROSTER.find(r0, '', pp); // люди та організації
       if (st) { offer = null; return polish(go(st, slots(text)), text); }
       if (pp.list.length === 1 && rs.split(' ').length > 1 && !/(^| )(мап\S*|карт[аиуы]|бил\S* спис\S*)( |$)/.test(rs)) { offer = null; const q = people(rs); if (q) return polish(go(q, slots(text)), text); } }
