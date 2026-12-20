@@ -10,7 +10,7 @@ import { Worker } from 'node:worker_threads';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url)), PORT = process.env.PORT || 3000;
 const RATE = 16000, MAX_SEC = 46, MAX_BYTES = RATE * 2 * MAX_SEC, MAX_QUEUE = 6, PER_MIN = 60, IDLE = 20 * 60e3;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' };
+const TYPES = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 // інші адреси цього ж сайту, яким можна користуватися диктуванням (через кому у змінній ALLOW_ORIGINS)
 const FRIENDS = (process.env.ALLOW_ORIGINS || 'https://tomasmikkelson-arch.github.io').split(',').map(x => x.trim()).filter(Boolean);
 // файли сервера й модель назовні не віддаємо
