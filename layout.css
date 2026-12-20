@@ -1,8 +1,8 @@
 /* Вигляд Redagalus. Базові стилі лежать в index.html у шарі base, цей файл завжди головніший. */
 :root{
  --blue:#405bff;--ease:cubic-bezier(.22,1,.3,1);
- --page:light-dark(#fff,#101218);--panel:light-dark(#f5f7ff,#171a23);--soft:light-dark(#f4f6fd,#1a1d27);--line:light-dark(#e1e6f5,#2b3040);--hover:light-dark(#edf0fb,#232735);--ask:light-dark(#e9edff,#262e5c);
- --sheet:light-dark(#1f2026,#1b1e28);--peek:72px
+ --page:#fff;--panel:#f5f7ff;--soft:#f4f6fd;--line:#e1e6f5;--hover:#edf0fb;--ask:#e9edff;
+ --pad:clamp(20px,6cqw,96px);--wide:min(100cqw - 2*var(--pad),1400px);--bar:clamp(52px,8cqh,72px);--peek:calc(var(--bar) + var(--wide)*.092)
 }
 @property --turn{syntax:"<angle>";inherits:false;initial-value:0deg}
 body{padding:0 0 0 var(--side);background:var(--page);transition:padding-left .45s var(--ease)}
@@ -10,37 +10,43 @@ body{padding:0 0 0 var(--side);background:var(--page);transition:padding-left .4
 
 /* Помічник */
 .bot{display:block;overflow:visible;flex:none}
-.bot .rim,.bot .body{transform-origin:88px 76px}
-.bot .rim{animation:rim 9s ease-in-out infinite}.bot .body{animation:body 7s ease-in-out infinite}
-.bot .eyes{fill:#fff;transform:translate(var(--ex,0px),var(--ey,0px));transition:transform .35s var(--ease)}
-.bot .eyes path{transform-origin:90px 77px;animation:blink 6s infinite}
-@keyframes rim{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg) scale(1.03,.98)}}
-@keyframes body{0%,100%{transform:scale(1)}50%{transform:scale(.97,1.03) rotate(3deg)}}
-@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
+.bot .all{transform-origin:88px 138px;transform:translate(var(--lx,0px),var(--ly,0px));transition:transform .5s var(--ease)}
+.bot .body{transform-origin:88px 138px;animation:breath 4.6s ease-in-out infinite}
+.bot .eyes{transform:translate(var(--ex,0px),var(--ey,0px));transition:transform .3s var(--ease)}
+.bot .eye{transform-box:fill-box;transform-origin:50% 55%}.bot .open{fill:#fff;transform-box:fill-box;transform-origin:50% 60%;animation:blink 6.4s infinite}
+.bot .arc{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.bot :is(.happy,.wink,.sleep) .open{opacity:0;animation:none}.bot :is(.happy,.wink,.sleep) .arc{opacity:1}.bot .sleep .arc{transform:scaleY(-.62)}
+.bot .wide{transform:scale(1.22)}.bot .eye{transition:transform .25s var(--ease)}
+.dots,.zz{opacity:0}.dots circle{fill:#405bff}.dots circle:nth-child(2){fill:#8798ff}.dots circle:nth-child(3){fill:#8fd0ff}
+.zz path{fill:none;stroke:#8798ff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.dream .zz{opacity:1}.dream .zz path{animation:zz 3.4s ease-out infinite}.dream .zz path:nth-child(2){animation-delay:1.7s}
+.dream .body{animation-duration:6.5s}
+@keyframes zz{0%{transform:translate(134px,34px) scale(.6);opacity:0}25%{opacity:1}100%{transform:translate(166px,-22px) scale(1.5) rotate(14deg);opacity:0}}
+@keyframes breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.968)}}
+@keyframes blink{0%,44%,48%,50%,54%,100%{transform:scaleY(1)}46%,52%{transform:scaleY(.06)}}
 
 /* Перший екран */
-#pages{position:relative;height:100%;overflow:hidden;background:light-dark(#dfe5f8,#07080c)}
-#hero{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:none;padding-bottom:var(--peek);transform-origin:50% 0;will-change:transform;
- background:radial-gradient(ellipse 44% 34% at 66% 54%,light-dark(#dde4ffb8,#2438d633),transparent),radial-gradient(ellipse 38% 30% at 34% 60%,light-dark(#dcf4ffb0,#1b5c8a2b),transparent),var(--page);
- transform:translate3d(0,calc(var(--p,0)*2.2%),0) scale(calc(1 - .055*var(--p,0)));border-radius:calc(var(--p,0)*40px)}
-#hero::after{content:"";position:absolute;z-index:50;inset:0;background:#0c0e16;opacity:calc(var(--p,0)*.34);pointer-events:none;border-radius:inherit}
-:is(.chat,.check) :is(#hero,#pages){display:contents}:is(.chat,.check) #about{display:none}
+#pages{position:relative;height:100%;overflow:hidden;background:var(--page);container-type:size}
+#flood{position:absolute;inset:0;background:var(--blue);opacity:var(--p,0);will-change:opacity}
+#hero{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:none;padding-bottom:var(--peek);transform-origin:50% 30%;will-change:transform,opacity;
+ background:radial-gradient(ellipse 44% 34% at 66% 54%,#dde4ffb8,transparent),radial-gradient(ellipse 38% 30% at 34% 60%,#dcf4ffb0,transparent);
+ transform:translate3d(0,calc(var(--p,0)*-34%),0) scale(calc(1 - .07*var(--p,0)));opacity:calc(1 - 1.9*var(--p,0))}
+:is(.chat,.check) :is(#hero,#pages){display:contents}:is(.chat,.check) :is(#about,#flood){display:none}
 #top{justify-content:space-between;align-items:center;padding:16px clamp(12px,3vw,44px) 0;min-height:62px}
 #tb{gap:10px;border-radius:99px;color:var(--text2)}.brand{font:700 21px "KyivType Sans",sans-serif;letter-spacing:-.04em;margin-left:auto;padding-right:6px}
 body:not(.chat) main{margin-top:auto}
 #start{padding:0 10px clamp(20px,3.6vh,38px)}
 #start h1{font:400 clamp(28px,6vw,50px)/1.12 Overpass,sans-serif;letter-spacing:-.05em}
-#guide{width:clamp(98px,17vh,158px);margin:0 auto 18px;filter:drop-shadow(0 12px 20px #405bff3d);animation:floatGuide 6s ease-in-out infinite}
-@keyframes floatGuide{50%{transform:translateY(-7px)}}
+#guide{width:clamp(92px,16cqh,150px);margin:0 auto 20px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 14px 18px #405bff38)}
 body:not(.chat) #dock{width:min(728px,calc(100% - 32px));margin-bottom:auto}
 #quick{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:20px auto 0;transition:opacity .25s}
-#quick button{font-size:14.5px;line-height:1;min-height:40px;padding:3px 16px 0;background:light-dark(#ffffffc4,#1a1d27c4);color:var(--text2);border:1px solid var(--line);border-radius:99px;transition:transform .35s var(--ease),color .2s,border-color .2s}
-@media(hover:hover){#quick button:hover{color:var(--link);border-color:light-dark(#b5c1ff,#4a5cc9);transform:translateY(-2px)}}
+#quick button{font-size:14.5px;line-height:1;min-height:40px;padding:3px 16px 0;background:#ffffffc4;color:var(--text2);border:1px solid var(--line);border-radius:99px;transition:transform .35s var(--ease),color .2s,border-color .2s}
+@media(hover:hover){#quick button:hover{color:var(--link);border-color:#b5c1ff;transform:translateY(-2px)}}
 .chat #quick{display:none}:is(.typed,.listen) #quick{opacity:0;pointer-events:none}
 
 /* Поле запитання. Рамка світиться, коли пишуть, і біжить колом, поки Redagalus шукає */
-#f,body.chat #f{position:relative;border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px light-dark(#1a236012,#0000),0 14px 40px -18px light-dark(#1a236038,#000)}
-#f:focus-within,body.chat #f:focus-within{border-color:transparent;box-shadow:0 14px 44px -18px light-dark(#405bff59,#000)}
+#f,body.chat #f{position:relative;border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px #1a236012,0 14px 40px -18px #1a236038}
+#f:focus-within,body.chat #f:focus-within{border-color:transparent;box-shadow:0 14px 44px -18px #405bff59}
 #f::before{content:"";position:absolute;inset:-1px;padding:1.5px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
  background:linear-gradient(115deg,#8fd6ff,#405bff 38%,#6f86ff 70%,#a9e0ff);
  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -51,44 +57,49 @@ body:not(.chat) #f{border-radius:32px;padding:10px 14px 14px;gap:12px 8px;cursor
 body:not(.chat) #q{padding:11px 10px 7px;font-size:18px}
 #wide{transition:background .2s,color .2s,border-color .2s}
 body:not(.chat) #wide{border:1px solid var(--line);font-size:15px;height:42px;padding:0 15px 0 12px;gap:8px}
-#wide[aria-pressed=true],body:not(.chat) #wide[aria-pressed=true]{background:var(--tint);color:var(--link);border-color:light-dark(#b5c1ff,#4a5cc9)}
+#wide[aria-pressed=true],body:not(.chat) #wide[aria-pressed=true]{background:var(--tint);color:var(--link);border-color:#b5c1ff}
 .rb{transition:transform .35s var(--ease),background .2s,color .2s}.rb:active{transform:scale(.92)}
-body:not(.chat):not(.listen) #mic{background:var(--tint);color:var(--link)}body:not(.chat):not(.listen) #mic:hover{background:light-dark(#dde3ff,#27316e)}
+body:not(.chat):not(.listen) #mic{background:var(--tint);color:var(--link)}body:not(.chat):not(.listen) #mic:hover{background:#dde3ff}
 body:not(.chat) #send:disabled{display:grid;background:var(--hover);color:var(--text3);cursor:default}
 body:not(.chat) #sug{top:var(--sug,130px);bottom:auto;max-height:none}
-#sug{border:1px solid var(--line);border-radius:24px;box-shadow:0 22px 50px -24px light-dark(#1a236059,#000);animation:rise .32s var(--ease) both}
+#sug{border:1px solid var(--line);border-radius:24px;box-shadow:0 22px 50px -24px #1a236059;animation:rise .32s var(--ease) both}
 
-/* Другий екран: картка визирає знизу, її видно й хочеться потягнути */
-#about{position:absolute;z-index:5;inset:14px 0 0;color:#fff;background:var(--sheet);border-radius:36px 36px 0 0;box-shadow:0 -18px 50px -24px #0f154066;
- transform:translate3d(0,calc((1 - var(--p,0))*(100% - var(--peek))),0);will-change:transform;touch-action:pan-y;animation:nudge 8s 2.6s var(--ease) infinite}
-#about.seen{animation:none}
-@keyframes nudge{0%,9%,100%{translate:0 0}4%{translate:0 -13px}6.5%{translate:0 -3px}}
-#more{position:absolute;z-index:2;inset:0 0 auto;width:100%;height:var(--peek);display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 0 max(4px,calc(env(safe-area-inset-bottom)/2));font-weight:600;font-size:16px;color:#e8ebf7;opacity:calc(1 - var(--p,0)*4);border-radius:inherit}
-#more i{position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:9px;background:#ffffff42;transition:width .4s var(--ease),margin .4s var(--ease),background .2s}
-#more span{line-height:1;padding-top:3px}#more svg{animation:lift 2.4s ease-in-out infinite}@keyframes lift{0%,100%{transform:translateY(1px)}50%{transform:translateY(-2px)}}
-@media(hover:hover){#more:hover i{width:64px;margin-left:-32px;background:#8ea0ff}#pages:not(.open) #about:has(#more:hover){translate:0 -8px;animation:none}#about{transition:translate .45s var(--ease)}}
+/* Другий екран. Знизу визирає велике слово, за ним можна потягнути всю сторінку */
+#about{position:absolute;z-index:5;inset:0;transform:translate3d(0,calc((1 - var(--p,0))*(100% - var(--peek))),0);will-change:transform;touch-action:pan-y;transition:opacity .25s}
+:is(.typed,.listen) #about{opacity:0;pointer-events:none}
+#more{position:absolute;z-index:2;inset:0 0 auto;width:100%;height:var(--peek);display:flex;align-items:flex-start;justify-content:center;gap:6px;padding:calc(var(--bar) - 38px) 0 0;font-weight:600;font-size:16px;color:var(--text2);opacity:calc(1 - var(--p,0)*4);transition:color .2s}
+#more span{line-height:1;padding-top:4px}#more svg{animation:dip 2.6s ease-in-out infinite}@keyframes dip{0%,100%{transform:translateY(-1px)}50%{transform:translateY(3px)}}
+@media(hover:hover){#more:hover{color:var(--link)}}
 .open #more{pointer-events:none}
-#sheet{height:100%;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:clamp(24px,4vh,48px);padding:clamp(22px,4vh,44px) clamp(20px,6vw,96px) max(20px,3vh,env(safe-area-inset-bottom));opacity:calc((var(--p,0) - .25)*1.7)}
-#backUp{flex:none;align-self:flex-end;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;background:#ffffff14;transition:background .2s,transform .35s var(--ease)}#backUp:hover{background:#ffffff26;transform:translateY(2px)}
-.intro{flex:1 0 auto;display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(28px,7vw,110px);align-items:center}
-.intro h2{font-size:clamp(34px,4.4vw,72px);line-height:1.08;letter-spacing:-.04em}
-.intro p{font-size:clamp(17px,1.35vw,21px);line-height:1.5;color:#c3c7d6;max-width:36em;margin:16px 0 0;text-wrap:pretty}
-.pill{display:inline-flex;align-items:center;gap:8px;margin-top:24px;min-height:46px;padding:0 16px 0 20px;border-radius:99px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none;transition:background .2s}.pill span{line-height:1;padding-top:3px}.pill svg{width:18px;height:18px}.pill:hover{background:#5870ff}
-#faq{background:#ffffff0d;border-radius:32px;padding:8px}
-#faq [role=tablist]{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:#0000003d;border-radius:99px;padding:4px}
-#faq [role=tablist] b{position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:99px;background:#fff;transform:translateX(calc(var(--t,0)*100%));transition:transform .5s var(--ease)}
-#faq [role=tab]{position:relative;min-height:44px;padding:3px 4px 0;border-radius:99px;font-size:16px;font-weight:600;line-height:1;color:#c3c7d6;transition:color .25s}#faq [aria-selected=true]{color:#1f2026}
+#sheet{height:100%;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;padding:0 var(--pad) max(20px,3cqh,env(safe-area-inset-bottom));color:#fff}
+#pages:not(.open) #sheet{overflow:hidden}
+.bar{flex:none;height:var(--bar);display:flex;align-items:center;justify-content:flex-end;opacity:calc((var(--p,0) - .6)*2.5)}
+#backUp{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;background:#ffffff26;color:#fff;transition:background .2s,transform .35s var(--ease)}#backUp:hover{background:#ffffff40;transform:translateY(-2px)}
+#backUp svg{transform:rotate(180deg)}
+.word{position:relative;flex:none;width:100%;max-width:1400px;margin:0 auto;aspect-ratio:1000/206;touch-action:pan-y}
+.word svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:opacity}
+#wA{opacity:calc(1 - var(--p,0)*1.5)}#wB{opacity:calc(var(--p,0)*2.4 - .05)}
+.word use{stroke-linejoin:miter;stroke-miterlimit:10;stroke-width:1.6;fill:none;vector-effect:non-scaling-stroke}
+.ltr{transform:translateY(calc(var(--y)*-1px))}
+#wA .line{stroke:#a3b2f6}#wA .shine{stroke:url(#gA)}#wA .fill{fill:url(#gB)}
+#wB .line{stroke:#ffffff80}#wB .shine{stroke:url(#gC)}#wB .fill{fill:url(#gD)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.intro{flex:1 0 auto;width:100%;max-width:1400px;margin:0 auto;display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(28px,7cqw,110px);align-items:center;padding-top:clamp(22px,4cqh,48px);opacity:calc((var(--p,0) - .4)*1.8)}
+.intro>div>p{font-size:clamp(19px,1.9cqw,27px);line-height:1.42;color:#fff;max-width:30em;margin:0;text-wrap:pretty}
+.pill{display:inline-flex;align-items:center;gap:8px;margin-top:26px;min-height:48px;padding:0 17px 0 21px;border-radius:99px;background:#fff;color:#2f47e0;font-weight:600;text-decoration:none;transition:transform .35s var(--ease)}.pill span{line-height:1;padding-top:3px}.pill svg{width:18px;height:18px}@media(hover:hover){.pill:hover{transform:translateY(-2px)}}
+#about :focus-visible{outline:2px solid #fff;outline-offset:3px}#more:focus-visible,#faq :focus-visible{outline-color:var(--blue)}
+#faq{background:#fff;color:var(--text);border-radius:34px;padding:8px}
+#faq [role=tablist]{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--tint);border-radius:99px;padding:4px}
+#faq [role=tablist] b{position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:99px;background:var(--blue);transform:translateX(calc(var(--t,0)*100%));transition:transform .5s var(--ease)}
+#faq [role=tab]{position:relative;min-height:44px;padding:3px 4px 0;border-radius:99px;font-size:16px;font-weight:600;line-height:1;color:var(--text2);transition:color .25s}#faq [aria-selected=true]{color:#fff}
 .stack{display:grid}.stack>div{grid-area:1/1;padding:22px 18px 20px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .5s var(--ease);pointer-events:none}.stack>.on{opacity:1;transform:none;transition-delay:.08s;pointer-events:auto}
-.stack h3{margin:0;font:600 19px/1.3 Overpass,sans-serif}.stack p{font-size:17px;margin-top:8px}
-#word{flex:none;display:block;width:100%;overflow:visible;touch-action:pan-y}
-#word use{stroke-linejoin:miter;stroke-miterlimit:10;stroke-width:1.5;fill:none;vector-effect:non-scaling-stroke}
-#word .line{stroke:#4c5166}#word .shine{stroke:url(#light);opacity:var(--lit,0)}#word .fill{fill:url(#haze);opacity:var(--lit,0)}
+.stack h3{margin:0;font:600 19px/1.3 Overpass,sans-serif}.stack p{font-size:17px;line-height:1.5;margin:8px 0 0;color:var(--text2);text-wrap:pretty}
 
 /* Панель чатів */
 #side{inset:12px auto 12px 12px;border:1px solid var(--line);border-radius:28px;width:min(86vw,288px);padding:14px;background:var(--panel);box-shadow:0 12px 40px #161d4214;transform:translateX(-112%);opacity:0;transition:opacity .3s,transform .5s var(--ease),visibility 0s .5s}
 body.side #side{opacity:1;transform:none;visibility:visible;transition:opacity .3s,transform .5s var(--ease)}
 #hb{order:-1}#toast{left:calc((100% + var(--side))/2);border-radius:99px;white-space:nowrap}
-#sn{margin:12px 0 4px;background:var(--tint);color:var(--link);border-radius:18px}#sn svg{color:inherit}#sn:hover{background:light-dark(#dde3ff,#27316e)}
+#sn{margin:12px 0 4px;background:var(--tint);color:var(--link);border-radius:18px}#sn svg{color:inherit}#sn:hover{background:#dde3ff}
 .row,.ch,.ch>.o,.ch>.m{border-radius:16px}
 
 /* Розмова */
@@ -105,9 +116,9 @@ header .ib{border-radius:99px}
 .wrap .load.deep{margin-top:0}.wrap{align-self:flex-start;margin-top:14px}
 @media(hover:hover){.ask+.a,.ask+.load,.ask+.wrap{margin-top:-18px}}
 .load .av{z-index:3}
-.load .rim{animation:spin 2.6s linear infinite}.load .body{animation:body 1.5s ease-in-out infinite}.load .eyes{animation:read 2.4s ease-in-out infinite}
-@keyframes spin{to{transform:rotate(360deg)}}@keyframes read{0%,12%{transform:translate(-13px,3px)}45%,57%{transform:translate(13px,3px)}72%,84%{transform:translate(0,-7px)}100%{transform:translate(-13px,3px)}}
-.load span,.load.deep span{margin:0;padding-top:3px;font-size:16px;line-height:1.3;color:transparent;background:linear-gradient(100deg,var(--text3) 38%,light-dark(#b9c4ff,#fff) 50%,var(--text3) 62%) 100% 0/260% 100%;-webkit-background-clip:text;background-clip:text;animation:shimmer 1.9s linear infinite,show .5s .12s both}
+.load .body{animation:think 1.3s ease-in-out infinite}.load .eyes{animation:read 2.4s ease-in-out infinite}
+@keyframes think{0%,100%{transform:rotate(-5deg) scale(1.03,.96)}25%,75%{transform:scale(.96,1.06)}50%{transform:rotate(5deg) scale(1.03,.96)}}@keyframes read{0%,12%{transform:translate(-13px,3px)}45%,57%{transform:translate(13px,3px)}72%,84%{transform:translate(0,-7px)}100%{transform:translate(-13px,3px)}}
+.load span,.load.deep span{margin:0;padding-top:3px;font-size:16px;line-height:1.3;color:transparent;background:linear-gradient(100deg,var(--text3) 38%,#b9c4ff 50%,var(--text3) 62%) 100% 0/260% 100%;-webkit-background-clip:text;background-clip:text;animation:shimmer 1.9s linear infinite,show .5s .12s both}
 .load.deep span{animation:shimmer 1.9s linear infinite,show .5s both!important}
 @keyframes shimmer{to{background-position:-30% 0}}@keyframes show{from{opacity:0;translate:0 6px}}
 .ask:has(+.load){animation:bubble .55s var(--ease) both;transform-origin:100% 100%}@keyframes bubble{from{opacity:0;transform:translateY(18px) scale(.94)}}
@@ -131,18 +142,17 @@ body.chat #f{border-radius:32px;padding:9px}body.chat #dock{width:min(100% - 20p
 /* на широкому екрані розмова живе у власній рамці, як і панель чатів */
 @media(min-width:1000px){
  body.side{--side:300px}
- body.chat{background:light-dark(#eef1fc,#0a0b10);padding:12px 12px 12px calc(var(--side) + 12px)}
+ body.chat{background:#eef1fc;padding:12px 12px 12px calc(var(--side) + 12px)}
  body.chat::before{content:"";position:fixed;inset:12px 12px 12px calc(var(--side) + 12px);border:1px solid var(--line);border-radius:28px;background:var(--page);transition:left .45s var(--ease)}
  #check{position:relative;z-index:1}body.chat header{padding:10px 14px 8px 12px}body.chat #dock{padding-bottom:12px;width:min(100% - 40px,784px)}#log{width:min(100% - 64px,764px)}main{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 }
 @media(max-width:999px){#side{width:min(86vw,330px)}}
 
 @media(max-width:760px){
- :root{--peek:66px}
- .intro{grid-template-columns:1fr;gap:26px;align-content:center}
- #sheet{gap:20px;padding-top:16px}.intro p{margin-top:12px}.pill{margin-top:18px}
- #about{border-radius:32px 32px 0 0}.stack>div{padding:18px 14px 14px}.stack p{font-size:16px}
- #word use{stroke-width:1.15}#word .line{stroke:#62688a}
+ :root{--peek:calc(var(--bar) + var(--wide)*.115)}
+ .intro{grid-template-columns:1fr;gap:24px;align-content:center;padding-top:20px}.pill{margin-top:18px}
+ .stack>div{padding:18px 14px 14px}.stack p{font-size:16px}
+ .word use{stroke-width:1.5}#wB .line{stroke:#ffffffa6}
 }
 @media(max-width:480px){
  body:not(.chat) #f{padding:8px 10px 10px;border-radius:28px;gap:8px 4px}body:not(.chat) #q{font-size:17px;padding-left:8px}

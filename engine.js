@@ -430,6 +430,7 @@ const Engine = (() => {
     out.forEach(q => tip(q) && mark(q)); a.next = out; return a; }
   function polish(a, text) { // вітання, настрій і пропозиція наприкінці
     if (!a || a.none || a.chat || a.offer || a.polished) return a; a.polished = 1; offer = null;
+    const ds = fold(text || ''), dr = ds && DIRECT.find(d => d[0].test(a.topic) && d[1].test(ds)), dl = dr && a.blocks.find(b => b.lead); if (dl) dl.p = pick('dir' + DIRECT.indexOf(dr), dr[2]); // спершу відповідь, потім подробиці
     if (SERIOUS.test(a.topic)) return a;
     const me = ctx && ctx.t.id === a.topic ? keyOf(ctx.t, ctx.x) : a.topic, fine = q => ASKS.test(q) && !used(q) && keyFor(q) !== me; let q = (a.next || []).find(fine);
     if (!q) for (const z of more2(topic(a.topic))) if (fine(z)) { q = z; break; }
@@ -565,7 +566,14 @@ const Engine = (() => {
   // найближче запитання тієї самої сім'ї, яке починається з потрібного слова
   function near3(t, re) { const l = (t.q || []).concat(t.next || []); let q = l.find(q => re.test(fold(q)) && !last['n3' + q]); if (!q && t.fam) { const id = new Set(t.next || []), f = OPEN.filter(o => o.fam === t.fam && o !== t), o = f.find(o => [...id].some(x => (o.q || []).includes(x) || o.q0 === x) && re.test(fold(o.q0 || o.q[0]))); q = o && (o.q0 || o.q[0]); } if (!q) return null; const a = answer(q); return a && !a.none && a.topic !== t.id ? polish(a, q) : null; }
   function after(a) { const l = a && a.chat && a.blocks.length ? a.blocks[a.blocks.length - 1].p : ''; asked = /якої (ви )?редакції/.test(l) ? 'desk' : /(вас звати|до вас звертатися)\?/.test(l) ? 'name' : /\?[^?.!]{0,4}$/.test(l); return a; }
-  function ask0(text) { if (!offer) hunch = 0;
+  // «що ти знаєш про…», «хочу дізнатися про…», «що скажеш про…» означає «розкажи про…», навіть з одруківкою
+  const KNOW = (() => {
+    const Y = '[а-яіїєґ’]', hey = '(?:(?:а|ну|то|слухай|скажи|розкажи|розкажіть|расскажи|привіт|вітаю|будь ласка|пожалуйста),? )*(?:(?:мені|нам|мне),? )?(?:все,? )?', you = '(?:(?:ти|ты|ви|вы|саме|взагалі|вообще|вже|уже|щось|что то|шось|хоч щось|нам|мені|мне) )*';
+    const verb = `зн[аи]${Y}{1,4}|чу(?:в|ла|ли|л|єш)|ск[ао]ж(?:еш|ете|ешь|ите)|відомо|известно|є|есть|(?:можеш|можете|можешь|вмієш) (?:ск|роз|рас|пов)${Y}+`, want = `(?:я )?(?:хочу|хотів би|хотіла б|хочеться|хотел бы|хотела бы|треба|можна) (?:(?:більше|більш детально|трохи|детальніше|все|больше|подробнее) )?(?:діз|узн|зна|поч|поб)${Y}+(?: (?:більше|все|трохи|детальніше|больше))?`;
+    return new RegExp(`^${hey}(?:(?:що|шо|что|чого) ${you}(?:${verb})|(?:ти|ты|ви|вы|чи) ${you}(?:зн[аи]${Y}{1,4}|чу(?:в|ла|ли|л))|${want}|(?:мені |мне )?(?:дуже |очень )?(?:цікаво|цікавить|интересно)(?: все| більше)?|(?:дай|дайте|шукаю|потрібна|нужна) (?:мені |нам |мне )?(?:коротку |всю |загальну )?(?:інформац|информац|довідк|справк)${Y}+|(?:поясни|поясніть|объясни|розкажи|розкажіть|розповідай|розповіж|расскажи|расскажите)(?: мені| нам| мне)?(?: все| коротко| більше| трохи| детально)?) ${you}(?:про|о|об|обо) (.{2,})$`, 'i'); })();
+  const known = t => { const m = KNOW.exec(t.trim().replace(/\s+/g, ' ')); if (!m || /^(себе|тебе|мене|меня|нас|мою|моє|мої|мого|своє|свою|це|это|то|все|щось|що|шо|что)(?![а-яіїєґ])/i.test(m[1])) return t; const x = m[1].replace(/[?!.…\s]+$/, '');
+    if (/^(цю |нашу |эту )?(велику |повномасштабну )?(війн[уи]|войн[уеы])(,? (в|у) (україні|украине))?$/i.test(x)) return 'яка війна'; if (/^(нашу |всю )?(україну|украину|украине)$/i.test(x)) return 'столиця україни'; return 'розкажи про ' + x; };
+  function ask0(text) { if (!offer) hunch = 0; text = known(text);
     const s = fold(text), ws = s.split(' ').filter(Boolean);
     if (!ws.length && text.trim() && typeof LIFE !== 'undefined') { const e = LIFE.smile(text); if (e) { const r = say('me-l-smile', pick('smile' + e[0], e[1]), []); r.next = []; return r; } }
     if (CRISIS.test(s)) { offer = null; return go(topic('sos'), slots(text)); }
@@ -614,7 +622,7 @@ const Engine = (() => {
     const who = people(x.s);
     if (who && (/(fake|priv)$/.test(who.id) || !/(^| )(мап|бил(ии|ого|ому) спис|карт|белы)/.test(x.s))) return go(who, x);
     if (x.media.length === 1 && !/(^| )(мап|карт|бил|бел|барометр|спис)/.test(x.s)) { const t = TOPICS.find(t => t.media === x.media[0][0]), rest = x.s.replace(rx2(x.media[0][1]), ' '); if (t && plainAsk(rest)) return go(t, x); }
-    const org = ORGS.find(o => new RegExp(o.re).test(x.s)); if (org && plainAsk(x.s.replace(new RegExp(org.re + '\\S*', 'g'), ' '))) return go(topic(org.id), x);
+    const org = ORGS.find(o => new RegExp(o.re).test(x.s)); if (org && plainAsk(x.s.replace(new RegExp('(?:' + org.re + ')\\S*', 'g'), ' '))) return go(topic(org.id), x);
     const { r, used } = search(text); let top = r[0]; if (used !== text) Object.assign(x, slots(used), { used });
     x.q = used; const f = feats(used), cs = [...f.keys()].filter(k => k[0] === '#');
     const strong = cs.filter(k => !['#who', '#skil', '#imi', '#v', '#riz', '#met', '#suds', ...NEW].includes(k));
