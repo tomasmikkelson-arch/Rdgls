@@ -17,7 +17,7 @@ body{padding:0 0 0 var(--side);background:var(--page);transition:padding-left .4
 .bot .arc{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 50%}
 .bot :is(.happy,.wink,.sleep) .open{opacity:0;animation:none}.bot :is(.happy,.wink,.sleep) .arc{opacity:1}.bot .sleep .arc{transform:scaleY(-.62)}
 .bot .wide{transform:scale(1.22)}.bot .eye{transition:transform .25s var(--ease)}
-.dots,.zz{opacity:0}.dots circle{fill:#405bff}.dots circle:nth-child(2){fill:#8798ff}.dots circle:nth-child(3){fill:#8fd0ff}
+.dots,.zz{opacity:0}.dots circle{fill:#1f66ff}.dots circle:nth-child(2){fill:#5c9bff}.dots circle:nth-child(3){fill:#8fd0ff}
 .zz path{fill:none;stroke:#8798ff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .dream .zz{opacity:1}.dream .zz path{animation:zz 3.4s ease-out infinite}.dream .zz path:nth-child(2){animation-delay:1.7s}
 .dream .body{animation-duration:6.5s}
@@ -39,11 +39,11 @@ body:not(.chat) main{margin-top:auto}
 body:not(.chat) #dock{width:min(728px,calc(100% - 32px));margin-bottom:auto}
 #quick{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:20px auto 0;transition:opacity .25s}
 #quick button{font-size:14.5px;line-height:1;min-height:40px;padding:3px 16px 0;background:#ffffffc4;color:var(--text2);border:1px solid var(--line);border-radius:99px;transition:transform .35s var(--ease),color .2s,border-color .2s}
-@media(hover:hover){#quick button:hover{color:var(--link);border-color:#b5c1ff;transform:translateY(-2px)}}
+@media(hover:hover){#quick button:hover{background:var(--blue);border-color:var(--blue);color:#fff}}
 .chat #quick{display:none}:is(.typed,.listen) #quick{opacity:0;pointer-events:none}
 
 #more{flex:none;align-self:center;display:flex;align-items:center;gap:6px;min-height:48px;margin:14px 0 max(14px,env(safe-area-inset-bottom));padding:0 18px;border-radius:99px;font-weight:600;font-size:16px;color:var(--text2);transition:color .2s,opacity .25s}
-#more span{line-height:1;padding-top:4px}#more svg{transition:transform .35s var(--ease)}@media(hover:hover){#more:hover{color:var(--link)}#more:hover svg{transform:translateY(2px)}}
+#more span{line-height:1;padding-top:4px}#more svg{transition:transform .35s var(--ease)}@media(hover:hover){#more:hover{color:var(--text)}#more:hover svg{transform:translateY(2px)}}
 :is(.typed,.listen) #more{opacity:0;pointer-events:none}
 
 /* Поле запитання. Рамка світиться, коли пишуть, і біжить колом, поки Redagalus шукає */
@@ -85,7 +85,7 @@ body:not(.chat) #sug{top:var(--sug,130px);bottom:auto;max-height:none}
 .hover-word{flex:none;display:block;width:100%;height:max(24cqw,130px);background:#000;touch-action:pan-y pinch-zoom}
 
 /* Панель чатів */
-#side{inset:12px auto 12px 12px;border:1px solid var(--line);border-radius:28px;width:min(86vw,288px);padding:14px;background:var(--panel);box-shadow:0 12px 40px #161d4214;transform:translateX(-112%);opacity:0;transition:opacity .3s,transform .5s var(--ease),visibility 0s .5s}
+#side{inset:12px auto 12px 12px;border:1px solid var(--line);border-radius:28px;width:min(86vw,288px);padding:14px;background:#fff;box-shadow:0 12px 40px #161d4214;transform:translateX(-112%);opacity:0;transition:opacity .3s,transform .5s var(--ease),visibility 0s .5s}
 body.side #side{opacity:1;transform:none;visibility:visible;transition:opacity .3s,transform .5s var(--ease)}
 #hb{order:-1}#toast{left:calc((100% + var(--side))/2);border-radius:99px;white-space:nowrap}
 #sn{margin:12px 0 4px;background:var(--tint);color:var(--link);border-radius:18px}#sn svg{color:inherit}#sn:hover{background:#dde3ff}
@@ -96,14 +96,16 @@ body.side #side{opacity:1;transform:none;visibility:visible;transition:opacity .
 header .ib{border-radius:99px}
 #log{width:min(100% - 36px,764px);padding:22px 0 48px}
 .ask{margin-top:40px}.ask:first-child,.from+.ask{margin-top:0}
-.u{border-radius:24px 24px 8px 24px;padding:12px 18px 9px}
-.a{position:relative;margin-top:14px}
+.u{border-radius:24px 24px 8px 24px;padding:12px 18px 9px;background:var(--blue);color:#fff}.u::selection{background:#fff;color:#222}
+.a{position:relative;margin-top:58px;padding:20px 18px 10px;border-radius:8px 28px 28px 28px;background:#f2f5fb}
+.live{animation:card .6s var(--ease) both;transform-origin:0 0}@keyframes card{from{opacity:0;transform:translateY(12px) scale(.985)}}
+.a :is(.found,.cite,.doc,.tiles div:not(:first-child)){background:#fff}.a>h2{margin-top:0}
 .av{width:32px;height:auto}
-.a>.av{margin-bottom:10px}
+.a>.av{position:absolute;left:0;top:-42px}
 .a>.av *,.a>.av~* .bot *{animation-play-state:paused}.a:last-of-type>.av *{animation-play-state:running}
 .load,.load.deep{display:flex;align-items:center;gap:12px;padding:0;margin-top:14px;min-height:36px}
 .wrap .load.deep{margin-top:0}.wrap{align-self:flex-start;margin-top:14px}
-@media(hover:hover){.ask+.a,.ask+.load,.ask+.wrap{margin-top:-18px}}
+@media(hover:hover){.ask+.load,.ask+.wrap{margin-top:-18px}.ask+.a{margin-top:26px}}
 .load .av{z-index:3}
 .load .body{animation:think 1.3s ease-in-out infinite}.load .eyes{animation:read 2.4s ease-in-out infinite}
 @keyframes think{0%,100%{transform:rotate(-5deg) scale(1.03,.96)}25%,75%{transform:scale(.96,1.06)}50%{transform:rotate(5deg) scale(1.03,.96)}}@keyframes read{0%,12%{transform:translate(-13px,3px)}45%,57%{transform:translate(13px,3px)}72%,84%{transform:translate(0,-7px)}100%{transform:translate(-13px,3px)}}
@@ -120,13 +122,16 @@ header .ib{border-radius:99px}
 .act .dn svg{transform:rotate(180deg)}
 :is(.found,.cite,.doc){border:1px solid var(--line);border-radius:26px;padding:20px 20px 8px}
 .tiles div{border-radius:24px}.from{border-radius:22px}
-.next .chip{border-radius:99px;padding:9px 17px 6px}
+/* підказки виглядають як ваші ще не надіслані репліки: той самий бік і форма, під вказівником стають повідомленням */
+.next{align-self:flex-end;justify-content:flex-end;max-width:min(92%,600px);margin-top:22px}
+.next .chip{min-height:44px;padding:11px 18px 8px;border:1.5px solid #cdd5ea;border-radius:24px 24px 8px 24px;background:#fff;color:var(--text);font-weight:500;transition:background .2s,border-color .2s,color .2s}
+.next .chip:hover{background:#fff;border-color:#cdd5ea;color:var(--text)}@media(hover:hover){.next .chip:hover{background:var(--blue);border-color:var(--blue);color:#fff}}
 body.chat #f{border-radius:32px;padding:9px}body.chat #dock{width:min(100% - 20px,784px)}
 #down{border-radius:50%}
 .pop{border-radius:24px;padding:8px}.pop .row{border-radius:17px}
 @media(min-width:760px){
- .a{padding-left:48px}.a>.av{position:absolute;left:0;top:-1px;margin:0}
- .load,.load.deep{gap:16px}#log .next{margin-left:48px}
+ .a,.ask+.a{margin:12px 0 0 48px;padding:22px 26px 12px}.ask+.a{margin-top:-4px}.a>.av{left:-48px;top:4px}
+ .load,.load.deep{gap:16px}
 }
 /* на широкому екрані розмова живе у власній рамці, як і панель чатів */
 @media(min-width:1000px){
@@ -156,3 +161,5 @@ body.chat #f{border-radius:32px;padding:9px}body.chat #dock{width:min(100% - 20p
 .fld input{margin:0;padding:4px 20px 0;display:block}.fld label,.fld small{margin-left:20px}
 .opt button{background:var(--soft)}
 .a>:is(.cite,.found,.doc)+:not(h2,h3,.act){margin-top:16px}
+:root{--tint:#e8f0ff}
+:is(.cite a:hover b,.found h3 a:hover,.found>div a:hover,.doc a:hover span){color:var(--text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
