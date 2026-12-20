@@ -207,6 +207,7 @@ const REG = (() => {
   return {
     early(s) { if (s.split(' ').length > 30) return null; const L = people(s, 1).filter(x => !x.p.known || x.p.rows.some(r => !/ІМІ/.test(r[0]) && orgIn(s, r[0])) || lat(s) !== s);
       if (!L.length) return null; const p = L.sort((a, b) => b.p.n.length - a.p.n.length)[0].p;
+      if (/(^| )(гарн\S*|красив\S*|красун\S*|симпатичн\S*|вродлив\S*|секс\S*|як (вона |вин )?виглядае|как (она |он )?выглядит)( |$)/.test(s)) return { ...card('reg-p', '', [ABOUT_WORK.look[Math.random() * ABOUT_WORK.look.length | 0].replace('{n}', p.n)], [], [], [], []), part: 'none', who: 'Хто це ' + p.n + '?' };
       if (MONEY.test(s) || /(финансу|спонсор|донор|плат)/.test(s)) { const f = funding(s, s); if (f) return f; }
       if (/(зараз|досих|до сих|сеичас|теперь|тепер|досі|доси|ще |чинн|актуал)/.test(s) && p.rows.some(r => r[6]) && !SP[p.n]) { const c = personCard(p, s); c.o = ['Чинною я можу назвати лише роль з поточного джерела. ' + c.o[0]]; return c; }
       return personCard(p, s); },
