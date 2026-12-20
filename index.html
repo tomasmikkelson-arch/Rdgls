@@ -11,7 +11,7 @@
 <meta property="og:title" content="Redagalus">
 <meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts.css?v=20261220j">
+<link rel="stylesheet" href="fonts.css?v=20261220k">
 <script>if (/^#(chat-|check|r=)/.test(location.hash)) { document.documentElement.classList.add('wait'); setTimeout(() => document.documentElement.classList.remove('wait'), 4000); } // чат відкриваємо одразу, без миготіння головної</script>
 <style>.wait body{visibility:hidden}</style>
 <style>@layer base{
@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 }</style>
-<link rel="stylesheet" href="layout.css?v=20261220j">
+<link rel="stylesheet" href="layout.css?v=20261220k">
 </head>
 <body>
 
@@ -294,28 +294,29 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="icons.js?v=20261220j"></script>
-<script src="kb.js?v=20261220j"></script>
-<script src="answers.js?v=20261220j"></script>
-<script src="questions.js?v=20261220j"></script>
-<script src="people.js?v=20261220j"></script>
-<script src="media.js?v=20261220j"></script>
-<script src="think.js?v=20261220j"></script>
-<script src="persona.js?v=20261220j"></script>
-<script src="talk.js?v=20261220j"></script>
-<script src="life.js?v=20261220j"></script>
-<script src="world.js?v=20261220j"></script>
-<script src="guess.js?v=20261220j"></script>
-<script src="talkback.js?v=20261220j"></script>
-<script src="imi.js?v=20261220j"></script>
-<script src="thread.js?v=20261220j"></script>
-<script src="engine.js?v=20261220j"></script>
-<script src="voice/voice.js?v=20261220j"></script>
-<script src="archive.js?v=20261220j"></script>
-<script src="find.js?v=20261220j"></script>
-<script src="proof.js?v=20261220j"></script>
-<script src="check.js?v=20261220j"></script>
-<script src="chats.js?v=20261220j"></script>
+<script src="icons.js?v=20261220k"></script>
+<script src="kb.js?v=20261220k"></script>
+<script src="answers.js?v=20261220k"></script>
+<script src="questions.js?v=20261220k"></script>
+<script src="people.js?v=20261220k"></script>
+<script src="media.js?v=20261220k"></script>
+<script src="think.js?v=20261220k"></script>
+<script src="persona.js?v=20261220k"></script>
+<script src="talk.js?v=20261220k"></script>
+<script src="life.js?v=20261220k"></script>
+<script src="world.js?v=20261220k"></script>
+<script src="guess.js?v=20261220k"></script>
+<script src="talkback.js?v=20261220k"></script>
+<script src="imi.js?v=20261220k"></script>
+<script src="thread.js?v=20261220k"></script>
+<script src="network.js?v=20261220k"></script>
+<script src="engine.js?v=20261220k"></script>
+<script src="voice/voice.js?v=20261220k"></script>
+<script src="archive.js?v=20261220k"></script>
+<script src="find.js?v=20261220k"></script>
+<script src="proof.js?v=20261220k"></script>
+<script src="check.js?v=20261220k"></script>
+<script src="chats.js?v=20261220k"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -524,7 +525,8 @@ function send(text, quick) {
   setTimeout(async () => { const last = turns[turns.length - 1], got = await Proof.reply(text, turns) || await Finder.reply(last && last.a.find ? text : Engine.resolve(text), last && last.a); if (got) return done(got); // пошук матеріалу за міткою
     if (Archive.wants(text, last && last.a)) return done(await Archive.more(last.a));
     const a = Engine.ask(text), grave = !!a.grave || SERIOUS.test(a.topic || ''), slow = !quick && !a.chat && (wide || Engine.unsure(a, text));
-    if (a.none && !a.grave) { const z = await Proof.near(text, turns); if (z) return done(z); } // уточнення до попередньої відповіді
+    if (a.none && !a.grave) { const z = await Proof.near(text, turns); if (z) return done(z); }
+    const on = a.none && Engine.orgName(text); if (on) { const z = await Finder.reply('знайди «' + on + '»', null); if (z) return done(z); } // невідома організація: шукаємо згадки в архіві ІМІ // уточнення до попередньої відповіді
     const r = await Archive.enrich(text, slow ? Engine.deep(text, a) : a); // уривки зі статей ІМІ, якщо архів доступний
     if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic); }, calmly ? 300 : first ? 950 : 700);
 }
@@ -652,6 +654,6 @@ const boot = async d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
 </script>
-<script src="layout.js?v=20261220j"></script>
+<script src="layout.js?v=20261220k"></script>
 </body>
 </html>
