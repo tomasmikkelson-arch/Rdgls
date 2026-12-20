@@ -11,7 +11,7 @@
 <meta property="og:title" content="Redagalus">
 <meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<style>
+<style>@layer base{
 @font-face{font-family:"KyivType Sans";src:url("fonts/KyivTypeSans-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Overpass;src:url("fonts/Overpass-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Overpass;src:url("fonts/Overpass-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
@@ -26,14 +26,21 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 :focus-visible{outline:2px solid var(--link);outline-offset:3px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+}</style>
+<link rel="stylesheet" href="layout.css?v=20261220a">
 </head>
 <body>
 
-<style>
+<div hidden><svg class="sign" viewBox="0 0 230 167" role="img" aria-label="ІМІ"><path d="M197 0H32.5C14.55 0 0 14.55 0 32.5V133.8C0 151.75 14.55 166.3 32.5 166.3H197C214.95 166.3 229.5 151.75 229.5 133.8V32.5C229.5 14.55 214.95 0 197 0Z" fill="#1A1818"/><path d="M141 62.7H162.3V131.5H142.4V87.6L115 121.2H114L86.6 87.6V131.5H67.2V62.7H89.1L114.9 95.7L140.9 62.7ZM29.3 62.7L48.6 82V131.4H29.3ZM198.1 131.5H178.8V82.1L198.1 62.8Z" fill="#fff"/><g fill="#405BFF"><circle cx="78.2" cy="37.6" r="11"/><circle cx="114.8" cy="37.6" r="11"/><circle cx="151.4" cy="37.6" r="11"/></g></svg></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="botBody" cx=".24" cy=".24" r=".9"><stop stop-color="#b9c6ff"/><stop offset=".36" stop-color="#6b82ff"/><stop offset=".74" stop-color="#405bff"/><stop offset="1" stop-color="#2438d6"/></radialGradient>
+  <linearGradient id="botRim" x2="1" y2=".7"><stop stop-color="#a9e0ff"/><stop offset=".45" stop-color="#5f7bff"/><stop offset=".78" stop-color="#2f49f0"/><stop offset="1" stop-color="#a0b4ff"/></linearGradient>
+</defs></svg>
+
+<style>@layer base{
 body{--side:0px;padding-right:var(--side);transition:padding-right .28s cubic-bezier(.2,.8,.2,1)}
 body.chat{background:var(--page)}
-svg.i{width:20px;height:20px;display:block;flex:none;fill:currentColor}svg.i .s{fill:none;stroke:currentColor;stroke-width:2.7}svg.i .f,svg.i .d{fill:var(--ico)}svg.i .d .s{stroke:var(--ico)}:root{--ico:#405bff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ico:#7f90ff}}:root[data-theme=dark]{--ico:#7f90ff}.cta,.rb,.bad{--ico:currentColor}
+svg.i{width:20px;height:20px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}svg.i .f{fill:currentColor;stroke:none}
 .ib{height:44px;min-width:44px;padding:0 12px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--text2);font-weight:600;font-size:15px;white-space:nowrap;transition:background .15s,color .15s}
 .ib span{line-height:1;padding-top:3px}@media(hover:hover){.ib:hover{background:var(--hover);color:var(--text)}}.ib:active{background:var(--hover)}
 header{flex:none;z-index:3;width:100%;display:flex;align-items:center;gap:2px;padding:8px 10px 8px 14px;min-height:60px}
@@ -44,16 +51,16 @@ body:not(.chat) header{display:none}
 #top .ib{font-size:16px}
 @media(max-width:720px){header .ib span{display:none}header .ib{padding:0}}
 @media(min-width:1000px){body.side{--side:312px}body.side #hb,body.side #tb,body.side #tc,body.side #new{display:none}body.side #top{min-height:54px}}
-</style>
+}</style>
 <header>
-  <button id="home" type="button" aria-label="Redagalus, на головну"><svg class="sign" viewBox="0 0 230 167" role="img" aria-label="ІМІ"><path d="M197 0H32.5C14.55 0 0 14.55 0 32.5V133.8C0 151.75 14.55 166.3 32.5 166.3H197C214.95 166.3 229.5 151.75 229.5 133.8V32.5C229.5 14.55 214.95 0 197 0Z" fill="#1A1818"/><path d="M141 62.7H162.3V131.5H142.4V87.6L115 121.2H114L86.6 87.6V131.5H67.2V62.7H89.1L114.9 95.7L140.9 62.7ZM29.3 62.7L48.6 82V131.4H29.3ZM198.1 131.5H178.8V82.1L198.1 62.8Z" fill="#fff"/><g fill="#405BFF"><circle cx="78.2" cy="37.6" r="11"/><circle cx="114.8" cy="37.6" r="11"/><circle cx="151.4" cy="37.6" r="11"/></g></svg><b>Redagalus</b></button>
-  <button class="ib" id="sh" type="button" aria-label="Поділитися розмовою" title="Поділитися розмовою"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.75 18.6 8.35H14.8L13.35 6.9V15.75H10.65V6.9L9.2 8.35H5.4ZM3 12.25 5.7 14.95V18.8H18.3V14.95L21 12.25V21.5H3Z"/></svg><span>Поділитися</span></button>
-  <button class="ib" id="new" type="button" aria-label="Новий чат" title="Новий чат"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 6.4 13.5 3.4V10.5H20.6L17.6 13.5H13.5V20.6H10.5V13.5H3.4V10.5H10.5Z"/></svg><span>Новий чат</span></button>
-  <button class="ib" id="hb" type="button" aria-label="Ваші чати" title="Ваші чати" aria-controls="side"><svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 4v16"/></svg><span>Чати</span></button>
+  <button id="home" type="button" aria-label="Redagalus, на головну"><svg class="bot " viewBox="0 0 180 154" aria-hidden="true"><path class="rim" fill="url(#botRim)" d="M13 72C9 35 49 16 83 11S147 20 162 58S154 122 117 137S47 143 29 118Q16 100 13 72"/><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><path d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83ZM101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/></g></svg><b>Redagalus</b></button>
+  <button class="ib" id="sh" type="button" aria-label="Поділитися розмовою" title="Поділитися розмовою"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.9V4.1M7.9 8C9.7 7 11 5.6 12 3.8c1 1.8 2.3 3.2 4.1 4.2"/><path d="M4.9 12.7c0 5.6 1.4 7.6 7.1 7.6s7.1-2 7.1-7.6"/></svg><span>Поділитися</span></button>
+  <button class="ib" id="new" type="button" aria-label="Новий чат" title="Новий чат"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.1c4.8 0 8.4 3.2 8.4 7.5s-3.6 7.5-8.4 7.5c-.9 0-1.7-.1-2.5-.3-1.3 1-2.9 1.6-4.7 1.6.8-1 1.3-2.1 1.4-3.2-1.6-1.4-2.6-3.3-2.6-5.6C3.6 7.3 7.2 4.1 12 4.1Z"/><path d="M12 8.9v5.4M9.3 11.6h5.4"/></svg><span>Новий чат</span></button>
+  <button class="ib" id="hb" type="button" aria-label="Ваші чати" title="Ваші чати" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M9.3 8.4v7.2"/></svg><span>Чати</span></button>
 </header>
 
 
-<style>
+<style>@layer base{
 #side{position:fixed;z-index:20;top:0;right:0;bottom:0;width:312px;background:var(--panel);display:flex;flex-direction:column;padding:8px 10px max(12px,env(safe-area-inset-bottom));transform:translateX(102%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;border-left:1px solid var(--line)}
 body.side #side{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 #scrim{position:fixed;inset:0;z-index:19;background:#0f1117;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
@@ -74,19 +81,19 @@ body.side #side{transform:none;visibility:visible;transition:transform .28s cubi
 .pop .row{font-weight:400;min-height:44px}.pop .row svg{color:var(--text2)}.pop .row.bad,.pop .row.bad svg{color:var(--bad)}
 .pop.wide{width:min(360px,calc(100vw - 24px));padding:16px 10px 8px}.pop h2{font-size:20px;margin:0 10px 5px}.pop p{margin:0 10px 8px;font-size:15px;line-height:1.4;color:var(--text2)}
 #toast{position:fixed;z-index:50;left:calc((100% - var(--side))/2);transform:translateX(-50%);bottom:132px;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);background:light-dark(#222,#f1f3f9);color:light-dark(#fff,#222);border-radius:14px;padding:3px 16px 0;min-height:44px;font-size:15px;line-height:1.3;animation:pop .18s both}#toast button{font-weight:700;min-height:44px;margin:-3px -8px 0 6px;padding:3px 8px 0;color:light-dark(#a9b7ff,#2438d6)}
-</style>
+}</style>
 <div id="scrim"></div>
 <aside id="side" aria-label="Ваші чати">
-  <div id="sh1"><h2>Чати</h2><button class="ib" id="sx" type="button" aria-label="Закрити панель"><svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-  <button class="row" id="sn" type="button"><svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span>Новий чат</span></button>
-  <button class="row" id="hc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3.5 4.5H8.3A3.75 3.75 0 0 0 15.7 4.5H20.5V18.25L17.25 21.5H3.5ZM6.9 14.1 8.5 12.5 10.8 14.8 15.5 10.1 17.1 11.7 10.8 18Z"/><circle class="f" cx="12" cy="3.9" r="2.1"/></svg><span>Перевір своє медіа</span></button>
+  <div id="sh1"><h2>Чати</h2><button class="ib" id="sx" type="button" aria-label="Закрити панель"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.9 6.9 10.2 10.2M17.1 6.9 6.9 17.1"/></svg></button></div>
+  <button class="row" id="sn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.1c4.8 0 8.4 3.2 8.4 7.5s-3.6 7.5-8.4 7.5c-.9 0-1.7-.1-2.5-.3-1.3 1-2.9 1.6-4.7 1.6.8-1 1.3-2.1 1.4-3.2-1.6-1.4-2.6-3.3-2.6-5.6C3.6 7.3 7.2 4.1 12 4.1Z"/><path d="M12 8.9v5.4M9.3 11.6h5.4"/></svg><span>Новий чат</span></button>
+  <button class="row" id="hc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M8.3 12.5l2.5 2.5c1.2-2.5 2.8-4.4 5-6"/></svg><span>Перевір своє медіа</span></button>
   <input id="find" type="search" placeholder="Пошук у чатах" aria-label="Пошук у чатах" autocomplete="off" hidden>
   <div id="cl"></div>
   <div id="foot"><span></span><button id="wipe" type="button">Видалити всі чати</button></div>
 </aside>
 <div id="toast" role="status" hidden></div>
 
-<style>
+<style>@layer base{
 main{flex:1;overflow-y:auto;position:relative;z-index:1;overscroll-behavior:contain;scrollbar-width:thin}
 #start{margin:0 auto;padding:24px 16px clamp(26px,4.5vh,40px);text-align:center}
 #start h1{font-size:clamp(44px,12vw,68px);line-height:1;letter-spacing:-.03em}
@@ -95,38 +102,18 @@ body:not(.chat) main{flex:0 0 auto;overflow:visible;margin-top:auto}
 body:not(.chat)::after{content:"";flex:0 1 13vh}
 #log{width:min(100% - 36px,720px);margin:0 auto;padding:26px 0 44px;display:flex;flex-direction:column}
 body:not(.chat) #log{display:none}
-</style>
+}</style>
 <div id="pages"><div id="hero">
-<div id="top"><button class="ib" id="tc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3.5 4.5H8.3A3.75 3.75 0 0 0 15.7 4.5H20.5V18.25L17.25 21.5H3.5ZM6.9 14.1 8.5 12.5 10.8 14.8 15.5 10.1 17.1 11.7 10.8 18Z"/><circle class="f" cx="12" cy="3.9" r="2.1"/></svg><span>Перевір своє медіа</span></button><button class="ib" id="tb" type="button" aria-label="Ваші чати" aria-controls="side"><svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 4v16"/></svg><span>Чати</span></button><b class="brand">Redagalus</b></div>
+<div id="top"><button class="ib" id="tc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M8.3 12.5l2.5 2.5c1.2-2.5 2.8-4.4 5-6"/></svg><span>Перевір своє медіа</span></button><button class="ib" id="tb" type="button" aria-label="Ваші чати" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M9.3 8.4v7.2"/></svg><span>Чати</span></button><b class="brand">Redagalus</b></div>
 <main id="main">
   <section id="start">
-    <svg id="guide" viewBox="0 0 180 154" aria-hidden="true">
-      <defs>
-        <radialGradient id="violet" cx=".2" cy=".28" r=".84">
-          <stop stop-color="#dda4ff"/><stop offset=".43" stop-color="#9851fa"/>
-          <stop offset=".82" stop-color="#5621e9"/><stop offset="1" stop-color="#8054ff"/>
-        </radialGradient>
-        <linearGradient id="rim" x2="1" y2=".7">
-          <stop stop-color="#90dcff"/><stop offset=".44" stop-color="#ac67ff"/>
-          <stop offset=".75" stop-color="#6039ff"/><stop offset="1" stop-color="#a0acff"/>
-        </linearGradient>
-        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
-        <path id="eye" d="M0 0C0-10 3-18 7-18S14-9 14 0C14 5 10 1 7 1S0 5 0 0Z"/>
-      </defs>
-      <path fill="url(#rim)" d="M13 72C9 35 49 16 83 11S147 20 162 58S154 122 117 137S47 143 29 118Q16 100 13 72"/>
-      <path fill="url(#violet)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/>
-      <path d="M32 77Q29 47 51 31M82 21Q140 22 149 67M28 90Q37 126 82 131" stroke="#f4dfff" stroke-opacity=".45" fill="none" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
-      <g id="eyes" fill="white">
-        <g filter="url(#glow)"><use href="#eye" x="65" y="83"/><use href="#eye" x="101" y="83"/></g>
-        <use href="#eye" x="65" y="83"/><use href="#eye" x="101" y="83"/>
-      </g>
-    </svg>
+    <svg class="bot" id="guide" viewBox="0 0 180 154" aria-hidden="true"><path class="rim" fill="url(#botRim)" d="M13 72C9 35 49 16 83 11S147 20 162 58S154 122 117 137S47 143 29 118Q16 100 13 72"/><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><path d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83ZM101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/></g></svg>
     <h1>Чим можу допомогти?</h1>
   </section>
   <div id="log" role="log" aria-live="polite"></div>
 </main>
 
-<style>
+<style>@layer base{
 #dock{flex:none;z-index:2;width:min(100% - 24px,760px);margin:0 auto;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 
 #f{background:var(--card);border-radius:32px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:8px;border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
@@ -171,53 +158,53 @@ body:not(.chat) #note{position:fixed;left:0;right:var(--side);bottom:max(14px,en
 @media(max-height:560px){body:not(.chat) #note{position:static;margin-top:12px}}
 #qs span{padding-top:3px}
 @media(max-width:560px){#ex{min-height:286px}}@media(max-width:420px){#tabs button{padding:0 14px 0 12px;gap:7px}}
-</style>
+}</style>
 <div id="dock">
-  <button id="down" type="button" aria-label="До кінця розмови" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(180 12 12)"><path d="M12 2.5 19.6 10.1H15.8L13.35 7.65V16.1H10.65V7.65L8.2 10.1H4.4Z"/><circle cx="12" cy="19.6" r="1.9"/></g></svg></button>
+  <button id="down" type="button" aria-label="До кінця розмови" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 19.25V5.6M6.2 10.9C8.6 9.5 10.6 7.6 12 5.2c1.4 2.4 3.4 4.3 5.8 5.7"/></svg></button>
   <ul id="sug" hidden></ul>
   <form id="f">
     <textarea id="q" rows="1" aria-label="Ваше запитання" placeholder="Що хочете дізнатися?" autocomplete="off" enterkeyhint="send"></textarea>
-    <button id="wide" type="button" aria-pressed="false" aria-label="Розширений пошук" title="Розширений пошук"><svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><path id="halfBrain" d="M12 5a3 3 0 0 0-6 0v1a4 4 0 0 0-2.5 6.5A4 4 0 0 0 6 19a3 3 0 0 0 6 0V5ZM6 6q0 2 2 2m-4.5 4.5L5 12m7 2q-4-1-4 2"/><use href="#halfBrain" transform="translate(24) scale(-1 1)"/></svg><span>Розширений<em> пошук</em></span></button>
-    <button id="mic" title="Надиктувати запитання" class="rb" type="button" aria-label="Надиктувати запитання"><svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg><i></i><i></i><i></i></button>
-    <button id="send" class="rb" type="submit" aria-label="Надіслати" disabled><svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+    <button id="wide" type="button" aria-pressed="false" aria-label="Розширений пошук" title="Розширений пошук"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="M16.1 16.1 20.2 20.2M9.1 9.7v2.2M12.5 9.7v2.2"/></svg><span>Розширений<em> пошук</em></span></button>
+    <button id="mic" title="Надиктувати запитання" class="rb" type="button" aria-label="Надиктувати запитання"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.9" y="3" width="6.2" height="11.4" rx="3.1"/><path d="M5.5 11.6c.3 3.9 2.7 6.2 6.5 6.2s6.2-2.3 6.5-6.2M12 17.9v3"/></svg><i></i><i></i><i></i></button>
+    <button id="send" class="rb" type="submit" aria-label="Надіслати" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.25V5.6M6.2 10.9C8.6 9.5 10.6 7.6 12 5.2c1.4 2.4 3.4 4.3 5.8 5.7"/></svg></button>
   </form>
   <p id="hint" role="status" hidden></p>
-  <button id="go" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M10.6 4.35A8 8 0 1 1 4.1 10.85"/><path class="s" d="M12 8.1V12.6H16"/><circle class="f" cx="6.1" cy="6.2" r="2.1"/></svg><span></span></button>
+  <button id="go" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5v4h4"/><path d="M4.7 8.9A8.2 8.2 0 1 1 3.8 12.7"/><path d="M12 8.1v4.2c.8.9 1.7 1.5 2.8 1.9"/></svg><span></span></button>
   <div id="quick"><button>Хто працює в ІМІ?</button><button>Які критерії Мапи?</button><button>Хто зараз у Білому списку?</button></div>
   <div id="ex"></div>
-  <p id="note">Прототип, може помилятися. Дані на 19.12.2026</p>
+  <p id="note">Прототип, може помилятися. Дані на 20.12.2026</p>
 </div>
-<button id="more" aria-label="Про Redagalus">Про Redagalus<svg class="lineIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
 </div>
 <section id="about" aria-labelledby="aboutTitle">
-  <div class="agency"><img src="icon.svg" alt="" width="56">Інститут масової інформації
-    <button id="backUp" aria-label="На початок сторінки">↑</button>
-  </div>
-  <div class="intro">
-    <div><h2 id="aboutTitle">Про Redagalus</h2>
-      <p>Інститут масової інформації створив цей довідник, щоб ви могли швидко знайти відповіді на запитання про українські медіа, свободу слова та безпеку журналістів.</p>
+  <button id="more" type="button" aria-expanded="false" aria-controls="sheet"><i></i><span>Про Redagalus</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 14.3c2.2-1.2 4-2.7 5.4-4.7 1.4 2 3.2 3.5 5.4 4.7"/></svg></button>
+  <div id="sheet" inert>
+    <button id="backUp" type="button" aria-label="Повернутися до пошуку" title="Повернутися до пошуку"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 19.25V5.6M6.2 10.9C8.6 9.5 10.6 7.6 12 5.2c1.4 2.4 3.4 4.3 5.8 5.7"/></svg></button>
+    <div class="intro">
+      <div><h2 id="aboutTitle">Про Redagalus</h2>
+        <p>Інститут масової інформації створив цей довідник, щоб ви могли швидко знайти відповіді на запитання про українські медіа, свободу слова та безпеку журналістів.</p>
+        <a class="pill" href="https://imi.org.ua/" target="_blank" rel="noopener"><span>Сайт ІМІ</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.3 16.7 16.5 7.5M9.2 7.3c2.6.6 5.1.6 7.5-.1-.7 2.4-.7 4.9-.1 7.5"/></svg></a>
+      </div>
+      <div id="faq">
+        <div role="tablist" aria-label="Довідка"><b aria-hidden="true"></b><button role="tab" id="t0" aria-controls="f0" aria-selected="true">Пошук</button><button role="tab" id="t1" aria-controls="f1" aria-selected="false" tabindex="-1">Чати</button><button role="tab" id="t2" aria-controls="f2" aria-selected="false" tabindex="-1">Джерела</button></div>
+        <div class="stack">
+          <div role="tabpanel" id="f0" aria-labelledby="t0" class="on"><h3>Як працює пошук</h3><p>Поставте запитання своїми словами або продиктуйте його. «Розширений пошук» переглядає більше тем і статей, тож думає трохи довше.</p></div>
+          <div role="tabpanel" id="f1" aria-labelledby="t1" inert><h3>Де зберігаються чати</h3><p>Лише у вашому браузері, ми їх не бачимо. Щоб знайти чи видалити розмову, відкрийте «Чати» у верхньому лівому куті.</p></div>
+          <div role="tabpanel" id="f2" aria-labelledby="t2" inert><h3>Звідки відповіді</h3><p>З матеріалів imi.org.ua. Спитайте «звідки це?», і побачите уривок із посиланням. Це прототип, тож важливе перевіряйте за першоджерелом.</p></div>
+        </div>
+      </div>
     </div>
-    <div class="links">
-      <details><summary>Як працює пошук?</summary>Поставте запитання своїми словами або продиктуйте його. Для поглибленого пошуку увімкніть лупу біля мікрофона. Це прототип, тож перевіряйте важливі факти за першоджерелами.</details>
-      <details><summary>Де зберігаються чати?</summary>Історія залишається у вашому браузері. Щоб знайти чи видалити розмову, відкрийте «Чати» у верхньому лівому куті.</details>
-      <a href="https://imi.org.ua/" target="_blank" rel="noopener">Сайт ІМІ <span>↗</span></a>
-    </div>
+    <svg id="word" viewBox="0 0 1000 206" role="img" aria-label="Redagalus">
+      <defs><radialGradient id="light" gradientUnits="userSpaceOnUse" r="260" cx="500" cy="100"><stop stop-color="#fff"/><stop offset=".35" stop-color="#9fb0ff"/><stop offset=".7" stop-color="#405bff" stop-opacity=".75"/><stop offset="1" stop-color="#405bff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="haze" href="#light" gradientUnits="userSpaceOnUse" r="200" cx="500" cy="100"><stop stop-color="#405bff" stop-opacity=".34"/><stop offset="1" stop-color="#405bff" stop-opacity="0"/></radialGradient>
+      <path id="letters" d="M66.8 8.1H6V153.4H38.8V102.1H59.6L95.5 153.4H133.7L94.6 97.5Q108.7 92.1 116.5 81.2Q124.3 70.3 124.3 55.2Q124.3 33.2 108.8 20.6Q93.4 8.1 66.8 8.1ZM91.1 56Q91.1 64.7 84.8 70Q78.4 75.3 67.6 75.3H38.8V36.9H67.6Q78.4 36.9 84.8 42.1Q91.1 47.3 91.1 56ZM139 102.3Q139 117.9 146.2 129.9Q153.4 142 166.2 148.7Q179.1 155.4 195.7 155.4Q209.4 155.4 220.5 150.8Q231.6 146.1 238.5 138.5Q245.3 131 247.2 122H218.3Q215.4 126.6 209.5 129.3Q203.6 132 196.3 132Q184.7 132 176.8 125.7Q168.9 119.3 167.1 109.8H249.9Q250.5 105.4 250.5 101.1Q250.5 85.7 243.3 73.5Q236.2 61.2 223.6 54.4Q211.1 47.5 195.7 47.5Q180.1 47.5 167.2 54.6Q154.2 61.6 146.6 74.2Q139 86.7 139 102.3ZM195.1 71.2Q205.3 71.2 212.4 76.5Q219.6 81.8 222.1 90.9H167.7Q170.2 82 177.8 76.6Q185.3 71.2 195.1 71.2ZM255.9 101.5Q255.9 116.8 262.7 129.1Q269.4 141.3 281.1 148.4Q292.9 155.4 307.6 155.4Q317.3 155.4 325.8 151.8Q334.2 148.2 340.4 141.5V153.4H367V6H338.1V59.3Q332.1 53.7 324.3 50.6Q316.5 47.5 307.6 47.5Q292.9 47.5 281.1 54.6Q269.4 61.6 262.7 73.9Q255.9 86.1 255.9 101.5ZM338.7 101.5Q338.7 113.1 331 121Q323.4 128.9 312.2 128.9Q300.7 128.9 293.1 121Q285.4 113.1 285.4 101.5Q285.4 89.9 293.1 82Q300.7 74.1 312.2 74.1Q323.4 74.1 331 82Q338.7 89.9 338.7 101.5ZM372.3 126.4Q372.3 139.9 381.9 147.8Q391.4 155.7 408 155.7Q420.1 155.7 430.8 151.6Q441.5 147.6 448.1 140.5V153.6L484.2 153.4V128H472.2V89.9Q472.2 70.6 459.8 59Q447.5 47.5 426.7 47.5Q406.4 47.5 392.9 57.9Q379.4 68.3 376.9 85.7H403.9Q405.6 78.4 411.3 74.5Q417 70.6 425.5 70.6Q433.8 70.6 439.2 74.2Q444.6 77.8 444.6 83.4Q444.6 87.6 440 89.6Q435.4 91.7 424.7 92.6Q372.3 95.7 372.3 126.4ZM445.8 106.5Q445.8 113.5 441.6 119.7Q437.3 126 430.2 129.7Q423 133.4 414.9 133.4Q408.5 133.4 405 130.8Q401.6 128.3 401.6 123.5Q401.6 117.7 407.3 114.5Q413 111.2 426.1 110.2Q433 109.6 438.5 108.1Q444 106.7 445.8 105.2ZM499.6 164.6Q499.6 179.9 515.5 188.4Q531.3 197 560.2 197Q579.1 197 593.1 192.7Q607.1 188.4 614.6 180.6Q622 172.7 622 161.9Q622 144.9 606.5 136.2Q590.9 127.6 562.7 127.2Q538 126.8 527.2 124.3Q516.4 121.8 516.4 114.6Q516.4 112.3 518.1 110.7Q519.7 109.2 522.6 109.2Q524.9 109.2 527.3 109.9Q529.7 110.6 532.2 111.4Q538.8 113.7 545.5 115.1Q552.1 116.4 563.1 116.4Q589.9 116.4 605.3 107.5Q620.8 98.6 620.8 82.6Q620.8 68.5 609.4 59.6Q598 50.6 577.2 48.3V22.6H547.5V48.6Q527.4 50.8 516.5 59.7Q505.6 68.5 505.6 82.6Q505.6 90.3 509.3 95.9L507.3 96.1Q498.8 97.1 494.2 102.8Q489.6 108.5 489.6 114.6Q489.6 124.7 496.5 131.9Q503.3 139 516 142.2Q508.1 145.7 503.8 151.4Q499.6 157.1 499.6 164.6ZM592.2 161.3Q592.2 167.7 584.1 171Q576 174.3 560.6 174.3Q545.2 174.3 537.3 171Q529.3 167.7 529.3 161.3Q529.3 154.6 537.3 151.1Q545.2 147.6 560.6 147.6Q576 147.6 584.1 151.1Q592.2 154.6 592.2 161.3ZM590.9 82.2Q590.9 88.8 583.5 92.7Q576.2 96.5 563.1 96.5Q549.8 96.5 542.4 92.7Q535.1 88.8 535.1 82.2Q535.1 75.5 542.4 71.7Q549.8 67.9 563.1 67.9Q576.2 67.9 583.5 71.7Q590.9 75.5 590.9 82.2ZM627.4 126.4Q627.4 139.9 637 147.8Q646.5 155.7 663.1 155.7Q675.2 155.7 685.9 151.6Q696.6 147.6 703.2 140.5V153.6L739.3 153.4V128H727.3V89.9Q727.3 70.6 714.9 59Q702.6 47.5 681.8 47.5Q661.5 47.5 648 57.9Q634.5 68.3 632 85.7H659Q660.7 78.4 666.4 74.5Q672.1 70.6 680.6 70.6Q688.9 70.6 694.3 74.2Q699.7 77.8 699.7 83.4Q699.7 87.6 695.1 89.6Q690.5 91.7 679.7 92.6Q627.4 95.7 627.4 126.4ZM700.9 106.5Q700.9 113.5 696.7 119.7Q692.4 126 685.2 129.7Q678.1 133.4 670 133.4Q663.6 133.4 660.1 130.8Q656.7 128.3 656.7 123.5Q656.7 117.7 662.4 114.5Q668.1 111.2 681.2 110.2Q688.1 109.6 693.6 108.1Q699.1 106.7 700.9 105.2ZM744.7 6V153.4H773.6V6ZM779 108.3Q779 122.4 784.7 133.1Q790.4 143.8 800.7 149.6Q810.9 155.4 824.2 155.4Q834.4 155.4 842.9 151.8Q851.4 148.2 857.6 141.5V153.4H884V49.6H855.1V103.8Q855.1 114.6 848.1 121.6Q841 128.7 830.2 128.7Q820.1 128.7 814.1 121.9Q808.2 115.2 808.2 103.8L808 49.6H779ZM889.4 117.7Q891.7 136.8 906.9 146.5Q922.2 156.3 944.4 156.3Q965.6 156.3 979.8 147.6Q994 138.8 994 122.9Q994 112.9 988.2 106.8Q982.4 100.6 972.9 97.3Q963.5 94 949.2 91.1Q945.4 90.3 943.8 90.1Q931.5 87.6 926.9 85.7Q922.2 83.8 922.2 79.3Q922.2 74.3 927.5 72.1Q932.8 69.9 939.4 69.9Q948.5 69.9 955.4 73.6Q962.2 77.2 964.3 84.3H993.8Q991.5 64.9 977 55.8Q962.5 46.7 941.9 46.7Q929.7 46.7 918.6 50Q907.4 53.3 900.5 60.7Q893.5 68.1 893.5 79.5Q893.7 90.1 899.7 96.6Q905.6 103.1 914.8 106.5Q924.1 109.8 938.4 112.7L944.4 113.9Q956 116 960.2 117.8Q964.3 119.5 964.3 123.7Q964.3 129.1 958.3 131.5Q952.3 133.9 944.6 133.9Q934.2 133.9 927.4 129.5Q920.5 125.1 918.9 117.7Z"/></defs>
+      <use href="#letters" class="fill"/><use href="#letters" class="line"/><use href="#letters" class="shine"/>
+    </svg>
   </div>
-  <svg id="word" viewBox="0 0 1000 215" role="img" aria-label="Redagalus">
-    <defs>
-      <radialGradient id="light" gradientUnits="userSpaceOnUse" r="235" cx="500" cy="105">
-        <stop stop-color="#bcbcbc"/><stop offset="1" stop-color="#bcbcbc" stop-opacity="0"/>
-      </radialGradient>
-      <text id="letters" x="6" y="163" textLength="988" lengthAdjust="spacingAndGlyphs">Redagalus</text>
-    </defs>
-    <use href="#letters" fill="none" stroke="#bcbcbc" stroke-opacity=".35" stroke-width="1.2"/>
-    <use id="shine" href="#letters" fill="none" stroke="url(#light)" stroke-width="4"/>
-  </svg>
 </section>
 </div>
 
 
-<style>
+<style>@layer base{
 .ask{align-self:flex-end;max-width:min(86%,560px);display:flex;flex-direction:column;align-items:flex-end;margin-top:34px}.ask:first-child,.from+.ask{margin-top:0}
 .u{background:var(--ask);color:var(--text);border-radius:22px 22px 6px 22px;padding:11px 17px 8px;overflow-wrap:anywhere;white-space:pre-wrap}
 .ask .act{margin:2px -4px 0 0}
@@ -270,9 +257,9 @@ svg.fav{height:22px;width:auto;flex:none}svg.fav.i{width:22px;color:var(--text2)
 @keyframes hop{to{transform:translateY(-6px)}}
 @keyframes in{from{opacity:0}}
 .live .w{animation:in .25s both}.live .bl{animation:in .35s both}
-</style>
+}</style>
 
-<style>
+<style>@layer base{
 body.check{background:var(--bg)}body.check header,body.check #main,body.check #dock{display:none}body.check::after{display:none!important}
 #check{flex:1;min-height:0;display:flex;flex-direction:column;width:min(100% - 32px,640px);margin:0 auto}
 #cb{flex:none;display:flex;align-items:center;gap:12px;padding:12px 0 10px}
@@ -307,36 +294,35 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
 .cta{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;min-height:60px;border-radius:24px;background:var(--accent);color:#fff;text-align:left;padding:10px 18px;line-height:1.25}.cta:hover{background:var(--press)}.cta b{display:block;font-weight:700}.cta span{flex:1;padding-top:3px}.cta small{font-size:14px}
 @media(max-width:520px){.sum{display:grid;grid-template-columns:1fr 1fr}.pri{padding-inline:10px;white-space:nowrap}}
 .num .n.idle b{color:var(--text3)}
-</style>
+}</style>
 <section id="check" aria-label="Перевір своє медіа" hidden>
-  <div id="cb"><b>Перевір своє медіа</b><span id="cc"></span><button class="rnd" id="cx" type="button" aria-label="Закрити тест"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.75 4.75H7L12 9.75 17 4.75H19.25V7L14.25 12 19.25 17V19.25H17L12 14.25 7 19.25H4.75V17L9.75 12 4.75 7Z"/></svg></button></div>
+  <div id="cb"><b>Перевір своє медіа</b><span id="cc"></span><button class="rnd" id="cx" type="button" aria-label="Закрити тест"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.9 6.9 10.2 10.2M17.1 6.9 6.9 17.1"/></svg></button></div>
   <div id="bar" role="progressbar" aria-label="Пройдено запитань" aria-valuemin="0"><i></i></div>
   <div id="cv"></div>
   <div id="cn"></div>
 </section>
 
-<link rel="stylesheet" href="layout.css?v=3">
-<script src="icons.js?v=20261219s"></script>
-<script src="kb.js?v=20261219s"></script>
-<script src="answers.js?v=20261219s"></script>
-<script src="questions.js?v=20261219s"></script>
-<script src="people.js?v=20261219s"></script>
-<script src="media.js?v=20261219s"></script>
-<script src="think.js?v=20261219s"></script>
-<script src="persona.js?v=20261219s"></script>
-<script src="talk.js?v=20261219s"></script>
-<script src="life.js?v=20261219s"></script>
-<script src="world.js?v=20261219s"></script>
-<script src="guess.js?v=20261219s"></script>
-<script src="talkback.js?v=20261219s"></script>
-<script src="imi.js?v=20261219s"></script>
-<script src="engine.js?v=20261219s"></script>
-<script src="voice/voice.js?v=20261219s"></script>
-<script src="archive.js?v=20261219s"></script>
-<script src="find.js?v=20261219s"></script>
-<script src="proof.js?v=20261219s"></script>
-<script src="check.js?v=20261219s"></script>
-<script src="chats.js?v=20261219s"></script>
+<script src="icons.js?v=20261220a"></script>
+<script src="kb.js?v=20261220a"></script>
+<script src="answers.js?v=20261220a"></script>
+<script src="questions.js?v=20261220a"></script>
+<script src="people.js?v=20261220a"></script>
+<script src="media.js?v=20261220a"></script>
+<script src="think.js?v=20261220a"></script>
+<script src="persona.js?v=20261220a"></script>
+<script src="talk.js?v=20261220a"></script>
+<script src="life.js?v=20261220a"></script>
+<script src="world.js?v=20261220a"></script>
+<script src="guess.js?v=20261220a"></script>
+<script src="talkback.js?v=20261220a"></script>
+<script src="imi.js?v=20261220a"></script>
+<script src="engine.js?v=20261220a"></script>
+<script src="voice/voice.js?v=20261220a"></script>
+<script src="archive.js?v=20261220a"></script>
+<script src="find.js?v=20261220a"></script>
+<script src="proof.js?v=20261220a"></script>
+<script src="check.js?v=20261220a"></script>
+<script src="chats.js?v=20261220a"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -372,7 +358,7 @@ const when = d => new Date(d + 'T12:00').toLocaleDateString('uk-UA', { day: 'num
 const plural = n => n % 10 === 1 && n % 100 !== 11 ? 'тему' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'теми' : 'тем';
 const bare = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 function card(a, live, u) {
-  const c = el('article', 'a' + (live ? ' live' : '')); let n = 0;
+  const c = el('article', 'a' + (live ? ' live' : '')); let n = 0; c.insertAdjacentHTML('beforeend', bot('av'));
   const later = e => { e.classList.add('bl'); e.style.animationDelay = Math.min(n * 22, 900) + 'ms'; n += 6; return e; };
   if (a.title && bare(a.title) !== bare(u || '')) c.append(el('h2', '', a.title));
   if (a.badge) c.append(el('span', 'badge', a.badge));
@@ -512,8 +498,8 @@ function think(w, id, grave, end, lost) { // підписи змінюються
   // ділові запитання отримують спокійні підписи, жартівливі лишаються для балачок
   const t = id && TOPICS.find(t => t.id === id), chatty = !lost && (!t || t.chat);
   const say = grave ? THINK.calm.slice(0, 2) : Engine.tone() === 'formal' ? THINK.formal : chatty ? [...mix(THINK.any.filter(x => !lastSaid.includes(x))).slice(0, 3), mix(THINK.end)[0]] : mix(THINK.work.filter(x => !lastSaid.includes(x))).slice(0, 3); lastSaid = say;
-  const b = el('button', 'load deep'), s = el('span'); b.type = 'button'; b.innerHTML = '<i></i><i></i><i></i>'; b.append(s); b.setAttribute('aria-label', 'Розширений пошук триває. Натисніть, щоб показати відповідь одразу'); b.title = 'Показати відповідь одразу';
-  w.className = ''; w.removeAttribute('aria-label'); w.textContent = ''; w.append(b); let i = 0, timer, over = 0;
+  const b = el('button', 'load deep'), s = el('span'); b.type = 'button'; b.innerHTML = bot('av'); b.append(s); b.setAttribute('aria-label', 'Розширений пошук триває. Натисніть, щоб показати відповідь одразу'); b.title = 'Показати відповідь одразу';
+  w.className = 'wrap'; w.removeAttribute('aria-label'); w.textContent = ''; w.append(b); let i = 0, timer, over = 0;
   const stop = () => { if (over++) return; clearTimeout(timer); end(); };
   const step = () => { if (i === say.length) return stop(); s.replaceWith(Object.assign(s, { textContent: say[i] })); s.style.animation = 'none'; s.offsetWidth; s.style.animation = ''; const last = i++ === say.length - 1; timer = setTimeout(step, grave ? 800 : last ? 900 : 1450 + Math.random() * 450); };
   b.onclick = stop; step(); const m = $('main'); m.scrollTop = m.scrollHeight;
@@ -521,22 +507,25 @@ function think(w, id, grave, end, lost) { // підписи змінюються
 $('quick').onclick = e => {
   if (e.target.matches('button')) send(e.target.textContent);
 };
+const WAIT = ['Шукаю в матеріалах ІМІ', 'Гортаю сторінки', 'Дивлюся, що є', 'Хвильку, перевіряю'];
+// помічник перелітає з першого екрана на своє місце біля відповіді
+function fly(e, a) { const b = e.getBoundingClientRect(); if (!b.width) return; e.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 720, easing: 'cubic-bezier(.22,1,.3,1)' }); }
 function send(text, quick) {
   text = text.trim(); if (!text || busy) return; busy = 1; stopMic(); mute = 1; if (matchMedia('(pointer:coarse)').matches) q.blur();
-  const first = !B.classList.contains('chat'), y0 = $('f').getBoundingClientRect().top;
+  const first = !B.classList.contains('chat'), y0 = $('f').getBoundingClientRect().top, from = first && $('guide').getBoundingClientRect().width ? $('guide').getBoundingClientRect() : null;
   B.classList.add('chat'); if (first && !narrow() && !sideSet()) side(true, 1); q.value = ''; size(); hideSug(); if (!loading) hint.hidden = true;
-  if (first && !matchMedia('(prefers-reduced-motion:reduce)').matches) $('f').animate([{ transform: `translateY(${y0 - $('f').getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if (first && !matchMedia('(prefers-reduced-motion:reduce)').matches) $('f').animate([{ transform: `translateY(${y0 - $('f').getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.22,1,.3,1)' });
   log.querySelectorAll('.next').forEach(e => e.remove());
-  const u = question_({ u: text }); log.append(u); const w = el('div', 'load'); w.innerHTML = '<i></i><i></i><i></i>'; w.setAttribute('aria-label', 'Шукаю відповідь'); log.append(w);
+  const u = question_({ u: text }); log.append(u); const w = el('div', 'load'); w.innerHTML = bot('av') + '<span>' + mix(WAIT)[0] + '</span>'; w.setAttribute('aria-label', 'Шукаю відповідь'); log.append(w); B.classList.add('busy'); if (first && from && !calmly) fly(w.querySelector('.bot'), from);
   const main = $('main'); main.scrollTop = main.scrollHeight;
-  const done = (a, d) => { const t = { u: text, a, ...d && { d: 1 } }, p = turns[turns.length - 1]; turns.push(t); const c = t.el = card(t.a, 1, text); w.replaceWith(c); if (p && p.el) controls(p.el, p); controls(c, t); chips(a); busy = 0; keep(); requestAnimationFrame(far);
+  const done = (a, d) => { const t = { u: text, a, ...d && { d: 1 } }, p = turns[turns.length - 1]; turns.push(t); const c = t.el = card(t.a, 1, text); w.replaceWith(c); if (p && p.el) controls(p.el, p); controls(c, t); chips(a); busy = 0; B.classList.remove('busy'); keep(); requestAnimationFrame(far);
     main.scrollTo({ top: Math.max(0, u.offsetTop - main.offsetTop - 34 + (log.offsetParent === main ? main.offsetTop : 0)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
   setTimeout(async () => { const last = turns[turns.length - 1], got = await Proof.reply(text, turns) || await Finder.reply(text, last && last.a); if (got) return done(got); // пошук матеріалу за міткою
     if (Archive.wants(text, last && last.a)) return done(await Archive.more(last.a));
     const a = Engine.ask(text), grave = !!a.grave || SERIOUS.test(a.topic || ''), slow = !quick && !a.chat && (wide || Engine.unsure(a, text));
     if (a.none && !a.grave) { const z = await Proof.near(text, turns); if (z) return done(z); } // уточнення до попередньої відповіді
     const r = await Archive.enrich(text, slow ? Engine.deep(text, a) : a); // уривки зі статей ІМІ, якщо архів доступний
-    if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic); }, 480);
+    if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic); }, calmly ? 300 : first ? 950 : 700);
 }
 const sideSet = () => { try { return localStorage.getItem('redagalus-side'); } catch { return null; } };
 
@@ -665,6 +654,6 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 addEventListener('hashchange', () => { const r = /^#r=([\w-]+)$/.exec(location.hash); if (r && !busy) { closeCheck(); shared(r[1]).then(panel); } });
 }
 </script>
-<script src="layout.js?v=3"></script>
+<script src="layout.js?v=20261220a"></script>
 </body>
 </html>

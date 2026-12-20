@@ -1,115 +1,159 @@
-body{padding:0 0 0 var(--side);transition:padding-left .25s}
-body:not(.chat):not(.check){background:white;color-scheme:light}
-body:not(.chat)::after,#tc,#ex,#go,body:not(.chat) #note{display:none}
-#side{inset:12px auto 12px 12px;border:1px solid var(--line);border-radius:28px;width:min(86vw,288px);box-shadow:0 12px 40px #161d4210;transform:translateX(-110%);transform-origin:top left;opacity:0;transition:opacity .18s,transform .18s,visibility .18s}
-body.side #side{opacity:1;transition:opacity .18s,transform .18s}
-#hb{order:-1}
-#toast{left:calc((100% + var(--side))/2)}
-#pages{height:100%;overflow:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
-#hero,#about{min-height:100%;display:flex;flex-direction:column;scroll-snap-align:start}
-:is(.chat,.check) :is(#hero,#pages){display:contents}
-:is(.chat,.check) :is(#about,#more){display:none}
-#top{justify-content:space-between;align-items:center;padding:18px clamp(16px,3vw,48px) 0;min-height:62px}
-
-.lineIcon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-#tb{color:#333;gap:10px;border-radius:14px}
-#tb:hover{background:#f5f5f5}
-#hero{
- background:radial-gradient(ellipse 42% 32% at 65% 56%,#ede7ff94,transparent),
- radial-gradient(ellipse 36% 29% at 36% 60%,#dff6ff99,transparent),white;
- --accent:#6b39df;--tint:#f1edff;--link:#6031d9
+/* Вигляд Redagalus. Базові стилі лежать в index.html у шарі base, цей файл завжди головніший. */
+:root{
+ --blue:#405bff;--ease:cubic-bezier(.22,1,.3,1);
+ --page:light-dark(#fff,#101218);--panel:light-dark(#f5f7ff,#171a23);--soft:light-dark(#f4f6fd,#1a1d27);--line:light-dark(#e1e6f5,#2b3040);--hover:light-dark(#edf0fb,#232735);--ask:light-dark(#e9edff,#262e5c);
+ --sheet:light-dark(#1f2026,#1b1e28);--peek:72px
 }
-.brand{font:700 21px "KyivType Sans",sans-serif;letter-spacing:-.04em;margin-left:auto}
-#side{background:light-dark(#faf9fe,#20212b);padding:14px;transition-duration:.28s}
-#sn{margin:12px 0 4px;background:light-dark(#eae4ff,#393350);color:light-dark(#5626c6,#ddd4ff)}
-#sn:hover{background:light-dark(#ded5ff,#504276)}
+@property --turn{syntax:"<angle>";inherits:false;initial-value:0deg}
+body{padding:0 0 0 var(--side);background:var(--page);transition:padding-left .45s var(--ease)}
+#tc,#ex,#go,body:not(.chat)::after,body:not(.chat) #note{display:none}
+
+/* Помічник */
+.bot{display:block;overflow:visible;flex:none}
+.bot .rim,.bot .body{transform-origin:88px 76px}
+.bot .rim{animation:rim 9s ease-in-out infinite}.bot .body{animation:body 7s ease-in-out infinite}
+.bot .eyes{fill:#fff;transform:translate(var(--ex,0px),var(--ey,0px));transition:transform .35s var(--ease)}
+.bot .eyes path{transform-origin:90px 77px;animation:blink 6s infinite}
+@keyframes rim{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg) scale(1.03,.98)}}
+@keyframes body{0%,100%{transform:scale(1)}50%{transform:scale(.97,1.03) rotate(3deg)}}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
+
+/* Перший екран */
+#pages{position:relative;height:100%;overflow:hidden;background:light-dark(#dfe5f8,#07080c)}
+#hero{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:none;padding-bottom:var(--peek);transform-origin:50% 0;will-change:transform;
+ background:radial-gradient(ellipse 44% 34% at 66% 54%,light-dark(#dde4ffb8,#2438d633),transparent),radial-gradient(ellipse 38% 30% at 34% 60%,light-dark(#dcf4ffb0,#1b5c8a2b),transparent),var(--page);
+ transform:translate3d(0,calc(var(--p,0)*2.2%),0) scale(calc(1 - .055*var(--p,0)));border-radius:calc(var(--p,0)*40px)}
+#hero::after{content:"";position:absolute;z-index:50;inset:0;background:#0c0e16;opacity:calc(var(--p,0)*.34);pointer-events:none;border-radius:inherit}
+:is(.chat,.check) :is(#hero,#pages){display:contents}:is(.chat,.check) #about{display:none}
+#top{justify-content:space-between;align-items:center;padding:16px clamp(12px,3vw,44px) 0;min-height:62px}
+#tb{gap:10px;border-radius:99px;color:var(--text2)}.brand{font:700 21px "KyivType Sans",sans-serif;letter-spacing:-.04em;margin-left:auto;padding-right:6px}
+body:not(.chat) main{margin-top:auto}
 #start{padding:0 10px clamp(20px,3.6vh,38px)}
-#start h1{font:400 clamp(27px,6vw,50px)/1.12 Overpass,sans-serif;letter-spacing:-.055em;color:#24222e}
-#guide{display:block;width:clamp(95px,17vh,158px);margin:0 auto 18px;filter:drop-shadow(0 9px 18px #8645ff30);animation:floatGuide 5s ease-in-out infinite}
-#eyes{transform-origin:90px 76px;animation:blink 6s infinite}
-@keyframes floatGuide{50%{transform:translateY(-6px) rotate(3deg)}}
-@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.09)}}
-#quick{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:20px auto 0}
-#quick button{font-size:14px;padding:10px 15px 8px;background:#ffffffb8;color:#585566;border:1px solid #e8e6ef;border-radius:24px;transition:.2s}
-#quick button:hover{color:#5522ce;border-color:#c4adff;transform:translateY(-2px)}
-.chat #quick,.typed #quick,.listen #quick{visibility:hidden;pointer-events:none}
-.chat #quick{display:none}
-body:not(.chat) #send:disabled{display:grid;background:#f0eef5;color:#817d8e;cursor:default;transform:none}
-body:not(.chat):not(.listen) #f #mic{background:#f5f2ff;color:#6631dd}
-body:not(.chat) #f #send:enabled,body:not(.chat) #f #wide[aria-pressed=true]{background:#6937d9;border-color:#6937d9;color:white}
+#start h1{font:400 clamp(28px,6vw,50px)/1.12 Overpass,sans-serif;letter-spacing:-.05em}
+#guide{width:clamp(98px,17vh,158px);margin:0 auto 18px;filter:drop-shadow(0 12px 20px #405bff3d);animation:floatGuide 6s ease-in-out infinite}
+@keyframes floatGuide{50%{transform:translateY(-7px)}}
 body:not(.chat) #dock{width:min(728px,calc(100% - 32px));margin-bottom:auto}
-body:not(.chat) #f{
- background:white;border:1px solid #dedee1;border-radius:32px;
- box-shadow:0 2px 5px #17172906,0 12px 40px -10px #16182818;
- padding:10px 14px 14px;gap:12px 8px;cursor:text;
- transition:box-shadow .22s,border-color .22s
-}
-body:not(.chat) #f:focus-within{border-color:#aaaab0;box-shadow:0 4px 12px #1111,0 16px 50px -16px #16182820}
-body:not(.chat) #q{padding:11px 10px 7px;font-size:18px}
-body:not(.chat) #q::placeholder{color:#74747a}
-body:not(.chat) #wide{border:1px solid #e3e3e5;color:#414143;font-size:15px;height:40px;padding:0 14px;gap:8px}
-body:not(.chat) #wide:hover{background:#f6f6f6}
-body:not(.chat) #wide[aria-pressed=true]{background:#222;color:white;border-color:#222}
-body:not(.chat) #mic,body:not(.chat) #send{background:#191919;color:white;transition:transform .18s}
-body.typed:not(.chat) #mic{background:#f2f2f2;color:#222}
-body:not(.chat) .rb:hover{transform:scale(1.06)}
-body:not(.chat) #sug{top:calc(100% + 6px);max-height:24vh;overflow:auto}
-#more{margin:12px auto max(18px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;color:#68686b;font:500 14px Overpass,sans-serif;height:44px;padding:0 16px;flex:none;border-radius:24px}
-#more svg{width:16px;transition:transform .25s}
-#more:hover{color:#171717;background:#f6f6f6}
-#more:hover svg{transform:translateY(3px)}
-@media(max-width:480px){
- body:not(.chat) #q{font-size:16px;padding-left:6px}
- body:not(.chat) #f{padding:8px 10px 10px;border-radius:26px;gap:8px 4px}
- body:not(.chat) #wide{font-size:14px;padding:0 10px}
- #tb{padding:0 4px}
-}
-#about{background:#222;color:white;border-radius:min(9vw,18vh,250px);padding:5vw 6vw 3vw;justify-content:space-between;gap:5vh}
-.agency,.links a,summary{display:flex;align-items:center;gap:16px;font-weight:600}
-.agency img{filter:invert(1)}
-#backUp{margin-left:auto;border-radius:50%;border:1px solid #777;font:26px Arial;width:48px;height:48px;flex:none}
-.intro{display:grid;grid-template-columns:1.2fr 1fr;gap:10%;align-items:center}
-.intro h2{font-size:clamp(32px,4vw,76px);line-height:1.12;letter-spacing:-.04em}
-.intro p,details{color:#c4c4ca;margin-bottom:0}
-.intro p{font-size:clamp(17px,1.5vw,25px);max-width:42em}
-.links a,summary{justify-content:space-between;padding:14px 0;color:white;text-decoration:none;cursor:pointer;border-top:1px solid #555}
-summary::-webkit-details-marker{display:none}
-summary:after{content:"+";font:24px Arial}
-details[open]{padding-bottom:16px}
-details[open] summary:after{content:"−"}
-.links a:hover,summary:hover,#backUp:hover{color:#fff}
-#word{display:block;width:100%;font:700 193px "KyivType Sans",sans-serif;letter-spacing:-10px;touch-action:pan-y;stroke-linejoin:round;overflow:visible}
-#shine{opacity:0;transition:opacity .45s,stroke-width .3s}
-.lit #shine{opacity:1}
-#word:active #shine{stroke-width:6}
-@media(max-width:760px){
- #about{padding:36px 7vw;gap:36px;border-radius:13vw}
- .intro{grid-template-columns:1fr;gap:32px}
- .agency{font-size:14px;line-height:1.25;gap:10px}
- .agency img{width:44px}
- #top{padding-top:10px}
-}
-@media(max-height:520px){#guide{display:none}#quick{display:none}#start{padding:8px}#start h1{font-size:27px}}
-@media(prefers-reduced-motion:reduce){#pages{scroll-snap-type:none}}
-@media(max-width:600px){
- #word use:first-of-type{stroke-width:2}
-}
-@media(max-width:760px) and (max-height:680px){
- #about{padding:24px 7vw;gap:16px}
- .intro{gap:16px}
- .intro p{font-size:16px;margin-top:10px}
- .links a,summary{padding:10px 0;font-size:16px}
-}
+#quick{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:20px auto 0;transition:opacity .25s}
+#quick button{font-size:14.5px;line-height:1;min-height:40px;padding:3px 16px 0;background:light-dark(#ffffffc4,#1a1d27c4);color:var(--text2);border:1px solid var(--line);border-radius:99px;transition:transform .35s var(--ease),color .2s,border-color .2s}
+@media(hover:hover){#quick button:hover{color:var(--link);border-color:light-dark(#b5c1ff,#4a5cc9);transform:translateY(-2px)}}
+.chat #quick{display:none}:is(.typed,.listen) #quick{opacity:0;pointer-events:none}
 
-@media(max-width:600px){
- #quick{gap:6px;margin-top:16px}
- #quick button{font-size:13px;padding:9px 10px 7px}
- #guide{width:105px}
- .brand{font-size:18px}
+/* Поле запитання. Рамка світиться, коли пишуть, і біжить колом, поки Redagalus шукає */
+#f,body.chat #f{position:relative;border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px light-dark(#1a236012,#0000),0 14px 40px -18px light-dark(#1a236038,#000)}
+#f:focus-within,body.chat #f:focus-within{border-color:transparent;box-shadow:0 14px 44px -18px light-dark(#405bff59,#000)}
+#f::before{content:"";position:absolute;inset:-1px;padding:1.5px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+ background:linear-gradient(115deg,#8fd6ff,#405bff 38%,#6f86ff 70%,#a9e0ff);
+ -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+#f:focus-within::before{opacity:1}
+body.busy #f::before{opacity:1;background:conic-gradient(from var(--turn),transparent 0 52%,#a9e0ff 68%,#405bff 84%,#8ea0ff 94%,transparent);animation:turn 1.9s linear infinite}
+@keyframes turn{to{--turn:360deg}}
+body:not(.chat) #f{border-radius:32px;padding:10px 14px 14px;gap:12px 8px;cursor:text}
+body:not(.chat) #q{padding:11px 10px 7px;font-size:18px}
+#wide{transition:background .2s,color .2s,border-color .2s}
+body:not(.chat) #wide{border:1px solid var(--line);font-size:15px;height:42px;padding:0 15px 0 12px;gap:8px}
+#wide[aria-pressed=true],body:not(.chat) #wide[aria-pressed=true]{background:var(--tint);color:var(--link);border-color:light-dark(#b5c1ff,#4a5cc9)}
+.rb{transition:transform .35s var(--ease),background .2s,color .2s}.rb:active{transform:scale(.92)}
+body:not(.chat):not(.listen) #mic{background:var(--tint);color:var(--link)}body:not(.chat):not(.listen) #mic:hover{background:light-dark(#dde3ff,#27316e)}
+body:not(.chat) #send:disabled{display:grid;background:var(--hover);color:var(--text3);cursor:default}
+body:not(.chat) #sug{top:var(--sug,130px);bottom:auto;max-height:none}
+#sug{border:1px solid var(--line);border-radius:24px;box-shadow:0 22px 50px -24px light-dark(#1a236059,#000);animation:rise .32s var(--ease) both}
+
+/* Другий екран: картка визирає знизу, її видно й хочеться потягнути */
+#about{position:absolute;z-index:5;inset:14px 0 0;color:#fff;background:var(--sheet);border-radius:36px 36px 0 0;box-shadow:0 -18px 50px -24px #0f154066;
+ transform:translate3d(0,calc((1 - var(--p,0))*(100% - var(--peek))),0);will-change:transform;touch-action:pan-y;animation:nudge 8s 2.6s var(--ease) infinite}
+#about.seen{animation:none}
+@keyframes nudge{0%,9%,100%{translate:0 0}4%{translate:0 -13px}6.5%{translate:0 -3px}}
+#more{position:absolute;z-index:2;inset:0 0 auto;width:100%;height:var(--peek);display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 0 max(4px,calc(env(safe-area-inset-bottom)/2));font-weight:600;font-size:16px;color:#e8ebf7;opacity:calc(1 - var(--p,0)*4);border-radius:inherit}
+#more i{position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:9px;background:#ffffff42;transition:width .4s var(--ease),margin .4s var(--ease),background .2s}
+#more span{line-height:1;padding-top:3px}#more svg{animation:lift 2.4s ease-in-out infinite}@keyframes lift{0%,100%{transform:translateY(1px)}50%{transform:translateY(-2px)}}
+@media(hover:hover){#more:hover i{width:64px;margin-left:-32px;background:#8ea0ff}#pages:not(.open) #about:has(#more:hover){translate:0 -8px;animation:none}#about{transition:translate .45s var(--ease)}}
+.open #more{pointer-events:none}
+#sheet{height:100%;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:clamp(24px,4vh,48px);padding:clamp(22px,4vh,44px) clamp(20px,6vw,96px) max(20px,3vh,env(safe-area-inset-bottom));opacity:calc((var(--p,0) - .25)*1.7)}
+#backUp{flex:none;align-self:flex-end;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;background:#ffffff14;transition:background .2s,transform .35s var(--ease)}#backUp:hover{background:#ffffff26;transform:translateY(2px)}
+.intro{flex:1 0 auto;display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(28px,7vw,110px);align-items:center}
+.intro h2{font-size:clamp(34px,4.4vw,72px);line-height:1.08;letter-spacing:-.04em}
+.intro p{font-size:clamp(17px,1.35vw,21px);line-height:1.5;color:#c3c7d6;max-width:36em;margin:16px 0 0;text-wrap:pretty}
+.pill{display:inline-flex;align-items:center;gap:8px;margin-top:24px;min-height:46px;padding:0 16px 0 20px;border-radius:99px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none;transition:background .2s}.pill span{line-height:1;padding-top:3px}.pill svg{width:18px;height:18px}.pill:hover{background:#5870ff}
+#faq{background:#ffffff0d;border-radius:32px;padding:8px}
+#faq [role=tablist]{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:#0000003d;border-radius:99px;padding:4px}
+#faq [role=tablist] b{position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:99px;background:#fff;transform:translateX(calc(var(--t,0)*100%));transition:transform .5s var(--ease)}
+#faq [role=tab]{position:relative;min-height:44px;padding:3px 4px 0;border-radius:99px;font-size:16px;font-weight:600;line-height:1;color:#c3c7d6;transition:color .25s}#faq [aria-selected=true]{color:#1f2026}
+.stack{display:grid}.stack>div{grid-area:1/1;padding:22px 18px 20px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .5s var(--ease);pointer-events:none}.stack>.on{opacity:1;transform:none;transition-delay:.08s;pointer-events:auto}
+.stack h3{margin:0;font:600 19px/1.3 Overpass,sans-serif}.stack p{font-size:17px;margin-top:8px}
+#word{flex:none;display:block;width:100%;overflow:visible;touch-action:pan-y}
+#word use{stroke-linejoin:miter;stroke-miterlimit:10;stroke-width:1.5;fill:none;vector-effect:non-scaling-stroke}
+#word .line{stroke:#4c5166}#word .shine{stroke:url(#light);opacity:var(--lit,0)}#word .fill{fill:url(#haze);opacity:var(--lit,0)}
+
+/* Панель чатів */
+#side{inset:12px auto 12px 12px;border:1px solid var(--line);border-radius:28px;width:min(86vw,288px);padding:14px;background:var(--panel);box-shadow:0 12px 40px #161d4214;transform:translateX(-112%);opacity:0;transition:opacity .3s,transform .5s var(--ease),visibility 0s .5s}
+body.side #side{opacity:1;transform:none;visibility:visible;transition:opacity .3s,transform .5s var(--ease)}
+#hb{order:-1}#toast{left:calc((100% + var(--side))/2);border-radius:99px;white-space:nowrap}
+#sn{margin:12px 0 4px;background:var(--tint);color:var(--link);border-radius:18px}#sn svg{color:inherit}#sn:hover{background:light-dark(#dde3ff,#27316e)}
+.row,.ch,.ch>.o,.ch>.m{border-radius:16px}
+
+/* Розмова */
+#home .bot{width:34px;height:auto}#home{gap:9px}
+header .ib{border-radius:99px}
+#log{width:min(100% - 36px,764px);padding:22px 0 48px}
+.ask{margin-top:40px}.ask:first-child,.from+.ask{margin-top:0}
+.u{border-radius:24px 24px 8px 24px;padding:12px 18px 9px}
+.a{position:relative;margin-top:14px}
+.av{width:32px;height:auto}
+.a>.av{margin-bottom:10px}
+.a>.av *,.a>.av~* .bot *{animation-play-state:paused}.a:last-of-type>.av *{animation-play-state:running}
+.load,.load.deep{display:flex;align-items:center;gap:12px;padding:0;margin-top:14px;min-height:36px}
+.wrap .load.deep{margin-top:0}.wrap{align-self:flex-start;margin-top:14px}
+@media(hover:hover){.ask+.a,.ask+.load,.ask+.wrap{margin-top:-18px}}
+.load .av{z-index:3}
+.load .rim{animation:spin 2.6s linear infinite}.load .body{animation:body 1.5s ease-in-out infinite}.load .eyes{animation:read 2.4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes read{0%,12%{transform:translate(-13px,3px)}45%,57%{transform:translate(13px,3px)}72%,84%{transform:translate(0,-7px)}100%{transform:translate(-13px,3px)}}
+.load span,.load.deep span{margin:0;padding-top:3px;font-size:16px;line-height:1.3;color:transparent;background:linear-gradient(100deg,var(--text3) 38%,light-dark(#b9c4ff,#fff) 50%,var(--text3) 62%) 100% 0/260% 100%;-webkit-background-clip:text;background-clip:text;animation:shimmer 1.9s linear infinite,show .5s .12s both}
+.load.deep span{animation:shimmer 1.9s linear infinite,show .5s both!important}
+@keyframes shimmer{to{background-position:-30% 0}}@keyframes show{from{opacity:0;translate:0 6px}}
+.ask:has(+.load){animation:bubble .55s var(--ease) both;transform-origin:100% 100%}@keyframes bubble{from{opacity:0;transform:translateY(18px) scale(.94)}}
+/* відповідь проступає, як із туману */
+.live .w{display:inline-block;white-space:pre-wrap;animation:word .6s var(--ease) both}@keyframes word{from{opacity:0;filter:blur(7px);transform:translateY(6px)}}
+.live .bl{animation:rise .75s var(--ease) both}@keyframes rise{from{opacity:0;filter:blur(5px);transform:translateY(14px)}}
+.live .bars .b{animation:grow .9s .25s var(--ease) both;transform-origin:0 50%}@keyframes grow{from{transform:scaleX(0)}}
+.live .act{animation:rise .5s .55s var(--ease) both}.next .chip{animation:rise .5s var(--ease) both}.next .chip:nth-child(2){animation-delay:.07s}.next .chip:nth-child(3){animation-delay:.14s}
+.act{margin-left:-10px;margin-top:12px;gap:1px}.act button{border-radius:50%}.act button.t{border-radius:99px}.act svg{width:20px;height:20px}.act button:active{transform:scale(.9)}
+.act .dn svg{transform:rotate(180deg)}
+:is(.found,.cite,.doc){border:1px solid var(--line);border-radius:26px;padding:20px 20px 8px}
+.tiles div{border-radius:24px}.from{border-radius:22px}
+.next .chip{border-radius:99px;padding:9px 17px 6px}
+body.chat #f{border-radius:32px;padding:9px}body.chat #dock{width:min(100% - 20px,784px)}
+#down{border-radius:50%}
+.pop{border-radius:24px;padding:8px}.pop .row{border-radius:17px}
+@media(min-width:760px){
+ .a{padding-left:48px}.a>.av{position:absolute;left:0;top:-1px;margin:0}
+ .load,.load.deep{gap:16px}#log .next{margin-left:48px}
 }
-@media(max-width:365px){
- body:not(.chat) #wide span{display:none}
- #start h1{font-size:25px}
- #quick button{padding-inline:7px}
+/* на широкому екрані розмова живе у власній рамці, як і панель чатів */
+@media(min-width:1000px){
+ body.side{--side:300px}
+ body.chat{background:light-dark(#eef1fc,#0a0b10);padding-top:12px;padding-bottom:12px}
+ body.chat::before{content:"";position:fixed;inset:12px 12px 12px calc(var(--side) + 12px);border:1px solid var(--line);border-radius:28px;background:var(--page);transition:left .45s var(--ease)}
+ #check{position:relative;z-index:1}body.chat header{padding:10px 26px 8px 24px}body.chat #dock{padding-bottom:12px}
 }
-@media(max-height:640px){#guide{width:72px;margin-bottom:8px}#quick{margin-top:10px}}
+@media(max-width:999px){#side{width:min(86vw,330px)}}
+
+@media(max-width:760px){
+ :root{--peek:66px}
+ .intro{grid-template-columns:1fr;gap:26px;align-content:center}
+ #sheet{gap:20px;padding-top:16px}.intro p{margin-top:12px}.pill{margin-top:18px}
+ #about{border-radius:32px 32px 0 0}.stack>div{padding:18px 14px 14px}.stack p{font-size:16px}
+ #word use{stroke-width:1.15}#word .line{stroke:#62688a}
+}
+@media(max-width:480px){
+ body:not(.chat) #f{padding:8px 10px 10px;border-radius:28px;gap:8px 4px}body:not(.chat) #q{font-size:17px;padding-left:8px}
+ body:not(.chat) #wide{font-size:14.5px;padding:0 13px 0 10px}
+ #quick{gap:6px;margin-top:16px}#quick button{font-size:14px;padding:3px 13px 0}
+}
+@media(max-width:340px){body:not(.chat) #wide span{display:none}body:not(.chat) #wide{padding:0 11px}}
+@media(max-height:640px){#guide{width:76px;margin-bottom:8px}#quick{margin-top:10px}.intro{align-items:start}}
+@media(max-height:520px){#guide,#quick{display:none}#start{padding:0 8px 16px}#start h1{font-size:27px}}
+@media(pointer:coarse){body:has(#q:focus):not(.chat) #about{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.load span,.load.deep span{color:var(--text2);background:none}}
+/* Перевірка медіа */
+.fld input{margin:0;padding:4px 20px 0;display:block}.fld label,.fld small{margin-left:20px}
+.opt button{background:var(--soft)}
