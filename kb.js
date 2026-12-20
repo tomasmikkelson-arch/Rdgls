@@ -44,6 +44,9 @@ const SRC = {
   base:    ['Медіабази ІМІ', '15 хабів', 'https://imi.org.ua/mediabaza'],
   adv:     ['Поради ІМІ для журналістів', 'усі матеріали', 'https://imi.org.ua/advices'],
   aiClaude:['Як редакції побудувати робоче середовище на базі Claude', '02.12.2026', 'https://imi.org.ua/advices/yak-redaktsiyi-pobuduvaty-roboche-seredovyshche-na-bazi-claude-porady-dlya-medijnykiv'],
+  aiPlat:  ['Які платформи ШІ можуть полегшити роботу редакцій', '27.04.2026', 'https://imi.org.ua/advices/yaki-platformy-shi-mozhut-polegshyty-robotu-redaktsiy-porady-eksperta'],
+  aiYear:  ['Рік викликів і стійкості: як Медіабази працювали у 2025 році', '02.02.2026', 'https://imi.org.ua/monitorings/rik-vyklykiv-i-stijkosti-yak-mediabazy-pratsyuvaly-u-2025-rotsi'],
+  aiPriv:  ['Конфіденційності не існує? Хто читає ваші розмови з ШІ', '17.12.2026', 'https://imi.org.ua/monitorings/konfidentsijnosti-ne-isnuye-hto-chytaye-vashi-rozmovy-z-shi'],
   aiCukr:  ['Як навчити ШІ працювати на редакцію: досвід «Цукру»', '12.11.2026', 'https://imi.org.ua/advices/yak-navchyty-shi-pratsyuvaty-na-redaktsiyu-praktychni-kejsy-ta-porady-vid-media-tsukr'],
   osint:   ['Як OSINT-припущення стають «фактами»', '26.11.2026', 'https://imi.org.ua/advices/yak-osint-prypushchennya-stayut-faktamy-zhurnalistam-poyasnyly-yak-pereviryaty-dani-z-vidkrytyh-dzherel'],
   invest:  ['Як перетворити чутку на доказове розслідування', '07.12.2026', 'https://imi.org.ua/advices/yak-peretvoryty-chutku-na-dokazove-rozsliduvannya-porady-rozsliduvacha-maksyma-savchuka'],
@@ -237,7 +240,7 @@ const TOPICS = [
     o: ['В ІМІ є практичні матеріали про це, найсвіжіші вийшли в листопаді та грудні 2026 року.', 'Почніть із двох нових порад ІМІ. В одній ідеться, як налаштувати робоче середовище на базі Claude, в іншій, як ШІ навчали працювати на редакцію «Цукру».'],
     m: [['Перший матеріал про те, як зібрати для команди робоче середовище на Claude, другий розповідає про досвід сумського медіа «Цукр» із конкретними кейсами.']],
     l: [['Інші поради зібрані в розділі «Штучний інтелект» на сторінці порад ІМІ.']],
-    src: ['aiClaude', 'aiCukr', 'adv'], next: ['Як перевіряти дані з OSINT?', 'Які тренінги є для журналістів?'] },
+    src: ['aiClaude', 'aiCukr', 'adv'], next: ['Які ШІ-сервіси корисні редакції?', 'Скільки коштують ШІ-підписки?', 'Які ШІ-сервіси безплатні?'] },
 
   { id: 'fake', t: 'Фейки та перевірка',
     q: ['як перевіряти фейки', 'как проверять фейки', 'російська дезінформація', 'осінт перевірка даних', 'як перевіряти дані з osint', 'перевірка фактів', 'фактчекінг', 'ознаки фейкової новини'],
