@@ -11,11 +11,10 @@
 <meta property="og:title" content="Redagalus">
 <meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css?v=20261220h">
+<script>if (/^#(chat-|check|r=)/.test(location.hash)) { document.documentElement.classList.add('wait'); setTimeout(() => document.documentElement.classList.remove('wait'), 4000); } // чат відкриваємо одразу, без миготіння головної</script>
+<style>.wait body{visibility:hidden}</style>
 <style>@layer base{
-@font-face{font-family:"KyivType Sans";src:url("fonts/KyivTypeSans-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:Overpass;src:url("fonts/Overpass-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Overpass;src:url("fonts/Overpass-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Overpass;src:url("fonts/Overpass-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 :root{color-scheme:light;--accent:#405bff;--press:#2438d6;--tint:#eceeff;--link:#405bff;--bg:#f1f3f9;--card:#fff;--soft:#f1f3f9;--text:#222;--text2:#464a5c;--text3:#636879;--line:#dde2f0;--fiery:#e74f38;--bad:#b23a27;--page:#fff;--panel:#f5f6fb;--hover:#e9ecf5;--ask:#eef0f8;--shadow:0 12px 32px -16px #180f2a40}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -26,7 +25,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 }</style>
-<link rel="stylesheet" href="layout.css?v=20261220g">
+<link rel="stylesheet" href="layout.css?v=20261220h">
 </head>
 <body>
 
@@ -295,27 +294,27 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="icons.js?v=20261220g"></script>
-<script src="kb.js?v=20261220g"></script>
-<script src="answers.js?v=20261220g"></script>
-<script src="questions.js?v=20261220g"></script>
-<script src="people.js?v=20261220g"></script>
-<script src="media.js?v=20261220g"></script>
-<script src="think.js?v=20261220g"></script>
-<script src="persona.js?v=20261220g"></script>
-<script src="talk.js?v=20261220g"></script>
-<script src="life.js?v=20261220g"></script>
-<script src="world.js?v=20261220g"></script>
-<script src="guess.js?v=20261220g"></script>
-<script src="talkback.js?v=20261220g"></script>
-<script src="imi.js?v=20261220g"></script>
-<script src="engine.js?v=20261220g"></script>
-<script src="voice/voice.js?v=20261220g"></script>
-<script src="archive.js?v=20261220g"></script>
-<script src="find.js?v=20261220g"></script>
-<script src="proof.js?v=20261220g"></script>
-<script src="check.js?v=20261220g"></script>
-<script src="chats.js?v=20261220g"></script>
+<script src="icons.js?v=20261220h"></script>
+<script src="kb.js?v=20261220h"></script>
+<script src="answers.js?v=20261220h"></script>
+<script src="questions.js?v=20261220h"></script>
+<script src="people.js?v=20261220h"></script>
+<script src="media.js?v=20261220h"></script>
+<script src="think.js?v=20261220h"></script>
+<script src="persona.js?v=20261220h"></script>
+<script src="talk.js?v=20261220h"></script>
+<script src="life.js?v=20261220h"></script>
+<script src="world.js?v=20261220h"></script>
+<script src="guess.js?v=20261220h"></script>
+<script src="talkback.js?v=20261220h"></script>
+<script src="imi.js?v=20261220h"></script>
+<script src="engine.js?v=20261220h"></script>
+<script src="voice/voice.js?v=20261220h"></script>
+<script src="archive.js?v=20261220h"></script>
+<script src="find.js?v=20261220h"></script>
+<script src="proof.js?v=20261220h"></script>
+<script src="check.js?v=20261220h"></script>
+<script src="chats.js?v=20261220h"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -430,10 +429,19 @@ function paint(note) { // малюємо весь чат
 /* Чати в цьому браузері */
 const TITLE = () => { const t = turns.find(t => !/^(hi|thx|who|me-)/.test(t.a.topic || '') && !TENDER.test(t.a.topic || '') && !t.a.grave && !Engine.crisis(t.u)) || turns.find(t => !TENDER.test(t.a.topic || '') && !t.a.grave); const s = (t ? t.u : 'Розмова').replace(/\s+/g, ' ').trim(); return s.length > 60 ? s.slice(0, 58).trim() + '…' : s[0].toUpperCase() + s.slice(1); };
 const tab = v => { try { if (v === undefined) return sessionStorage.getItem('redagalus-now'); v ? sessionStorage.setItem('redagalus-now', v) : sessionStorage.removeItem('redagalus-now'); } catch { return null; } };
-function keep() { if (!turns.length) return; chat ||= { id: Chats.id() }; if (!chat.named) chat.title = TITLE(); Chats.save({ ...chat, turns: turns.map(({ el: _, ...t }) => t), ctx: Engine.state() }); tab(chat.id); panel(); }
-function openChat(id) { if (busy) return; const c = Chats.load(id); if (!c) { Chats.drop(id); panel(); return toast('Цей чат не вдалося відкрити'); }
-  stopMic(); if (B.classList.contains('check')) closeCheck(); turns = c.turns; chat = { id: c.id, title: c.title, named: c.named }; Engine.restore(c.ctx); tab(id); paint(); panel(); narrow() && side(false); }
-function fresh() { if (busy) return; turns = []; chat = null; tab(''); log.textContent = ''; Engine.reset(); stopMic(); if (B.classList.contains('check')) closeCheck(); B.classList.remove('chat'); tabs.querySelector('[aria-expanded=true]')?.click(); panel(); narrow() && side(false); if (!touch) q.focus(); }
+function keep() { if (!turns.length) return; chat ||= { id: Chats.id() }; if (!chat.named) chat.title = TITLE(); Chats.save({ ...chat, turns: turns.map(({ el: _, ...t }) => t), ctx: Engine.state() }); tab(chat.id); addr('#chat-' + chat.id); panel(); }
+// Кожен чат має власну адресу #chat-…, головна чисту. Тому оновлення сторінки лишає людину там, де вона була, а «Назад» працює
+const addr = (h, swap) => { if (location.hash !== h) try { history[swap ? 'replaceState' : 'pushState'](null, '', location.pathname + location.search + h); } catch {} };
+const here = () => chat && turns.length ? '#chat-' + chat.id : '';
+let sharedNow = '';
+async function route() { if (busy) return setTimeout(route, 250); const h = location.hash, id = /^#chat-([\w-]+)$/.exec(h), r = /^#r=([\w-]+)$/.exec(h);
+  if (h === '#check') return openCheck(); if (B.classList.contains('check')) closeCheck(1);
+  if (r) { if (sharedNow !== h || chat) { sharedNow = h; await shared(r[1]); panel(); } return; }
+  if (!id) return turns.length ? fresh() : undefined; if (chat && chat.id === id[1] && turns.length) return;
+  if (Chats.load(id[1])) return openChat(id[1]); addr('', 1); fresh(); toast('Цей чат зберігається в іншому браузері або його видалили'); }
+function openChat(id) { if (busy) return; const c = Chats.load(id); if (!c) { Chats.drop(id); addr('', 1); panel(); return toast('Цей чат не вдалося відкрити'); }
+  stopMic(); if (B.classList.contains('check')) closeCheck(1); turns = c.turns; chat = { id: c.id, title: c.title, named: c.named }; Engine.restore(c.ctx); tab(id); addr('#chat-' + id); paint(); panel(); narrow() && side(false); }
+function fresh() { if (busy) return; turns = []; chat = null; tab(''); sharedNow = ''; addr(''); log.textContent = ''; Engine.reset(); stopMic(); if (B.classList.contains('check')) closeCheck(1); B.classList.remove('chat'); tabs.querySelector('[aria-expanded=true]')?.click(); panel(); narrow() && side(false); if (!touch) q.focus(); }
 const narrow = () => innerWidth < 1000;
 function side(v, quiet) { B.classList.toggle('side', v); ['hb', 'tb'].forEach(i => $(i).setAttribute('aria-expanded', v)); if (!narrow() && !quiet) try { localStorage.setItem('redagalus-side', v ? 1 : 0); } catch {} if (v && !quiet) $("side").focus({ preventScroll: true }); else if ($("side").contains(document.activeElement)) $(B.classList.contains("chat") ? "hb" : "tb").focus({preventScroll:true}); }
 const groupOf = at => { const d = new Date(), z = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), day = 864e5; return at >= z ? 'Сьогодні' : at >= z - day ? 'Вчора' : at >= z - 7 * day ? 'Цього тижня' : at >= z - 30 * day ? 'Цього місяця' : 'Раніше'; };
@@ -473,8 +481,8 @@ $('sh').onclick = async () => { if (!turns.length || busy) return; const url = c
   pop($('sh'), rows, 1); };
 async function shareAnswer(t, b) { const text = t.u + '\n\n' + plain(t.a); if (navigator.share && touch) return sys({ title: 'Redagalus', text }); if (await write(text)) toast('Запитання й відповідь скопійовано'); else toast('Не вдалося скопіювати'); }
 async function shared(s) { // відкрили посилання: проходимо ті самі запитання ще раз
-  let l; try { l = await Chats.unpack(s); } catch { l = []; } try { history.replaceState(null, '', location.pathname + location.search); } catch {}
-  if (!l.length) { toast('Посилання пошкоджене'); return false; }
+  let l; try { l = await Chats.unpack(s); } catch { l = []; }
+  if (!l.length) { addr('', 1); toast('Посилання пошкоджене'); return false; }
   Engine.reset(); turns = []; for (const t of l) { const last = turns[turns.length - 1], got = await Proof.reply(t.u, turns) || await Finder.reply(t.u, last && last.a); if (got) { turns.push({ ...t, a: got }); continue; } if (Archive.wants(t.u, last && last.a)) { turns.push({ ...t, a: await Archive.more(last.a) }); continue; } let a = Engine.ask(t.u); if (t.d && !a.chat) a = Engine.deep(t.u, a) || a; if (t.n && !a.chat && a.topic && a.len !== t.n) a = Engine.again(t.n) || a; turns.push({ ...t, a: await Archive.enrich(t.u, a) }); } chat = null;
   paint('Цією розмовою з вами поділилися. Можете продовжити її тут, вона збережеться у ваших чатах після першого повідомлення.'); $('main').scrollTop = 0; return true;
 }
@@ -573,9 +581,9 @@ let ck = { step: 0, ans: {}, site: '', raw: '' }; // step 0 початок, да
 const cv = $('cv'), cn = $('cn'), N = CHECK.length;
 const btn = (c, t, fn) => { const b = el('button', c, t); b.type = 'button'; b.onclick = fn; return b; };
 const ibtn = (p, label, fn) => { const b = btn('rnd', '', fn); b.innerHTML = icon(p); b.setAttribute('aria-label', label); return b; };
-function openCheck(site) { if (site && !ck.site) { ck.raw = site; } stopMic(); B.classList.add('check'); $('check').hidden = false; if (location.hash !== '#check') try { history.pushState(null, '', '#check'); } catch {} draw(); }
-function closeCheck() { B.classList.remove('check'); $('check').hidden = true; if (location.hash === '#check') try { history.pushState(null, '', location.pathname + location.search); } catch {} }
-addEventListener('popstate', () => location.hash === '#check' ? openCheck() : closeCheck());
+function openCheck(site) { if (site && !ck.site) { ck.raw = site; } stopMic(); B.classList.add('check'); $('check').hidden = false; addr('#check'); draw(); }
+function closeCheck(still) { B.classList.remove('check'); $('check').hidden = true; if (!still && location.hash === '#check') addr(here() || sharedNow); }
+addEventListener('popstate', route); addEventListener('hashchange', route);
 $('tc').onclick = $('hc').onclick = () => { if (narrow()) side(false); openCheck(); }; $('cx').onclick = closeCheck;
 const go = d => { ck.step = Math.max(0, Math.min(N + 1, ck.step + d)); draw(1); };
 function field(label, val, ph, on) { const d = el('div', 'fld'), l = el('label', '', label), i = el('input'), m = el('small'); i.id = 'cl'; l.htmlFor = 'cl'; i.type = 'url'; i.inputMode = 'url'; i.placeholder = ph; i.value = val || ''; i.autocapitalize = 'off'; i.spellcheck = false; i.oninput = () => { m.textContent = ''; on(i.value, m); }; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cn.querySelector('.pri')?.click(); } }; d.append(l, i, m); d.msg = (t, bad) => { m.textContent = t; m.className = bad ? 'bad' : ''; }; return d; }
@@ -636,16 +644,13 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ turns: turns.map(({ el: _, ...t }) => t), chat, ctx: Engine.state(), draft: q.value, ck, open: B.classList.contains('check') }));
 const boot = async d => {
   if (d?.turns?.length && !turns.length) { turns = d.turns; chat = d.chat || null; Engine.restore(d.ctx); paint(); }
-  const r = /^#r=([\w-]+)$/.exec(location.hash), here = !turns.length && !r && tab(), l = Chats.list()[0];
-  if (r) await shared(r[1]);
-  else if (here && Chats.load(here)) openChat(here); // та сама вкладка після оновлення
-  else if (!turns.length && l && Date.now() - l.at < 30 * 60e3 && location.hash !== '#check') openChat(l.id); // щойно закрили й повернулися
+  // у артефакті адреса сторінки не зберігається, там відкритий чат пам'ятає вкладка
+  if (window.claude && !location.hash && !turns.length && tab() && Chats.load(tab())) openChat(tab()); else if (location.hash) await route();
   if (!narrow() && (sideSet() === '1' || sideSet() === null && turns.length)) side(true, 1); panel();
-  if (d?.ck) ck = d.ck; if (d?.open || location.hash === '#check') openCheck(); if (d?.draft && !q.value) { q.value = d.draft; size(); } };
+  if (d?.ck) ck = d.ck; if (d?.open) openCheck(); if (d?.draft && !q.value) { q.value = d.draft; size(); } document.documentElement.classList.remove('wait'); };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
-addEventListener('hashchange', () => { const r = /^#r=([\w-]+)$/.exec(location.hash); if (r && !busy) { closeCheck(); shared(r[1]).then(panel); } });
 }
 </script>
-<script src="layout.js?v=20261220g"></script>
+<script src="layout.js?v=20261220h"></script>
 </body>
 </html>
