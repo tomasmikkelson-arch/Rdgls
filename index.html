@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 }</style>
-<link rel="stylesheet" href="layout.css?v=20261220f">
+<link rel="stylesheet" href="layout.css?v=20261220g">
 </head>
 <body>
 
@@ -168,7 +168,7 @@ body:not(.chat) #note{position:fixed;left:0;right:var(--side);bottom:max(14px,en
   </form>
   <p id="hint" role="status" hidden></p>
   <button id="go" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5v4h4"/><path d="M4.7 8.9A8.2 8.2 0 1 1 3.8 12.7"/><path d="M12 8.1v4.2c.8.9 1.7 1.5 2.8 1.9"/></svg><span></span></button>
-  <div id="quick"><button>Хто працює в ІМІ?</button><button>Які критерії Мапи?</button><button>Хто зараз у Білому списку?</button></div>
+  <div id="quick"><button>Яка мета ІМІ?</button><button>Які критерії Мапи?</button><button>Хто зараз у Білому списку?</button></div>
   <div id="ex"></div>
   <p id="note">Redagalus може помилятися</p>
 </div>
@@ -295,27 +295,27 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="icons.js?v=20261220f"></script>
-<script src="kb.js?v=20261220f"></script>
-<script src="answers.js?v=20261220f"></script>
-<script src="questions.js?v=20261220f"></script>
-<script src="people.js?v=20261220f"></script>
-<script src="media.js?v=20261220f"></script>
-<script src="think.js?v=20261220f"></script>
-<script src="persona.js?v=20261220f"></script>
-<script src="talk.js?v=20261220f"></script>
-<script src="life.js?v=20261220f"></script>
-<script src="world.js?v=20261220f"></script>
-<script src="guess.js?v=20261220f"></script>
-<script src="talkback.js?v=20261220f"></script>
-<script src="imi.js?v=20261220f"></script>
-<script src="engine.js?v=20261220f"></script>
-<script src="voice/voice.js?v=20261220f"></script>
-<script src="archive.js?v=20261220f"></script>
-<script src="find.js?v=20261220f"></script>
-<script src="proof.js?v=20261220f"></script>
-<script src="check.js?v=20261220f"></script>
-<script src="chats.js?v=20261220f"></script>
+<script src="icons.js?v=20261220g"></script>
+<script src="kb.js?v=20261220g"></script>
+<script src="answers.js?v=20261220g"></script>
+<script src="questions.js?v=20261220g"></script>
+<script src="people.js?v=20261220g"></script>
+<script src="media.js?v=20261220g"></script>
+<script src="think.js?v=20261220g"></script>
+<script src="persona.js?v=20261220g"></script>
+<script src="talk.js?v=20261220g"></script>
+<script src="life.js?v=20261220g"></script>
+<script src="world.js?v=20261220g"></script>
+<script src="guess.js?v=20261220g"></script>
+<script src="talkback.js?v=20261220g"></script>
+<script src="imi.js?v=20261220g"></script>
+<script src="engine.js?v=20261220g"></script>
+<script src="voice/voice.js?v=20261220g"></script>
+<script src="archive.js?v=20261220g"></script>
+<script src="find.js?v=20261220g"></script>
+<script src="proof.js?v=20261220g"></script>
+<script src="check.js?v=20261220g"></script>
+<script src="chats.js?v=20261220g"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -330,7 +330,6 @@ const THEMES = { // теми під полем і запитання, які в�
   'Білий список': ['Як потрапити до Білого списку?', 'Хто зараз у Білому списку?', 'Які критерії Білого списку?'],
   'Мапа медіа': ['Як потрапити на Мапу рекомендованих медіа?', 'Які критерії Мапи?', 'Через що медіа не беруть на Мапу?'],
   'Барометр': ['Барометр за листопад 2026 року', 'Барометр свободи слова за 2019 рік', 'Порівняй барометр за всі роки'],
-  'Люди': ['Хто така Оксана Романюк?', 'Хто працює в ІМІ?', 'Хто очолює «Детектор медіа»?'],
   'Мої права': ['Що робити, якщо перешкоджають знімати?', 'На нас подали в суд, що робити?', 'Як зв’язатися з юристами ІМІ?'],
 };
 if (Archive.ready()) THEMES['Знайти матеріал'] = ['Знайди барометр за липень 2019 року', 'Знайди Білий список за друге півріччя 2024 року', 'Знайди матеріали про SLAPP'];
@@ -416,7 +415,7 @@ function controls(c, t) { // дії під відповіддю: у всіх о�
     const redo = len => { const a2 = Engine.again(len); if (!a2) return; Archive.keep(a, a2); t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
     if (a.topic && !a.chat && !/^(archive|find|proof)$/.test(a.topic)) r.append(ico(icon('redo'), 'Сказати інакше', () => redo()));
     const add = (n, len) => { if (!r.querySelector('.sep')) r.append(el('i', 'sep')); const b = el('button', 't', n); b.type = 'button'; b.onclick = () => redo(len); r.append(b); };
-    if (a.canMore) add('Докладніше', 'l'); if (a.canLess) add('Коротше', 's');
+    if (a.canMore) add('Докладніше', 'l');
   }
   c.append(r);
 }
@@ -647,6 +646,6 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 addEventListener('hashchange', () => { const r = /^#r=([\w-]+)$/.exec(location.hash); if (r && !busy) { closeCheck(); shared(r[1]).then(panel); } });
 }
 </script>
-<script src="layout.js?v=20261220f"></script>
+<script src="layout.js?v=20261220g"></script>
 </body>
 </html>

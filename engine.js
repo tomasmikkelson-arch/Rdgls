@@ -118,7 +118,7 @@ const Engine = (() => {
   function suggest(text) {
     const ws = fold(text).split(' ').filter(Boolean); if (fold(text).length < 3) return [];
     const f = feats(text), n = norm(f), lw = ws[ws.length - 1];
-    return POOL.map(p => { let d = 0; for (const [k, v] of f) if (p.f.has(k)) d += v * p.f.get(k) * idf(k) ** 2;
+    return POOL.filter(p => !NAMES_Q.test(p.q)).map(p => { let d = 0; for (const [k, v] of f) if (p.f.has(k)) d += v * p.f.get(k) * idf(k) ** 2;
       return { q: p.q, s: d / (n * p.n) + (lw.length > 1 && p.w.some(w => w.startsWith(lw)) ? .3 : 0) }; }).filter(p => p.s > .25).sort((a, b) => b.s - a.s).slice(0, 3).map(p => p.q);
   }
 
@@ -416,7 +416,7 @@ const Engine = (() => {
     KEYS.set(q, k); return k; }
   const used = q => { const k = keyFor(q); return heard.includes(k) || adv.includes(k) || adv.includes('q:' + q); };
   const mark = q => { for (const k of [keyFor(q), 'q:' + q]) if (!adv.includes(k)) adv.push(k); };
-  const ASKS = /^(Як|Які|Який|Чому|Навіщо|Коли|Хто|Скільки|Чим|Що|Де|Через|Чи|Кому) .*\?$/, FOLK = /(Романюк|Хто очолює|Хто така|Хто такий)/;
+  const ASKS = /^(Як|Які|Який|Чому|Навіщо|Коли|Хто|Скільки|Чим|Що|Де|Через|Чи|Кому) .*\?$/, FOLK = NAMES_Q;
   let SPARE; function* more2(t) { // запасні запитання: спершу з тієї самої теми, потім із близьких за змістом
     SPARE = SPARE || TOPICS.filter(t => !t.chat && !/^(w-|ppl|med|org)/.test(t.id)).map(t => [t.fam || t.id, (t.next || []).filter(q => !FOLK.test(q))]);
     const HEAVY = /(самогуб|цькують|обстріл|подали в суд|погрожують|злочин|загинуло|полоні)/i, ok = q => t && SERIOUS.test(t.id) || t && /^(freedom|baro|dead|captive|crimcode|info|refute|clarif)$/.test(t.id) || !HEAVY.test(q);
@@ -424,6 +424,7 @@ const Engine = (() => {
     const was = new Set(); for (const [, l] of [...own, ...rest]) for (const q of l) if (!was.has(q) && ok(q)) { was.add(q); yield q; } }
   function tidy(a) { // прибираємо підказки, які вже звучали, і добираємо нові
     if (!a || a.tidy || !a.next || !a.next.length) return a; a.tidy = 1; const me = a.topic && ctx && ctx.t.id === a.topic ? keyOf(ctx.t, ctx.x) : a.topic, t = topic(a.topic);
+    a.next = a.next.filter(q => !NAMES_Q.test(q)); if (!a.next.length) a.next = chips();
     const tip = q => CORE.includes(q) || CHAT.includes(q) || ASKS.test(q) || !!t && !a.chat && (t.next || []).includes(q), out = [], seen = new Set([me, offer && keyFor(offer)]);
     for (const q of a.next) { if (!tip(q)) { out.push(q); continue; } const k = keyFor(q); if (!used(q) && !seen.has(k)) { seen.add(k); out.push(q); } }
     const want = Math.min(a.next.length, 3); if (out.length < want && a.next.some(tip)) for (const q of a.chat ? work() ? more2(work()) : [...CORE.filter(q => !FOLK.test(q)), ...CHAT] : more2(t)) { if (out.length >= want) break; const k = keyFor(q); if (!used(q) && !seen.has(k)) { seen.add(k); out.push(q); } }
@@ -432,7 +433,7 @@ const Engine = (() => {
     if (!a || a.none || a.chat || a.offer || a.polished) return a; a.polished = 1; offer = null;
     const ds = fold(text || ''), dr = ds && DIRECT.find(d => d[0].test(a.topic) && d[1].test(ds)), dl = dr && a.blocks.find(b => b.lead); if (dl) dl.p = pick('dir' + DIRECT.indexOf(dr), dr[2]); // спершу відповідь, потім подробиці
     if (SERIOUS.test(a.topic)) return a;
-    const me = ctx && ctx.t.id === a.topic ? keyOf(ctx.t, ctx.x) : a.topic, fine = q => ASKS.test(q) && !used(q) && keyFor(q) !== me; let q = (a.next || []).find(fine);
+    const me = ctx && ctx.t.id === a.topic ? keyOf(ctx.t, ctx.x) : a.topic, fine = q => ASKS.test(q) && !NAMES_Q.test(q) && !used(q) && keyFor(q) !== me; let q = (a.next || []).find(fine);
     if (!q) for (const z of more2(topic(a.topic))) if (fine(z)) { q = z; break; }
     if (q) { mark(q); offer = q; const low = q[0].toLowerCase() + q.slice(1, -1); a.offer = tone === 'formal' ? `За потреби поясню, ${low}.` : pick('offer', OFFER).replace('{q}', low); const rest = a.next.filter(n => n !== q); a.next = [tone === 'formal' ? 'Так, поясніть' : 'Так, розкажи', ...rest.slice(0, 1)]; }
     return a;
@@ -459,7 +460,7 @@ const Engine = (() => {
     if (a && !a.chat && !a.none && ctx && ctx.t.id === a.topic && !/^w-/.test(a.topic)) { const k = keyOf(ctx.t, ctx.x);
       if (heard.includes(k) && !redo && !SERIOUS.test(a.topic) && !ctx.x.len) { ctx.len = 's'; offer = null; const b = polish(build(ctx.t, ctx.x, 's'), ''); b.blocks.find(z => z.lead).p = pick('repeat', REPEAT) + ' ' + b.blocks.find(z => z.lead).p; a = b; }
       else if (!heard.includes(k)) heard.push(k); }
-    tidy(a); return remember(text, after(a)); }
+    tidy(a); if (a && a.next) a.next = a.next.filter(q => !NAMES_Q.test(q)); return remember(text, after(a)); }
   // ——— пам'ять розмови, тексти у файлі talkback.js
   let past = []; // останні репліки: u текст людини, t тема, n назва, k чим закінчилася відповідь, next кнопки
   const NT = { test: s => /(^| )(мап|бил(ии|ого|ому) спис|барометр|медиабаз|джинс|стандарт|редакц|журналист)/.test(s) };
@@ -571,7 +572,12 @@ const Engine = (() => {
     const Y = '[а-яіїєґ’]', hey = '(?:(?:а|ну|то|слухай|скажи|розкажи|розкажіть|расскажи|привіт|вітаю|будь ласка|пожалуйста),? )*(?:(?:мені|нам|мне),? )?(?:все,? )?', you = '(?:(?:ти|ты|ви|вы|саме|взагалі|вообще|вже|уже|щось|что то|шось|хоч щось|нам|мені|мне) )*';
     const verb = `зн[аи]${Y}{1,4}|чу(?:в|ла|ли|л|єш)|ск[ао]ж(?:еш|ете|ешь|ите)|відомо|известно|є|есть|(?:можеш|можете|можешь|вмієш) (?:ск|роз|рас|пов)${Y}+`, want = `(?:я )?(?:хочу|хотів би|хотіла б|хочеться|хотел бы|хотела бы|треба|можна) (?:(?:більше|більш детально|трохи|детальніше|все|больше|подробнее) )?(?:діз|узн|зна|поч|поб)${Y}+(?: (?:більше|все|трохи|детальніше|больше))?`;
     return new RegExp(`^${hey}(?:(?:що|шо|что|чого) ${you}(?:${verb})|(?:ти|ты|ви|вы|чи) ${you}(?:зн[аи]${Y}{1,4}|чу(?:в|ла|ли|л))|${want}|(?:мені |мне )?(?:дуже |очень )?(?:цікаво|цікавить|интересно)(?: все| більше)?|(?:дай|дайте|шукаю|потрібна|нужна) (?:мені |нам |мне )?(?:коротку |всю |загальну )?(?:інформац|информац|довідк|справк)${Y}+|(?:поясни|поясніть|объясни|розкажи|розкажіть|розповідай|розповіж|расскажи|расскажите)(?: мені| нам| мне)?(?: все| коротко| більше| трохи| детально)?) ${you}(?:про|о|об|обо) (.{2,})$`, 'i'); })();
-  const known = t => { if (/^(а |ну )?((навіщо|нащо|для чого|зачем)( потрібен| існує| створили| є| нужен| взагалі)* |(яка |який |яке |в чому |у чому )(є |полягає )?(головна |головне )?(мета|місія|завдання|роль|ціль) (роботи |у |в )?)(імі|інститут\S*( масової інформації)?)\??$/i.test(t.trim())) return 'чим займається імі'; const m = KNOW.exec(t.trim().replace(/\s+/g, ' ')); if (!m || /^(себе|тебе|мене|меня|нас|мою|моє|мої|мого|своє|свою|це|это|то|все|щось|що|шо|что)(?![а-яіїєґ])/i.test(m[1])) return t; const x = m[1].replace(/[?!.…\s]+$/, '');
+  // чого прагне ІМІ, навіщо він потрібен, які в нього цінності. Усі способи спитати зводимо до трьох коротких запитань
+  const aim = t => { const s = fold(t).replace(/(^| )(институт\S*( масов\S* информац\S*)?|вашого институту|вашои организаци\S*|цеи институт)( |$)/g, '$1ими$4').trim(); if (!/(^| )ими( |$)/.test(s) || s.split(' ').length > 9 || /(^| )(ти|ты|тебе|тоби|твое|твоя|твои|мап\S*|карт\S*|бил\S*|барометр\S*|медиабаз\S*)( |$)/.test(s)) return '';
+    if (/(^| )(цинност\S*|ценност\S*|принцип\S*)( |$)/.test(s)) return 'цінності імі';
+    if (/(^| )(мета|мету|цил|цили|цел|цели|миси\S*|мисси\S*|завдання|завдан|задач\S*|прагне|хоче досягт\S*|добива\S*ся|стремит\S*|бореться|боретс?я)( |$)/.test(s)) return 'мета імі';
+    if (/(^| )(навищо|нащо|зачем|для чого|для чего|чим (корисн\S*|важлив\S*)|чем (полез\S*|важ\S*)|чому .*(важлив|потриб)\S*|почему .*(важ|нуж)\S*|яка (рол|корист)|какая (рол|полза)|кому потриб\S*|кому нуж\S*|що дае|чи (е )?(важлив\S*|потрибен|потрибна))( |$)/.test(s)) return 'навіщо потрібен імі'; return ''; };
+  const known = t => { const ab = aim(t); if (ab) return ab; const m = KNOW.exec(t.trim().replace(/\s+/g, ' ')); if (!m || /^(себе|тебе|мене|меня|нас|мою|моє|мої|мого|своє|свою|це|это|то|все|щось|що|шо|что)(?![а-яіїєґ])/i.test(m[1])) return t; const x = m[1].replace(/[?!.…\s]+$/, '');
     if (/^(цю |нашу |эту )?(велику |повномасштабну )?(війн[уи]|войн[уеы])(,? (в|у) (україні|украине))?$/i.test(x)) return 'яка війна'; if (/^(нашу |всю )?(україну|украину|украине)$/i.test(x)) return 'столиця україни'; return 'розкажи про ' + x; };
   function ask0(text) { if (!offer) hunch = 0; text = known(text);
     const s = fold(text), ws = s.split(' ').filter(Boolean);
