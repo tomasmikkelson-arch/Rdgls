@@ -149,7 +149,7 @@ const REG = (() => {
   const SHARES = 'За річним звітом ІМІ за 2025 рік найбільша частка бюджету від Єврокомісії, 54,95%. Далі FCDO (11,54%), The Sigrid Rausing Trust (11,14%), Reporters Sans Frontières (6,43%), Посольство США в Україні (6,18%), n-ost (4,72%), МЗС Чеської Республіки (3,55%), Freedom House (1,06%) та Internews (0,23%).';
   const fc = (o, m, s) => card('reg-fund', 'Фінансування ІМІ', [o], m ? [m] : [], [], s || [IMIS], []);
   function funding(s, text) {
-    const imiCtx = IMIQ.test(s) || /^(хто|кто|звидки|откуда|за чии|чим|на що|who|imi)/.test(s) && s.split(' ').length <= 6;
+    const imiCtx = IMIQ.test(s) || /(^| )(медиабаз|медиа баз)/.test(s) || /^(хто|кто|звидки|откуда|за чии|чим|на що|who|imi|яки|какие)/.test(s) && s.split(' ').length <= 6;
     const d = DON.find(([re]) => re.test(s)), money = MONEY.test(s);
     if (/(звит|отчет|report)/.test(s) && /(линк|посилан|ссылк|кинь|скинь|дай)/.test(s) && !/(мап|бил\S* спис|барометр|монитор)/.test(s)) return fc('Звіти ІМІ зібрані в розділі «Звіти» на сторінці https://imi.org.ua/about. Найновіший оприлюднений річний звіт там за 2025 рік.', null, [IMIS]);
     if (!money && !(d && /(финансу|спонсор|донор|плат|грош|деньг|фундую|дае гроши|дают деньги|подтрим|пидтрим|вплива|влия)/.test(s))) return null;
