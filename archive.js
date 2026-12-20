@@ -94,7 +94,7 @@ const Archive = (() => {
   const enrich = (text, a) => enrich0(text, a).catch(() => a); // збій архіву не заважає звичайній відповіді
   async function enrich0(text, a) {
     if (a && /^(about|cont|projects|imi-\S+|ai-\S+)$/.test(a.topic)) return a; // про сам інститут відповідаємо власним текстом, випадкова цитата тут тільки заважає
-    if (!root || !a || a.chat || a.grave || !a.none && QUIET.test(a.topic || '')) return a;
+    if (!root || !a || a.chat || a.brief || a.grave || !a.none && QUIET.test(a.topic || '')) return a;
     if (a.none && /^\s*(а |і |и )?(хто|кто) (так|це|эт)/i.test(text)) return a; // про людей розповідаємо лише перевірене
     if (a.none) { const l = await soon(search(text, { max: 3, sure: 1 }), 6000); return l.length ? answer(l, text, [], any(LEAD)) : a; }
     const t = TOPICS.find(t => t.id === a.topic), q = terms(text).length > 1 ? text : (t && t.t) || text, near = a.blocks.map(b => b.p || (b.list || b.steps || []).join(' ') || '').join(' ');

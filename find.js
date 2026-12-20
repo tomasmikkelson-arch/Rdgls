@@ -67,7 +67,7 @@ const Finder = (() => {
   const both = (a, b) => { const B = new Set(b); return a.filter(x => B.has(x)); };
 
   async function find(p) {
-    const boxes = []; let who = null;
+    const boxes = []; let who = null, many = 0;
     if (p.rest.length && (p.by || p.sure || p.kind)) { // прізвище автора чи авторки серед слів запиту
       const A = await get('search/authors.json').catch(() => ({})), full = Object.entries(A).map(([k, [n, c]]) => ({ k, n, c, w: stems(n) }));
       const rest = p.rest; p.rest = rest.map(w => NAME[w] && !full.some(a => a.w[0] === w && rest.includes(a.w[a.w.length - 1])) ? NAME[w] : w);
@@ -89,12 +89,14 @@ const Finder = (() => {
       out = rank.filter(x => M.has(x.i)).map(x => { const m = M.get(x.i), h = new Set(stems(m.t)), it = K.reduce((a, g, n) => a + (g.some(t => h.has(t)) ? idf[n] : 0), 0) / all, old = (Date.now() - Date.parse(m.d || '2010-01-01')) / 3.156e10; return { ...m, it, s: x.s * (1 + 1.2 * it) * (m.f ? 1 : .85) * (p.y ? 1 : p.last ? .15 + Math.exp(-old / 1.2) : .6 + .4 * Math.exp(-old / 4)) }; }).sort((a, b) => b.s - a.s);
       const best = out[0] && out[0].s; out = out.filter(x => x.s > best * .3);
     } else if (ids) {
+      // матеріалів тисячі, а номери йдуть не за датою: беремо місяці від найсвіжішого, доки не набереться досить
+      if (ids.length > 400 && !p.y && !p.region) { many = ids.length; const all = ids, d = new Date(); let l = []; for (let k = 0; k < 24 && l.length < 60; k++) { const [y, m] = step(d.getFullYear(), d.getMonth() + 1, -k); l = l.concat(both(await box(`m${y}-${two(m)}`), all)); } if (l.length) ids = [...new Set(l)]; }
       out = await meta(ids.sort((a, b) => a - b).slice(-400)); if (p.region) { const reg = new Set(await box('r-' + p.region)), w = p.region; const a = out.filter(x => reg.has(x.i)); if (p.word) out = [...a, ...(await find({ ...p, rest: p.word, word: 0 })).out.filter(x => x.it)]; else if (a.length) out = a; }
       // спершу підсумки року, потім випуски за датою
       out.sort((a, b) => (p.kind === 'baro' && !p.m && p.y ? b.kinds.includes('baroyear') - a.kinds.includes('baroyear') : 0) || (b.d > a.d ? 1 : b.d < a.d ? -1 : 0)); if (p.m && p.kind === 'baro') out.sort((a, b) => /^Барометр/.test(b.t) - /^Барометр/.test(a.t));
     } else out = [];
     const seen = new Set(); out = out.filter(x => { const n = fold(x.t).replace(/ (оновлено|виправлено|доповнено)$/, '') + x.d; if (seen.has(n)) return false; seen.add(n); return true; });
-    return { out, who };
+    return { out, who, many };
   }
 
   // короткий опис: початок матеріалу й абзац з головною цифрою
@@ -125,7 +127,7 @@ const Finder = (() => {
   }
 
   async function run(p) {
-    let { out, who } = await find(p); if (p.need && !who) return null; if (!out.length && p.kind === 'baroyear' && p.y) { p = { ...p, kind: 'baro' }; ({ out, who } = await find(p)); } const skip = p.skip || 0, n = p.m && p.kind === 'baro' ? 1 : 4, base = { topic: 'find', title: '', len: 'm', none: 0, chat: 0, src: [], find: { ...p, skip: skip + n } };
+    const asked = [...p.rest]; let { out, who, many } = await find(p); if (p.need && !who) return null; if (!out.length && p.kind === 'baroyear' && p.y) { p = { ...p, kind: 'baro' }; ({ out, who, many } = await find(p)); } const skip = p.skip || 0, n = p.m && p.kind === 'baro' ? 1 : 4, base = { topic: 'find', title: '', len: 'm', none: 0, chat: 0, src: [], find: { ...p, rest: asked, skip: skip + n } };
     if (p.kind === 'baro' && !p.m && !p.y && !p.rest.length && !skip) out = out.slice(0, p.last || p.sure ? 1 : 4);
     if (!out.length) {
       // точного випуску немає: чесно кажемо й показуємо найближчі
@@ -137,9 +139,10 @@ const Finder = (() => {
       return { ...base, find: undefined, blocks: [{ p: skip ? 'Це все, що знайшлося за цим запитом. Спробуйте інший рік або інші слова.' : any(['За цим запитом у матеріалах ІМІ нічого не знайшов. Спробуйте одне-два головні слова, рік або прізвище автора.', 'Такого матеріалу в архіві не бачу. Перевірте назву чи рік або напишіть тему простішими словами.']), lead: 1 }], next: ['Знайди останній барометр', 'Що нового в ІМІ?'] };
     }
     const part = out.slice(skip, skip + n); if (!part.length) return { ...base, find: undefined, blocks: [{ p: 'Це все, що знайшлося за цим запитом. Спробуйте інший рік або інші слова.', lead: 1 }], next: [] };
-    const more = out.length > skip + n, cnt = out.length, f = part[0], exact = p.kind === 'baro' && p.m || part.length === 1;
+    base.find.skip = skip + part.length;
+    const more = out.length > skip + n, cnt = Math.max(out.length, many || 0), f = part[0], exact = p.kind === 'baro' && p.m || part.length === 1;
     const lead = skip ? any(['Ось наступні.', 'Ідемо далі за списком.', 'Ще кілька матеріалів.']) : exact ? (p.kind === 'baro' && !p.rest.length && !when(p) ? `Найсвіжіший випуск. ${tidy(f.t)}.` : p.kind && !p.rest.length ? any([`Знайшов. ${said(p)}.`, `Ось, будь ласка. ${said(p)}.`, `Є такий матеріал. ${said(p)}.`]) : any(['Знайшов один матеріал.', 'Ось що знайшлося.']))
-      : who && !p.rest.length ? `${who.n}, матеріали на сайті ІМІ${when(p)}. Усього ${cnt}${cnt > 399 ? ' або більше' : ''}, ось найновіші.`
+      : who && !p.rest.length ? `${who.n}, матеріали на сайті ІМІ${when(p)}. Усього ${cnt}${cnt === 400 ? ' або більше' : ''}, ось найновіші.`
       : p.rest.length && !who && Math.max(...out.slice(0, 8).map(x => x.it || 0)) < .34 ? 'У заголовках таких слів немає, але в текстах вони трапляються. Ось найближче.'
       : any([`${p.kind ? said(p) + '. Знайшов' : 'За вашим запитом' + when(p) + ' знайшов'} ${cnt > 59 ? 'понад ' + (cnt > 399 ? 400 : 60) : cnt} ${on(cnt > 59 ? 60 : cnt, 'матеріал', 'матеріали', 'матеріалів')}, спершу ${p.rest.length ? 'найближчі за змістом' : 'найновіші'}.`, `Знайшлося ${cnt > 59 ? 'понад ' + (cnt > 399 ? 400 : 60) : cnt} ${on(cnt > 59 ? 60 : cnt, 'матеріал', 'матеріали', 'матеріалів')}${when(p)}. Ось ${p.rest.length ? 'найближчі до запиту' : 'найсвіжіші'}.`]);
     const note = p.guess && exact ? ` Рік ви не назвали, тож узяв останній, ${p.y}-й.` : '';
