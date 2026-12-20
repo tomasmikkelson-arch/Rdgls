@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 }</style>
-<link rel="stylesheet" href="layout.css?v=20261220c">
+<link rel="stylesheet" href="layout.css?v=20261220d">
 </head>
 <body>
 
@@ -101,7 +101,7 @@ body:not(.chat)::after{content:"";flex:0 1 13vh}
 #log{width:min(100% - 36px,720px);margin:0 auto;padding:26px 0 44px;display:flex;flex-direction:column}
 body:not(.chat) #log{display:none}
 }</style>
-<div id="pages"><div id="flood" aria-hidden="true"></div><div id="hero">
+<div id="pages"><div id="hero">
 <div id="top"><button class="ib" id="tc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M8.3 12.5l2.5 2.5c1.2-2.5 2.8-4.4 5-6"/></svg><span>Перевір своє медіа</span></button><button class="ib" id="tb" type="button" aria-label="Ваші чати" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M9.3 8.4v7.2"/></svg><span>Чати</span></button><b class="brand">Redagalus</b></div>
 <main id="main">
   <section id="start">
@@ -172,15 +172,13 @@ body:not(.chat) #note{position:fixed;left:0;right:var(--side);bottom:max(14px,en
   <div id="ex"></div>
   <p id="note">Прототип, може помилятися. Дані на 20.12.2026</p>
 </div>
-</div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="c0" d="M66.8 8.1H6V153.4H38.8V102.1H59.6L95.5 153.4H133.7L94.6 97.5Q108.7 92.1 116.5 81.2Q124.3 70.3 124.3 55.2Q124.3 33.2 108.8 20.6Q93.4 8.1 66.8 8.1ZM91.1 56Q91.1 64.7 84.8 70Q78.4 75.3 67.6 75.3H38.8V36.9H67.6Q78.4 36.9 84.8 42.1Q91.1 47.3 91.1 56Z"/><path id="c1" d="M139 102.3Q139 117.9 146.2 129.9Q153.4 142 166.2 148.7Q179.1 155.4 195.7 155.4Q209.4 155.4 220.5 150.8Q231.6 146.1 238.5 138.5Q245.3 131 247.2 122H218.3Q215.4 126.6 209.5 129.3Q203.6 132 196.3 132Q184.7 132 176.8 125.7Q168.9 119.3 167.1 109.8H249.9Q250.5 105.4 250.5 101.1Q250.5 85.7 243.3 73.5Q236.2 61.2 223.6 54.4Q211.1 47.5 195.7 47.5Q180.1 47.5 167.2 54.6Q154.2 61.6 146.6 74.2Q139 86.7 139 102.3ZM195.1 71.2Q205.3 71.2 212.4 76.5Q219.6 81.8 222.1 90.9H167.7Q170.2 82 177.8 76.6Q185.3 71.2 195.1 71.2Z"/><path id="c2" d="M255.9 101.5Q255.9 116.8 262.7 129.1Q269.4 141.3 281.1 148.4Q292.9 155.4 307.6 155.4Q317.3 155.4 325.8 151.8Q334.2 148.2 340.4 141.5V153.4H367V6H338.1V59.3Q332.1 53.7 324.3 50.6Q316.5 47.5 307.6 47.5Q292.9 47.5 281.1 54.6Q269.4 61.6 262.7 73.9Q255.9 86.1 255.9 101.5ZM338.7 101.5Q338.7 113.1 331 121Q323.4 128.9 312.2 128.9Q300.7 128.9 293.1 121Q285.4 113.1 285.4 101.5Q285.4 89.9 293.1 82Q300.7 74.1 312.2 74.1Q323.4 74.1 331 82Q338.7 89.9 338.7 101.5Z"/><path id="c3" d="M372.3 126.4Q372.3 139.9 381.9 147.8Q391.4 155.7 408 155.7Q420.1 155.7 430.8 151.6Q441.5 147.6 448.1 140.5V153.6L484.2 153.4V128H472.2V89.9Q472.2 70.6 459.8 59Q447.5 47.5 426.7 47.5Q406.4 47.5 392.9 57.9Q379.4 68.3 376.9 85.7H403.9Q405.6 78.4 411.3 74.5Q417 70.6 425.5 70.6Q433.8 70.6 439.2 74.2Q444.6 77.8 444.6 83.4Q444.6 87.6 440 89.6Q435.4 91.7 424.7 92.6Q372.3 95.7 372.3 126.4ZM445.8 106.5Q445.8 113.5 441.6 119.7Q437.3 126 430.2 129.7Q423 133.4 414.9 133.4Q408.5 133.4 405 130.8Q401.6 128.3 401.6 123.5Q401.6 117.7 407.3 114.5Q413 111.2 426.1 110.2Q433 109.6 438.5 108.1Q444 106.7 445.8 105.2Z"/><path id="c4" d="M499.6 164.6Q499.6 179.9 515.5 188.4Q531.3 197 560.2 197Q579.1 197 593.1 192.7Q607.1 188.4 614.6 180.6Q622 172.7 622 161.9Q622 144.9 606.5 136.2Q590.9 127.6 562.7 127.2Q538 126.8 527.2 124.3Q516.4 121.8 516.4 114.6Q516.4 112.3 518.1 110.7Q519.7 109.2 522.6 109.2Q524.9 109.2 527.3 109.9Q529.7 110.6 532.2 111.4Q538.8 113.7 545.5 115.1Q552.1 116.4 563.1 116.4Q589.9 116.4 605.3 107.5Q620.8 98.6 620.8 82.6Q620.8 68.5 609.4 59.6Q598 50.6 577.2 48.3V22.6H547.5V48.6Q527.4 50.8 516.5 59.7Q505.6 68.5 505.6 82.6Q505.6 90.3 509.3 95.9L507.3 96.1Q498.8 97.1 494.2 102.8Q489.6 108.5 489.6 114.6Q489.6 124.7 496.5 131.9Q503.3 139 516 142.2Q508.1 145.7 503.8 151.4Q499.6 157.1 499.6 164.6ZM592.2 161.3Q592.2 167.7 584.1 171Q576 174.3 560.6 174.3Q545.2 174.3 537.3 171Q529.3 167.7 529.3 161.3Q529.3 154.6 537.3 151.1Q545.2 147.6 560.6 147.6Q576 147.6 584.1 151.1Q592.2 154.6 592.2 161.3ZM590.9 82.2Q590.9 88.8 583.5 92.7Q576.2 96.5 563.1 96.5Q549.8 96.5 542.4 92.7Q535.1 88.8 535.1 82.2Q535.1 75.5 542.4 71.7Q549.8 67.9 563.1 67.9Q576.2 67.9 583.5 71.7Q590.9 75.5 590.9 82.2Z"/><path id="c5" d="M627.4 126.4Q627.4 139.9 637 147.8Q646.5 155.7 663.1 155.7Q675.2 155.7 685.9 151.6Q696.6 147.6 703.2 140.5V153.6L739.3 153.4V128H727.3V89.9Q727.3 70.6 714.9 59Q702.6 47.5 681.8 47.5Q661.5 47.5 648 57.9Q634.5 68.3 632 85.7H659Q660.7 78.4 666.4 74.5Q672.1 70.6 680.6 70.6Q688.9 70.6 694.3 74.2Q699.7 77.8 699.7 83.4Q699.7 87.6 695.1 89.6Q690.5 91.7 679.7 92.6Q627.4 95.7 627.4 126.4ZM700.9 106.5Q700.9 113.5 696.7 119.7Q692.4 126 685.2 129.7Q678.1 133.4 670 133.4Q663.6 133.4 660.1 130.8Q656.7 128.3 656.7 123.5Q656.7 117.7 662.4 114.5Q668.1 111.2 681.2 110.2Q688.1 109.6 693.6 108.1Q699.1 106.7 700.9 105.2Z"/><path id="c6" d="M744.7 6V153.4H773.6V6Z"/><path id="c7" d="M779 108.3Q779 122.4 784.7 133.1Q790.4 143.8 800.7 149.6Q810.9 155.4 824.2 155.4Q834.4 155.4 842.9 151.8Q851.4 148.2 857.6 141.5V153.4H884V49.6H855.1V103.8Q855.1 114.6 848.1 121.6Q841 128.7 830.2 128.7Q820.1 128.7 814.1 121.9Q808.2 115.2 808.2 103.8L808 49.6H779Z"/><path id="c8" d="M889.4 117.7Q891.7 136.8 906.9 146.5Q922.2 156.3 944.4 156.3Q965.6 156.3 979.8 147.6Q994 138.8 994 122.9Q994 112.9 988.2 106.8Q982.4 100.6 972.9 97.3Q963.5 94 949.2 91.1Q945.4 90.3 943.8 90.1Q931.5 87.6 926.9 85.7Q922.2 83.8 922.2 79.3Q922.2 74.3 927.5 72.1Q932.8 69.9 939.4 69.9Q948.5 69.9 955.4 73.6Q962.2 77.2 964.3 84.3H993.8Q991.5 64.9 977 55.8Q962.5 46.7 941.9 46.7Q929.7 46.7 918.6 50Q907.4 53.3 900.5 60.7Q893.5 68.1 893.5 79.5Q893.7 90.1 899.7 96.6Q905.6 103.1 914.8 106.5Q924.1 109.8 938.4 112.7L944.4 113.9Q956 116 960.2 117.8Q964.3 119.5 964.3 123.7Q964.3 129.1 958.3 131.5Q952.3 133.9 944.6 133.9Q934.2 133.9 927.4 129.5Q920.5 125.1 918.9 117.7Z"/><radialGradient id="gA" gradientUnits="userSpaceOnUse" r="230" cx="-400" cy="100"><stop stop-color="#405bff"/><stop offset=".55" stop-color="#405bff" stop-opacity=".8"/><stop offset="1" stop-color="#405bff" stop-opacity="0"/></radialGradient><radialGradient id="gB" gradientUnits="userSpaceOnUse" r="190" cx="-400" cy="100"><stop stop-color="#405bff" stop-opacity=".2"/><stop offset="1" stop-color="#405bff" stop-opacity="0"/></radialGradient><radialGradient id="gC" gradientUnits="userSpaceOnUse" r="250" cx="-400" cy="100"><stop stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="gD" gradientUnits="userSpaceOnUse" r="210" cx="-400" cy="100"><stop stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs></svg>
-<section id="about" aria-labelledby="aboutTitle">
   <button id="more" type="button" aria-expanded="false" aria-controls="sheet"><span>Про Redagalus</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 9.7c2.2 1.2 4 2.7 5.4 4.7 1.4-2 3.2-3.5 5.4-4.7"/></svg></button>
+</div>
+<section id="about" aria-labelledby="aboutTitle">
   <div id="sheet" inert>
     <div class="bar"><button id="backUp" type="button" aria-label="Повернутися до пошуку" title="Повернутися до пошуку"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 19.25V5.6M6.2 10.9C8.6 9.5 10.6 7.6 12 5.2c1.4 2.4 3.4 4.3 5.8 5.7"/></svg></button></div>
-    <div id="word" class="word"><svg id="wA" viewBox="0 0 1000 206" aria-hidden="true"><g class="ltr" style="--y:var(--y0,0)"><use href="#c0" class="fill"/><use href="#c0" class="line"/><use href="#c0" class="shine"/></g><g class="ltr" style="--y:var(--y1,0)"><use href="#c1" class="fill"/><use href="#c1" class="line"/><use href="#c1" class="shine"/></g><g class="ltr" style="--y:var(--y2,0)"><use href="#c2" class="fill"/><use href="#c2" class="line"/><use href="#c2" class="shine"/></g><g class="ltr" style="--y:var(--y3,0)"><use href="#c3" class="fill"/><use href="#c3" class="line"/><use href="#c3" class="shine"/></g><g class="ltr" style="--y:var(--y4,0)"><use href="#c4" class="fill"/><use href="#c4" class="line"/><use href="#c4" class="shine"/></g><g class="ltr" style="--y:var(--y5,0)"><use href="#c5" class="fill"/><use href="#c5" class="line"/><use href="#c5" class="shine"/></g><g class="ltr" style="--y:var(--y6,0)"><use href="#c6" class="fill"/><use href="#c6" class="line"/><use href="#c6" class="shine"/></g><g class="ltr" style="--y:var(--y7,0)"><use href="#c7" class="fill"/><use href="#c7" class="line"/><use href="#c7" class="shine"/></g><g class="ltr" style="--y:var(--y8,0)"><use href="#c8" class="fill"/><use href="#c8" class="line"/><use href="#c8" class="shine"/></g></svg><svg id="wB" viewBox="0 0 1000 206" aria-hidden="true"><g class="ltr" style="--y:var(--y0,0)"><use href="#c0" class="fill"/><use href="#c0" class="line"/><use href="#c0" class="shine"/></g><g class="ltr" style="--y:var(--y1,0)"><use href="#c1" class="fill"/><use href="#c1" class="line"/><use href="#c1" class="shine"/></g><g class="ltr" style="--y:var(--y2,0)"><use href="#c2" class="fill"/><use href="#c2" class="line"/><use href="#c2" class="shine"/></g><g class="ltr" style="--y:var(--y3,0)"><use href="#c3" class="fill"/><use href="#c3" class="line"/><use href="#c3" class="shine"/></g><g class="ltr" style="--y:var(--y4,0)"><use href="#c4" class="fill"/><use href="#c4" class="line"/><use href="#c4" class="shine"/></g><g class="ltr" style="--y:var(--y5,0)"><use href="#c5" class="fill"/><use href="#c5" class="line"/><use href="#c5" class="shine"/></g><g class="ltr" style="--y:var(--y6,0)"><use href="#c6" class="fill"/><use href="#c6" class="line"/><use href="#c6" class="shine"/></g><g class="ltr" style="--y:var(--y7,0)"><use href="#c7" class="fill"/><use href="#c7" class="line"/><use href="#c7" class="shine"/></g><g class="ltr" style="--y:var(--y8,0)"><use href="#c8" class="fill"/><use href="#c8" class="line"/><use href="#c8" class="shine"/></g></svg></div>
     <div class="intro">
-      <div><h2 id="aboutTitle" class="vh">Про Redagalus</h2>
+      <div><h2 id="aboutTitle">Про Redagalus</h2>
         <p>Інститут масової інформації створив цей довідник, щоб ви могли швидко знайти відповіді на запитання про українські медіа, свободу слова та безпеку журналістів.</p>
         <a class="pill" href="https://imi.org.ua/" target="_blank" rel="noopener"><span>Сайт ІМІ</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.3 16.7 16.5 7.5M9.2 7.3c2.6.6 5.1.6 7.5-.1-.7 2.4-.7 4.9-.1 7.5"/></svg></a>
       </div>
@@ -193,6 +191,7 @@ body:not(.chat) #note{position:fixed;left:0;right:var(--side);bottom:max(14px,en
         </div>
       </div>
     </div>
+    <canvas id="word" class="hover-word" data-text="Redagalus" role="img"></canvas>
   </div>
 </section>
 </div>
@@ -296,27 +295,27 @@ details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4p
   <div id="cn"></div>
 </section>
 
-<script src="icons.js?v=20261220c"></script>
-<script src="kb.js?v=20261220c"></script>
-<script src="answers.js?v=20261220c"></script>
-<script src="questions.js?v=20261220c"></script>
-<script src="people.js?v=20261220c"></script>
-<script src="media.js?v=20261220c"></script>
-<script src="think.js?v=20261220c"></script>
-<script src="persona.js?v=20261220c"></script>
-<script src="talk.js?v=20261220c"></script>
-<script src="life.js?v=20261220c"></script>
-<script src="world.js?v=20261220c"></script>
-<script src="guess.js?v=20261220c"></script>
-<script src="talkback.js?v=20261220c"></script>
-<script src="imi.js?v=20261220c"></script>
-<script src="engine.js?v=20261220c"></script>
-<script src="voice/voice.js?v=20261220c"></script>
-<script src="archive.js?v=20261220c"></script>
-<script src="find.js?v=20261220c"></script>
-<script src="proof.js?v=20261220c"></script>
-<script src="check.js?v=20261220c"></script>
-<script src="chats.js?v=20261220c"></script>
+<script src="icons.js?v=20261220d"></script>
+<script src="kb.js?v=20261220d"></script>
+<script src="answers.js?v=20261220d"></script>
+<script src="questions.js?v=20261220d"></script>
+<script src="people.js?v=20261220d"></script>
+<script src="media.js?v=20261220d"></script>
+<script src="think.js?v=20261220d"></script>
+<script src="persona.js?v=20261220d"></script>
+<script src="talk.js?v=20261220d"></script>
+<script src="life.js?v=20261220d"></script>
+<script src="world.js?v=20261220d"></script>
+<script src="guess.js?v=20261220d"></script>
+<script src="talkback.js?v=20261220d"></script>
+<script src="imi.js?v=20261220d"></script>
+<script src="engine.js?v=20261220d"></script>
+<script src="voice/voice.js?v=20261220d"></script>
+<script src="archive.js?v=20261220d"></script>
+<script src="find.js?v=20261220d"></script>
+<script src="proof.js?v=20261220d"></script>
+<script src="check.js?v=20261220d"></script>
+<script src="chats.js?v=20261220d"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -648,6 +647,6 @@ hot?.ready ? hot.ready(boot) : boot(hot?.data);
 addEventListener('hashchange', () => { const r = /^#r=([\w-]+)$/.exec(location.hash); if (r && !busy) { closeCheck(); shared(r[1]).then(panel); } });
 }
 </script>
-<script src="layout.js?v=20261220c"></script>
+<script src="layout.js?v=20261220d"></script>
 </body>
 </html>
