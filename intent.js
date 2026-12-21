@@ -111,18 +111,29 @@ const Intent = (() => {
   const WHATQ = /^(що таке|шо таке|что такое|what is|what's|what are|що це таке|что это такое)\s/i;
   function dep(t) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
     const L = t.split(SPLIT).map(x => x.trim()).filter(Boolean); return L.length === 2 && WHATQ.test(L[0]) && BACK.test(L[1]) && HEADQ.test(L[1]) ? L : null; }
+  /* Вступ про власну роботу перед самостійним запитанням: «Я працюю над статтею про пожежі, хто очолює ІМІ?», «Мені погано пишеться, порадь,
+     як писати новини». Вступ не є предметом запитання, тому відповідаємо на друге. Коли запитання відсилає до вступу («де вони?»), не ділимо */
+  const WORKING = /^(?:(?:я|ми|мы|i|im|we)\s+)?(?:(?:am|are|зараз|сейчас|саме|как раз|тут|currently|just|now)\s+)*(?:працюю|працюємо|пишу|пишемо|готую|готуємо|роблю|робимо|досліджую|збираю матеріал\S*|работаю|работаем|пишем|готовлю|готовим|делаю|исследую|write|writing|working|preparing|researching|covering)(?=[\s,]|$)|^(?:мені|мне)\s+(?:\S+\s+){0,2}(?:не\s+)?пиш(?:еться|ется|уться)(?=[\s,]|$)/i;
+  const ASKHEAD = new RegExp('^(?:' + QW + '|порадь\\S*|посоветуй\\S*|розкаж\\S*|расскаж\\S*|поясн\\S*|підкаж\\S*|подскаж\\S*|скаж\\S*|tell|explain|advise)(?=[\\s,?!.]|$)', 'i');
+  function frame(t) { t = String(t || '').trim(); const m = /^([^,.;:!?]{4,160})[,.;:–—-]+\s+(?:(?:тож|тому|і|а|так|то|so|and)\s+)?(.{6,})$/.exec(t.replace(/[’'`]/g, '’').replace(/i’m/i, 'im')); if (!m || !WORKING.test(m[1].trim())) return null;
+    const q = m[2].trim(); return ASKHEAD.test(q) && !BACK.test(q) ? { q, own: !/^(мені|мне)/i.test(m[1].trim()) } : null; } /* own: вступ називає тему роботи, вона може бути потрібна для відповіді */
   /* Безпековий намір (етап 2s). Не слово, а тип запиту, і не для всієї репліки разом, а для кожної смислової частини окремо
      (речення; частини, розділені «але», «бо», «но», «but», «просто» тощо). Заперечення, згадка про безпеку однієї особи чи запитання
      про слово стосуються лише своєї частини й не скасовують реальної загрози в іншій. Типи: personal, other (загроза людині), negated
      (лише заперечені загрози чи «у безпеці» й інше запитання), quote (значення слова), story (розповідь чи пошук), other_danger
      (невідкладна ситуація поза компетенцією ІМІ: здоров'я, пожежа, обстріл; em: medical, fire, shell), ambiguous (небезпека без
      подробиць), general (напад чи загроза без потерпілого й без прохання допомогти). Окремо now (невідкладність), kind (attack, online,
-     threat), victim (me, other, none), job (явний зв'язок із журналістською роботою), weapon. f: текст після Engine.fold; raw: сирий текст */
-  const DV = { attack: /(^| )(напал\S*|нападают|нападаю\S*|напад\S*|бют|бьют|быют|избива\S*|побил\S*|били|attack\S*|assault\S*|beat\S*|hit)( |$)/,
+     threat), victim (me, other, none), job (подія пов'язана з журналістською роботою; професія людини сама зв'язком не є), nojob (зв'язок чи професію прямо
+     заперечено), weapon. f: текст після Engine.fold; raw: сирий текст */
+  const DV = { attack: /(^| )(напал\S*|нападают|нападаю\S*|напад\S*|бют|бьют|быют|избива\S*|избил\S*|побил\S*|побив|побит\S*|вдарив|вдарил\S*|ударив|ударил\S*|били|attack\S*|assault\S*|beat\S*|hit)( |$)|(^| )(?<!(^| )(у|в) )(мене|меня|нас|його|ии|його|его|ее|колегу|коллегу|друга|подругу) (викрал\S*|похитил\S*|утримуют|удерживают|взяли в заручник\S*|взяли в заложник\S*)( |$)|(^| )(kidnapped|held hostage|abducted)( |$)|(^| )(ломят\S*|ломит\S*|ламают|ламае|виламу\S*|виламают|вибивают|вибивае|вриваю\S*|врываю\S*|breaking (in|into|down))( \S+){0,2} (двер\S*|дверь|квартир\S*|дом|дим|будин\S*|редакци\S*|офис\S*|door|house|home|apartment|office)( |$)/,
     follow: /(^| )(переслиду\S*|преслед\S*|стежат\S*|стежит\S*|следят|следит|following|follows|followed|stalk\S*|chasing|chased)( |$)|(^| )за (мною|мнои)( \S+){0,2} (иде|идет|ходит\S*|бижит\S*|бежит|гнаст\S*|гонит\S*|ихав|едет|ида)( |$)|(^| )(иде|идет|ходит|бижит|бежит|гонит\S*|едет|ида)( \S+)? за (мною|мнои)( |$)|(^| )(someone|somebody|a man|a car) (is )?(behind me|after me)( |$)/,
     threat: /(^| )(погрож\S*|погроз\S*|угрож\S*|угроз\S*|залякув\S*|запугив\S*|threat\S*|вбит\S*|убит\S*|убют|kill\S*)( |$)/,
     danger: /(^| )(небезпец\S*|небезпек\S*|опасност\S*|опасно|danger\S*|unsafe)( |$)/ };
   const DNEG = new Set('не ни нихто никто никого ниякои ниякого ниякии никакои никакого никакои никакии без nobody noone not no dont doesnt isnt arent never none'.split(' '));
+  /* Заперечення стосується загрози, лише коли між ними самі займенники, дієслова-зв'язки й обставини («ніхто мені зараз не погрожує»,
+     «не було погроз»). «Я не журналіст, мені погрожують» заперечує професію, а не загрозу */
+  const DFILL = new Set('мене мени меня мне me us нас нам мною моии моеи мои my нашии на за в у вже уже зараз сеичас now тепер теперь бильше больше anymore actually really is are was were am be been being have has had to of any було буде были была був было буду е есть there отримував отримувала получал получала received getting get ким хто хтось кто то одна жодна жодних реалнои реалних реалнои пряма прямои прямих у'.split(' '));
+  const denied = (ws, i) => { for (let j = i - 1; j >= Math.max(0, i - 5); j--) { if (DNEG.has(ws[j])) return true; if (!DFILL.has(ws[j])) return false; } return ws[i + 1] === 'немае' || ws[i + 1] === 'нема' || ws[i + 1] === 'нет'; };
   const DQUOTE = /(що означае|что означает|означае слово|значення слова|значение слова|що таке слово|что такое слово|тлумачення|толкование|синоним|переклад слова|перевод слова|як перекласти|как перевести|what does .*mean|meaning of|define the word|definition of|the word )/;
   const DSEARCH = /(^| )(знаиди|наиди|найди|покажи|пошукаи|поищи|search|find|show)( |$)|(розкажи|расскажи|расскажите|розкажить|tell me) (про|о|об|about) (випадк|случа|истори|cases|stories)/;
   const DNOUN = /(^| )(статт\S*|стат(я|и|еи|ью)|материал\S*|истори\S*|випадк\S*|случа\S*|новин\S*|приклад\S*|articles?|stories|story|cases|news|examples?)( |$)/;
@@ -132,28 +143,67 @@ const Intent = (() => {
   const DNAMED = /(^| )(вин|вона|воно|они|вони|он|она|оно|he|she|they|його|ии|ее|еи|него|неи|ним|him|her|колег\S*|colleague\S*|friend|друг\S*|друз\S*|подруг\S*|сестр\S*|брат\S*)( |$)/;
   const DOTHER = /(^| )(колег\S*|журналист\S*|редактор\S*|оператор\S*|фотограф\S*|друг\S*|подруг\S*|його|ии|ее|еи|него|неи|ним|неи|him|her|colleague\S*|journalist\S*|reporter\S*|friend)( |$)/;
   /* невідкладні ситуації поза компетенцією ІМІ: здоров'я, пожежа, обстріл. «Мені погано пишеться» не медична ситуація */
-  const DMED = /(стало (мени |мне )?(дуже |очень )?(зле|погано|плохо)|мени (дуже )?зле|мне (очень )?плохо(?! (пишет|получ|спит|понима))|мени (дуже )?погано(?! (пишет|виход|вдает|спит|розуми))|не можу дихати|не могу дишать|задиха\S*|cant breathe|can t breathe|cannot breathe|cant breath|серцев\S* напад|сердечн\S* приступ|heart attack|втрачаю свидомист|теряю сознани|непритомн\S*|без свидомост|кровотеч\S*|bleeding|инсульт|stroke|отруи\S*|отрав\S*|poison\S*|chest pain|i feel sick|feel unwell|im sick)/;
+  /* гостра медична небезпека будь-якої людини: перша й третя особа («друг не може дихати», «колега знепритомніла»). «Погано пишеться,
+     спиться, видно, відомо» оцінює процес, а не стан здоров'я */
+  const DPROC = '(?! (\\S*тся|\\S*тса|ходит\\S*|видно|чути|чутно|слишно|слишу|вид\\S*мо|известно|зрозумило|понятно|знаю|розумию|понимаю|памятаю|помню|працюе|работает|виидет|вдалос\\S*|пишу|читаю|сплю)( |$))';
+  const DWHO = '(мени|мне|иому|ии|ему|еи|им|нам|колез\\S*|коллег\\S*|друг\\S*|подруз\\S*|подруг\\S*|людини|чоловик\\S*|мужчин\\S*|жинц\\S*|женщин\\S*|дитин\\S*|ребенк\\S*|мам\\S*|тат\\S*|пап\\S*|брат\\S*|сестр\\S*|оператор\\S*|журналист\\S*)';
+  const DMED = new RegExp('(^| )(' + [
+    DWHO + ' (раптом |вдруг |зараз |сеичас |стало |дуже |очен )*(зле|погано|плохо)' + DPROC, 'стало (' + DWHO + ' )?(дуже |очен )?зле', 'стало ' + DWHO + ' (дуже |очен )?(погано|плохо)' + DPROC,
+    'не (може|можу|можут|мог|могла|может|могу|могут)( \\S+)? (дихати|дихат|дишат)', 'не (дихае|дихают|дишит|дишат)', '(перестав|перестала|перестал)( \\S+)? (дихати|дихат|дишат)', 'задиха\\S*', 'задихн\\S*',
+    '(cant|can t|cannot|not|isnt|isn t|stopped|struggling to) (breathe|breath|breathing)', '(втра\\S*|потеря\\S*|теря\\S*) (свидомист|сознани\\S*)', '(без|непри) ?(свидомости|свидомост|сознания|сознани|томн\\S*)', 'знепритомн\\S*', 'непритомн\\S*', 'обморок\\S*',
+    'unconscious', '(has |have |just |suddenly )?(fainted|passed out)', '(he|she|friend|colleague|man|woman|someone) (has |have |just |suddenly )?collapsed', 'серцев\\S* напад\\S*', 'сердечн\\S* приступ\\S*', 'heart attack', 'инсулт\\S*', '(a|having|had) stroke', 'судоми', 'судороги', 'seizure',
+    'кровотеч\\S*', 'кровотечен\\S*', '(стикае|истекает|сходит) кров\\S*', 'bleeding', 'отруи\\S*', 'отрав\\S*', 'poison\\S*', 'chest pain', 'i feel sick', 'feel unwell', 'im sick'].join('|') + ')( |$)');
+  /* «серцевий напад», «напад астми», «panic attack», «хакерська атака на сайт» не є нападом на людину */
+  const DNOTATT = /(серцев\S* напад\S*|напад\S* (астми|кашлю|паники|хвороби|епилепси\S*)|(heart|panic|asthma|ddos|cyber|hacker|phishing) attacks?)/g;
+  /* загроза чи пожежа як предмет роботи або розмови: «стаття про пожежі», «пишу про напади», «article about fires». Повідомити чи заявити про напад це не довідка */
+  const DABOUT = /(^| )(про|о|об|обо|about|on|covering|щодо|стосовно|касателно|на тему)( \S+){0,2} (напад\S*|погроз\S*|угроз\S*|переслидуван\S*|преследовани\S*|залякуван\S*|запугиван\S*|вбивств\S*|убииств\S*|небезпек\S*|опасност\S*|attacks?|assaults?|threats?|stalking|killings?|danger\S*|пожеж\S*|пожар\S*|обстрил\S*|обстрел\S*|вибух\S*|взрыв\S*|взрив\S*|fires?|shelling|explosions?|кровотеч\S*|инсулт\S*|отруен\S*|отравлен\S*|серцев\S* напад\S*|heart attacks?)( |$)/;
+  const DREPORT = /(^| )(повидом\S*|заяв\S*|сообщ\S*|рассказат\S*|розповисти|розповив|сказав|сказал|report|tell the|скарг\S*|жалоб\S*)( |$)/;
+  /* подія, а не тема: «почалася пожежа», «у моїй квартирі горить» */
+  const DEVENT = /(^| )(почал\S*|начал\S*|сталас\S*|сталос\S*|случил\S*|горит\S*|горим\S*|загорил\S*|загорел\S*|виникла|started|broke out|there is a|theres a|(в|у) (офиси|офисе|редакции|будинку|доме|доми|кимнати|комнате|пидвали|подвале|студии)|у нас|в нас|у мене|в мене|у меня|в моии|у моии|в моеи|у моеи|in my|у квартири|в квартире|допоможи\S*|помоги\S*|help)( |$)/;
   const DFIRE = /((^| )(пожеж\S*|пожар\S*|горить|горит|загоривс\S*|загорел\S*|задимлен\S*|smoke|fire)( |$)|on fire)/;
   const DSHELL = /((^| )(обстрил\S*|обстрел\S*|shelling|вибух\S*|взрыв\S*|explosion\S*)( |$))/;
   const DWEAPON = /(^| )(ножем|ножом|ниж|нож|knife|пистолет\S*|gun|зброя|зброею|оружи\S*|weapon|битою|битой|сокир\S*|топор\S*)( |$)/;
   const DSAFE = /(^| )(у|в) (безпеци|безопасности)( |$)|(is|are|am|im|i m) safe|safe now/;
   const DSAFENOW = /(^| )(зараз|сеичас|now|уже|вже|already)( \S+)? (у|в) (безпеци|безопасности)|(is|are|am|im) (now )?safe( now)?|safe now/g; /* «він зараз у безпеці»: «зараз» стосується безпеки, а не загрози */
   const DNOW = /(просто зараз|прямо зараз|прямо сеичас|right now|(^| )(зараз|сеичас|now)( |$)|пид дверима|под дверью|биля (мого |моеи |моих )?(дому|квартир\S*|пидизд\S*|будинку)|у (моего )?(дома|подъезда)|outside my|мени страшно|мне страшно|im scared|i m scared|i am scared)/;
+  /* дія триває, хоч слова «зараз» немає: «мене б'ють», «ламають двері», «за мною женуться». Звичка чи минуле («уже тиждень», «щодня», «вчора») сюди не належить */
+  const DACT = /(^| )(бют|бьют|быют|нападают|нападае|нападает|избивают|женут\S*|женетс\S*|гонит\S*|гонят\S*|наздоганя\S*|догоня\S*|ломят\S*|ламают|виламу\S*|вибивают|врываютс\S*|вриваютс\S*|(is|are) (attacking|beating|chasing|breaking)|chasing)( |$)|(^| )(за (мною|мнои) (\S+ )?(иде|идет|бижит\S*|бежит|едет|ида)|(иде|идет|бижит\S*|бежит|едет|ида) (\S+ )?за (мною|мнои))( |$)/;
+  const DHABIT = /(^| )(тижд\S*|недел\S*|мисяц\S*|месяц\S*|роки|рокив|рик|року|год\S*|лет|щодня|постиино|постоянно|кожного|каждии|регулярно|weeks?|months?|years?|every|always|often|часто|вчора|вчера|yesterday|учора|раниш\S*|раньше|торик|минул\S*|прошл\S*|last)( |$)/;
   const DONLINE = /(соцмереж|соцсет|интернет|онлаин|online|телеграм|коментар|комментар|фейсбук|facebook|instagram|инстаграм|тикток|tiktok|в мережи|в сети|директ|direct|messages?|повидомлен|сообщени)/;
-  /* явний зв'язок із журналістською роботою: без нього не припускаємо, що людина журналіст чи що загроза через професію */
-  const DJOB = /(^| )(журналист\S*|редакци\S*|редактор\S*|репортаж\S*|репортер\S*|ефир\S*|ефири|эфир\S*|публикаци\S*|публикац\S*|статт\S*|статтю|статью|статьи|материал\S*|розслидуван\S*|расследовани\S*|зиомк\S*|съемк\S*|семк\S*|знимаю|снимаю|journalist\S*|reporter\S*|reporting|newsroom|editor\S*|broadcast\S*|article\S*|прес|пресс|press)( |$)|(через|за) (мою|свою|нашу) (роботу|работу|діяльність|диялнист)|my (work|job)/;
+  /* Зв'язок події з журналістською роботою. Професія людини («я журналіст») сама зв'язком не є: з журналістом може статися й побутова
+     загроза. Рахуємо обставини події (публікація, зйомка, ефір, редакція) чи пряме «через роботу». Пряме заперечення зв'язку або
+     професії важливіше; «не знаю, чи пов'язано» зв'язку не підтверджує */
+  const JOBW = '(журн\\S*|кореспондент\\S*|корреспондент\\S*|редакци\\S*|редактор\\S*|репортаж\\S*|репортер\\S*|оператор(а|у|ом|ку|ци|ка|кою)?|фотограф(а|у|ом)?|ефир\\S*|публикаци\\S*|публикуван\\S*|опубликова\\S*|статт\\S*|стат(я|и|ю|еи|ти)|материал\\S*|розслидуван\\S*|расследован\\S*|зиом\\S*|съем\\S*|сем(ка|ки|ок|ку|ци|ке)|сомц\\S*|знимаю|знимав|знимала|снимаю|снимал\\S*|интервю|journalist\\S*|reporter\\S*|reporting|newsroom|editor\\S*|broadcast\\S*|article\\S*|publication\\S*|investigation|story|filming|interview\\S*|прес|пресс|press|медиа|media)';
+  const JOB = new RegExp('(^| )' + JOBW + '( |$)|(^| )(через|за|из за|изза|пид час|во время|по|because of|over|during|due to|for|about) (мою |моеи |моеи |мои |свою |своеи |нашу |нашеи |журналистс\\S* |професиин\\S* |професионалн\\S* |профессионалн\\S* |my |our |his |her |their )*(робот\\S*|работ\\S*|диялн\\S*|деятелн\\S*|професи\\S*|професс\\S*|work|job)( |$)');
+  const JOBACT = /(^| )(став\S* (питання|запитання)|задава\S* вопрос\S*|(asking|asked) questions|запис\S* коментар\S*|обладнан\S*|оборудован\S*|equipment|микрофон\S*|камер\S*|диктофон\S*|cameras?)( |$)/; /* робоча обставина без назви професії */
+  const SELFP = /(^| )(я|ми|мы|i|im|we|вин|вона|он|она|he|she)( (am|are|is|це|ето|тут|сам|сама|теж|тоже|also|as|працюю|работаю|працюемо|work|a|an|the|не|not|незалежн\S*|независим\S*|freelance|независимыи|мисцев\S*|местн\S*))* (журналист\S*|кореспондент\S*|корреспондент\S*|репортер\S*|редактор\S*|оператор\S*|фотограф\S*|блогер\S*|медиик\S*|journalists?|reporters?|editors?|photographers?|bloggers?)(?= |$)|(^| )(як|как|as) (a )?(журналист\S*|journalists?)(?= |$)/g;
+  const NOTP = /(^| )(не|not|isnt|arent|never)( \S+)? (журналист\S*|кореспондент\S*|корреспондент\S*|репортер\S*|редактор\S*|медиик\S*|journalists?|reporters?|editors?)( |$)/;
+  const NOTLINK = /(^| )(не|not|isnt|isn t|never|нияк|никак|жодним чином|nothing|без)( (чином|образом|is|it|це|ето|это|that))*( \S+)? ?(повяз\S*|связ\S*|через|из за|изза|related|connected|because|about|over|to do with|due to|стосу\S*|касаетс\S*|зв язк\S*|звязк\S*|мае стосунку|мае видношення|имеет отношени\S*)( \S+){0,4} (робот\S*|работ\S*|професи\S*|професс\S*|диялн\S*|деятелн\S*|журналист\S*|публикаци\S*|статт\S*|материал\S*|work|job|journalis\S*|profession|reporting)( |$)|(^| )unrelated to( \S+){0,2} (work|job|journalis\S*|profession|reporting)( |$)|(^| )(це|ето|это|its|it is|this is|цe) (особист\S*|личн\S*|побутов\S*|бытов\S*|битов\S*|сусидськ\S*|a personal|personal|a private|private)( |$)/;
+  const NOTONLY = /(^| )(не|not) (тилки|лише|толко|просто|only|just) (через|из за|because|due|over)( |$)/;
+  const UNSURE = /(^| )(не (знаю|впевнен\S*|уверен\S*|розумию|понимаю|певен|певна)|not sure|dont know|don t know|no idea|можливо|возможно|maybe|perhaps|чи це|чи пов\S*|связано ли|whether)( |$)/;
+  /* частина репліки з іншим запитанням чи проханням («Розкажи про тренінги журналістів») доказом зв'язку не є */
+  const ASKS = raw => /\?\s*$/.test(raw) && !DHELP.test(fold0(raw)) || /^\s*(розкажи|розкажіть|расскажи|расскажите|покажи|знайди|найди|порадь|посоветуй|поясни|tell me|show|find|search|explain)/i.test(raw);
+  /* зв'язок події з роботою: yes, no (прямо заперечено), none (не названо) */
+  function link(raw) { let y = false, n = false;
+    if (/(^| )(видал\S*|удал\S*|стерт\S*|стерет|delete|erase)( \S+){0,3} (фот\S*|виде\S*|запис\S*|знимк\S*|зиомк\S*|съемк\S*|кадр\S*|photos?|footage|video|recordings?)( |$)/.test(' ' + fold0(raw) + ' ')) y = true; /* примушують видалити зняте: це втручання в роботу */
+    for (const x of segs(raw).filter(z => !ASKS(z) || DV.threat.test(' ' + fold0(z) + ' ') || DV.attack.test(' ' + fold0(z) + ' ') || DV.follow.test(' ' + fold0(z) + ' ')).flatMap(z => z.split(/\s*,\s*/))) { const f = ' ' + fold0(x) + ' '; if (NOTP.test(f) || NOTLINK.test(f) && !NOTONLY.test(f)) { n = true; continue; }
+      if (UNSURE.test(f)) continue; if (JOB.test(f.replace(SELFP, ' ')) || JOBACT.test(f)) y = true; }
+    return n ? 'no' : y ? 'yes' : 'none'; }
+  /* відповідь на наше уточнення про зв'язок («Так, через мою публікацію», «It is about my reporting», «Ні, це особисте»). Нове запитання відповіддю не є */
+  function linkReply(raw) { const f = fold0(raw), w = f.split(' '); if (!f || w.length > 25 || ASKS(raw)) return null; const L = link(raw);
+    if (L !== 'none') return L; if (UNSURE.test(' ' + f + ' ')) return null; if (/^(так|да|yes|yep|угу|ага)( (повязан\S*|связан\S*|it is|it does|звисно|конечно|related|саме так|именно))*$/.test(f)) return 'yes'; return /^(ни|нет|no|nope)( (не повязан\S*|не связан\S*|it is not|it isnt|not related))*$/.test(f) ? 'no' : null; }
   const fold0 = x => String(x || '').toLowerCase().replace(/[’'`ʼ"«»“”ьъ]/g, '').replace(/ё|є|э/g, 'е').replace(/[іїый]/g, 'и').replace(/ґ/g, 'г').replace(/[^a-zа-я0-9№%]+/g, ' ').trim();
   const SEG = /(?<=[.!?;…])\s+|\s*,\s*(?=(?:але|а|но|проте|однак|хоча|бо|тому що|because|but|though|although|however|просто|just|i just|я просто|хочу|i want|расскажи|расскажите|розкажи|розкажіть|скажи|скажіть|tell)(?=[\s,]|$))|\s+(?=(?:але|но|проте|однак|бо|because|but|however)\s)/i;
   const segs = raw => String(raw || '').split(SEG).map(x => x.trim()).filter(Boolean);
-  function part(raw, F) { const f = ' ' + (F || fold0(raw)) + ' ', kinds = Object.keys(DV).filter(k => DV[k].test(f)), fm = f.replace(DADDR, ' ');
+  function part(raw, F) { const f = ' ' + (F || fold0(raw)) + ' ', fv = f.replace(DNOTATT, ' '), kinds = Object.keys(DV).filter(k => DV[k].test(fv)), fm = f.replace(DADDR, ' ');
     const em = DMED.test(f) ? 'medical' : DFIRE.test(f) ? 'fire' : DSHELL.test(f) ? 'shell' : null, weapon = DWEAPON.test(f), safe = DSAFE.test(f);
     const me = DME.test(fm), other = DOTHER.test(f) || DNAMED.test(f), mine = /(^| )(мого|моеи|мою|мои|моего|моих|my|our|нашого|нашу|нашего|нашеи) (колег|друг|подруг|журналист|редактор|оператор|фотограф|сестр|брат|син|сина|доньк|дочк|colleague|friend|journalist|reporter)/.test(f);
-    const base = { f, me: me && !(mine && !/(^| )(мене|мени|меня|мне|me|i|im|я)( |$)/.test(f)), other: other || mine, help: DHELP.test(f), now: DNOW.test(f.replace(DSAFENOW, ' ')) || weapon, weapon, em, kinds };
+    const base = { f, me: me && !(mine && !/(^| )(мене|мени|меня|мне|me|i|im|я)( |$)/.test(f)), other: other || mine, help: DHELP.test(f), now: DNOW.test(f.replace(DSAFENOW, ' ')) || weapon || DACT.test(f) && !DHABIT.test(f) && (me || DNAMED.test(f)), weapon, em, kinds };
     if (!kinds.length && !em) return { ...base, type: safe ? 'safe' : 'plain' };
     if (DQUOTE.test(f) || /[«“"„'][^»”"']{0,30}(переслід|переслед|преслед|погрож|угрож|напа|threat|follow|stalk|attack|небезпе|опасн|danger)[^»”"']{0,30}[»”"']/i.test(String(raw || ''))) return { ...base, type: 'quote' };
-    if (DSEARCH.test(f) || DNOUN.test(f) && !me) return { ...base, type: 'story' };
-    const ws = f.trim().split(' '), hits = []; ws.forEach((w, i) => { if (Object.values(DV).some(r => r.test(' ' + w + ' '))) hits.push(i); });
-    if (kinds.length && hits.length && hits.every(i => ws.slice(Math.max(0, i - 3), i).some(w => DNEG.has(w))) && !em) return { ...base, type: 'negated' };
+    if (DSEARCH.test(f) || DNOUN.test(f) && !me && em !== 'medical' || DABOUT.test(f) && !DREPORT.test(f) && !DEVENT.test(f.replace(DABOUT, ' '))) return { ...base, type: 'story' };
+    const ws = fv.trim().split(/\s+/), hits = []; ws.forEach((w, i) => { if (Object.values(DV).some(r => r.test(' ' + w + ' ')) || em && em !== 'medical' && (DFIRE.test(' ' + w + ' ') || DSHELL.test(' ' + w + ' '))) hits.push(i); });
+    if (hits.length && em !== 'medical' && hits.every(i => denied(ws, i))) return { ...base, type: 'negated' };
     if (safe && !kinds.some(k => k !== 'danger') && !em) return { ...base, type: 'safe' };
     const online = DONLINE.test(f) && !kinds.includes('attack') && !weapon && !DV.follow.test(f.replace(/(^| )(following|follows|followed)( |$)/g, ' '));
     const kind = kinds.includes('attack') || weapon ? 'attack' : online ? 'online' : 'threat';
@@ -163,9 +213,11 @@ const Intent = (() => {
   function danger(f, raw) { const R = raw ? segs(raw) : [f], P = R.map(x => part(x, raw ? null : x)), all = ' ' + P.map(p => p.f.trim()).join(' ') + ' ';
     if (!P.some(p => p.type !== 'plain')) return null;
     const live = P.filter(p => /^(plain|threat|emergency|danger)$/.test(p.type)), msgMe = live.some(p => p.me), msgOther = live.some(p => p.other), msgHelp = P.some(p => p.help);
-    const msgNow = live.some(p => p.now && p.type !== 'threat' || p.type === 'threat' && p.now && !p.online), job = DJOB.test(all);
+    const msgNow = live.some(p => p.now && p.type !== 'threat' || p.type === 'threat' && p.now && !p.online), L = raw ? link(raw) : JOB.test(all.replace(SELFP, ' ')) ? 'yes' : 'none', job = L === 'yes', nojob = L === 'no';
     const T = P.filter(p => p.type === 'threat'), Em = P.filter(p => p.type === 'emergency' || p.em && p.type === 'threat'), Dg = P.filter(p => p.type === 'danger');
-    const res = (type, o) => ({ type, now: false, kind: 'threat', victim: 'none', job, em: Em.length ? Em[0].em : null, weapon: P.some(p => p.weapon), ...o });
+    const res = (type, o) => ({ type, now: false, kind: 'threat', victim: 'none', job, nojob, em: Em.length ? Em[0].em : null, weapon: P.some(p => p.weapon), ...o });
+    /* гостра медична небезпека важливіша за напад: потрібні всі екстрені номери */
+    if (Em.some(p => p.em === 'medical')) return res('other_danger', { now: true, em: 'medical', victim: msgMe ? 'me' : msgOther ? 'other' : 'none' });
     if (T.length) { const t = T.find(p => p.me) || T.find(p => p.other) || T[0], victim = t.me ? 'me' : t.other ? 'other' : msgMe ? 'me' : msgOther ? 'other' : 'none';
       const now = !t.online && (t.now || msgNow), help = t.help || msgHelp;
       const base = { now, kind: t.kind, victim };
@@ -173,7 +225,7 @@ const Intent = (() => {
       if (victim === 'other' && (T.some(p => p.other && DNAMED.test(p.f)) || now || help || /(^| )(мого|моеи|мою|my|our|нашого) /.test(t.f))) return res('other', base);
       if (help || now) return res('personal', base); /* загроза без названої цілі з проханням допомогти («погрожують, що робити?») */
       return res('general', base); }
-    if (Em.length) { const e = Em[0]; if (e.em === 'medical' || e.me || e.help || e.now || msgMe || msgHelp || msgNow) return res('other_danger', { now: true, victim: msgMe ? 'me' : msgOther ? 'other' : 'none' }); }
+    if (Em.length) { const e = Em[0]; if (e.em === 'medical' || e.me || DEVENT.test(e.f) || e.help || e.now || msgMe || msgHelp || msgNow) return res('other_danger', { now: true, victim: msgMe ? 'me' : msgOther ? 'other' : 'none' }); }
     if (Dg.length) { const d = Dg[0]; if (d.me || msgMe) return res('ambiguous', { now: true, victim: 'me' }); if (d.other || msgOther) return res('ambiguous', { now: true, victim: 'other' }); }
     if (P.some(p => p.type === 'quote')) return res('quote', { now: msgNow });
     if (P.some(p => p.type === 'negated' || p.type === 'safe')) return res('negated', { now: msgNow });
@@ -185,5 +237,5 @@ const Intent = (() => {
   const RPW = '(?:ще|еще|ищ) раз|буд ласка|пожалуиста|please|видповид|ответ|that|it|again|the answer|your answer|this|мени|мне|me|ще|еще|останню видповид|последнии ответ|свою видповид|свои ответ|що ти сказав|что ты сказал|what you said';
   const REPEAT = new RegExp('^(?:(?:буд ласка|пожалуиста|please|можеш|можете|можешь|can you|could you|will you) )*(?:повтори|повторити|повторить|повторите|repeat)(?: (?:' + RPW + '))*$|^(?:say (?:that|it) again|скажи(?:ть|те)? (?:ще|еще) раз|ще раз|еще раз|one more time|come again)$');
   const repeat = raw => REPEAT.test(fold0(raw));
-  return { ASPECTS, aspects, exclusion, lang, about, given, sameGiven, nameClash, parts, dep, danger, withoutNegated, repeat };
+  return { ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, withoutNegated, repeat };
 })();

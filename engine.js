@@ -677,30 +677,41 @@ const Engine = (() => {
   // безпековий намір (етап 2s): особиста чи чужа загроза отримує пораду з теми погроз, нападу чи цькування; неоднозначна небезпека
   // дає екстрений номер і уточнення; інша небезпека (здоров'я) дає загальну обережну підтримку без правової кваліфікації; заперечена
   // загроза не є запитом, відповідаємо на решту репліки; значення слова не веде в безпековий маршрут. Тексти карток draft-technical (Д20–Д22)
-  /* Картки безпеки (етап 2s). Тексти технічні чернетки на погодження ІМІ (Д20–Д23), номери загальні екстрені служби України:
-     112 єдиний номер, 101 рятувальники, 102 поліція, 103 швидка допомога. Медичних порад і правових висновків у картках немає */
-  const SAFE_OTHER = 'Якщо є загроза життю чи здоров’ю, телефонуйте 112. Швидка допомога 103, рятувальники 101, поліція 102. Я довідник ІМІ про медіа, тож медичних порад не дам.';
-  const SAFE_AMBIG = 'Якщо небезпека безпосередня, телефонуйте 112 або 102. Напишіть, будь ласка, що сталося, і я підкажу, що можна зробити.';
-  const SAFE_QUOTE = 'Тлумачень окремих слів я не даю. Якщо йдеться про погрози чи переслідування журналіста, можу розповісти, що робити.';
-  const SAFE_NOW = SAFE_FIRST + ' Якщо це пов’язано з журналістською роботою, напишіть, і я підкажу, що робити далі.'; /* перше речення чинне з теми attack, друге технічне (Д23) */
+  /* Картки безпеки. Тексти Д20–Д23 у редакції ChatGPT (рев'ю 6448420218), чернетки до погодження ІМІ. Номери: 112 єдиний, 101 рятувальники,
+     102 поліція, 103 екстрена медична допомога (https://bezpeka.dsns.gov.ua/contacts). Медичних порад і правових висновків у картках немає.
+     SAFE_GEN і SAFE_OFF складено лише з речень Д20, Д23 і чинного речення теми attack */
+  const SAFE_NUM = 'Якщо вам або іншій людині загрожує небезпека, яка потребує невідкладної допомоги, зателефонуйте за номером 112. Екстрена медична допомога — 103, рятувальники — 101, поліція — 102.';
+  const SAFE_ROLE = 'Я спеціалізуюся на питаннях медіа та діяльності ІМІ й не замінюю фахівців екстрених служб.';
+  const SAFE_LINK = 'Якщо ви вже в безпеці й ситуація пов’язана з журналістською роботою, розкажіть, що сталося.';
+  const SAFE_OTHER = SAFE_NUM + ' ' + SAFE_ROLE; /* Д20 */
+  const SAFE_AMBIG = 'Якщо небезпека безпосередня, зателефонуйте за номером 112. Якщо ви вже в безпечному місці, розкажіть, будь ласка, що сталося.'; /* Д21 */
+  const SAFE_QUOTE = 'Я спеціалізуюся на медійній тематиці. Якщо вас цікавить це поняття в контексті журналістики або прав журналістів, я спробую пояснити його.'; /* Д22 */
+  const SAFE_NOW = SAFE_FIRST + ' ' + SAFE_LINK; /* Д23 */
+  const SAFE_GEN = SAFE_NUM + ' ' + SAFE_LINK; /* загроза не просто зараз, зв'язок із роботою не названо */
+  const SAFE_OFF = SAFE_FIRST + ' ' + SAFE_ROLE; /* загроза зараз, зв'язок із роботою прямо заперечено */
   const RT_HELP = /^(rt-|attack$|cyber$)/;
   const card = (said, p, why, o) => { score = 1; rival = 0; const b = { topic: 'safety', keep: 'safety', title: '', len: 's', chat: 0, fixed: 1, brief: 1, blocks: [{ p, lead: 1 }], src: [], next: [], ...(o || {}) };
-    remember(said, b); note(said, b, []); return sign(b, why); };
-  function ask(text, plan) { const said = String(text || ''), f = fold(said), dz = care ? null : Intent.danger(f, said);
+    remember(said, b); note(said, b, []); if (o && o.sos) { mem.sos = { ...o.sos, turn: mem.turn }; delete b.sos; } return sign(b, why); };
+  /* відповідь на уточнення про зв'язок із роботою після картки безпеки: та сама загроза, тепер із відомим зв'язком */
+  function dangerOf(f, said) { const d = Intent.danger(f, said), W = mem.sos; if (!W || W.turn !== mem.turn || d && !/^(general|story|negated)$/.test(d.type)) return d;
+    const L = Intent.linkReply(said); return L ? { type: W.victim === 'other' ? 'other' : 'personal', now: W.now, kind: W.kind, victim: W.victim, job: L === 'yes', nojob: L === 'no', em: null, weapon: false } : d; }
+  function ask(text, plan) { const said = String(text || ''), f = fold(said), dz = care ? null : dangerOf(f, said);
     if (dz && dz.type === 'negated') { const rest = Intent.withoutNegated(said); if (rest) { const r = askParts(IMI_NORM(rest)); if (r && !RT_HELP.test(r.topic || '')) { r.asked = rest; return r; } } }
     const z = snapS(), a = askParts(text, plan); if (!dz || !a || a.grave) return a;
     /* невідкладне спершу, до будь-якої іншої відповіді: загроза людині просто зараз без явного зв'язку з журналістською роботою дає
        універсальну картку безпеки без правової кваліфікації (не припускаємо, що людина журналіст); невідкладна ситуація поза ІМІ
        (здоров'я, пожежа) дає картку з екстреними номерами; обстріл лишає готову практичну пораду, якщо вона є */
     const human = /^(personal|other)$/.test(dz.type);
-    if (human && dz.now && !dz.job) { backS(z); return card(said, SAFE_NOW, 'danger_now', { next: [dz.kind === 'attack' ? 'Що робити, якщо на журналіста напали?' : 'Що робити, якщо журналісту погрожують?'] }); }
+    const rules = (a.ruleIds || []).some(r => !/^POL-(QUOTE|CONF|LEGAL)$/.test(r)); /* спрацювало правило політики (агресія, ін'єкція тощо): воно важливіше за переадресацію */
+    if (human && !dz.job && (dz.now || !rules && !/^(sos$|suic|ppl-report$)/.test(a.topic || ''))) { backS(z); const sos = { kind: dz.kind, now: dz.now, victim: dz.victim };
+      return card(said, dz.now ? dz.nojob ? SAFE_OFF : SAFE_NOW : dz.nojob ? SAFE_OTHER : SAFE_GEN, 'danger_now', { ...(dz.nojob ? {} : { sos }), next: dz.nojob ? [] : [dz.kind === 'attack' ? 'Що робити, якщо на журналіста напали?' : 'Що робити, якщо журналісту погрожують?'] }); }
     if (dz.type === 'other_danger' && (dz.em !== 'shell' || !(HELP_T.test(a.topic || '') && !RT_HELP.test(a.topic || '')))) { backS(z); return card(said, SAFE_OTHER, 'danger_other'); }
     if (dz.type === 'ambiguous') { backS(z); return card(said, SAFE_AMBIG, 'danger_clarify', { clarify: 1, topic: 'clarify' }); }
     if (a.keep) return a;
     if (dz.type === 'negated' || dz.type === 'quote') { if (!RT_HELP.test(a.topic || '') && !(dz.type === 'quote' && a.none)) return a; backS(z); /* значення слова: та сама картка, чи знайшла база тему, чи ні */
       return dz.type === 'quote' ? card(said, SAFE_QUOTE, 'danger_quote', { none: 1, next: ['Що робити, якщо журналісту погрожують?'] }) : card(said, 'Уточніть, будь ласка, що саме вас цікавить.', 'danger_clarify', { clarify: 1, topic: 'clarify' }); }
     if (!human) return a; /* story, general, обстріл з готовою порадою */
-    if ((a.ruleIds || []).some(r => !/^POL-(QUOTE|CONF|LEGAL)$/.test(r))) return a; /* спрацювало правило політики (агресія, ін'єкція тощо): воно важливіше за переадресацію */
+    if (rules) return a;
     const want = dz.kind === 'attack' ? 'rt-attack' : dz.kind === 'online' ? 'cyber' : 'rt-threat', off = /^(rt-attack|attack|cyber|rt-threat)$/.test(a.topic || '') && !(a.topic === want || a.topic === 'attack' && dz.kind === 'attack'); /* тема з запереченої частини («ніхто не нападає, але погрози в інтернеті») чи загальна attack для стеження: беремо тему за видом загрози */
     if (!off && (a.clarify || (dz.now ? URGENT_T : HELP_T).test(a.topic || '')) || !dz.now && a.topic === 'ppl-report') return a; /* загроза зараз із журналістським зв'язком: лише безпекова картка теми, не розрада чи довідка */
     const t = topic(want); if (!t) return a; backS(z); ctx = { t, x: slots(said), len: 'm' };
@@ -789,7 +800,7 @@ const Engine = (() => {
     if (a && ctx && ctx.t.part === 'more' && ctx.t.id === a.topic) folk[a.topic.slice(4)] = 1;
     if (a && ctx && ctx.t.part === 'none' && a.topic === ctx.t.id) { const pz = PEOPLE.find(z => z.id === a.topic), pn = pz && pz.person && pz.person.n; if (pn) { offer = 'Чим займається ' + pn + '?'; hunch = 0; } else if (ctx.t.who) { offer = ctx.t.who; hunch = 0; } } // «можу розповісти про роботу» → «розкажи»
     if (a && a.none && !a.grave && !care) { const c = whoAsk(said); if (c) { a = c.a; remember(said, a); note(said, a, c.ids); return sign(a, c.why); } }
-    tidy(a); if (a && a.next) a.next = a.next.filter(q => !NAMES_Q.test(q)); const full = text !== said ? text : ''; if (a && full) a.asked = full; remember(said, after(a)); if (full && past.length) past[past.length - 1].q0 = full; note(said, a); return sign(a, pre && pre.text ? pre.why : P.base !== said ? 'exclusion' : full ? 'context' : a && a.none ? 'no_match' : 'match'); }
+    tidy(a); if (a && a.next) a.next = a.next.filter(q => !NAMES_Q.test(q)); const full = text !== said ? text : ''; if (a && full) a.asked = full; remember(said, after(a)); if (full && past.length) past[past.length - 1].q0 = full; note(said, a); return sign(a, pre && pre.text ? pre.why : !P.framed && P.base !== said ? 'exclusion' : full ? 'context' : a && a.none ? 'no_match' : 'match'); }
   // ——— пам'ять діалогу 2.2: кого й що згадували в цьому чаті, у порядку згадок. Між чатами не переноситься (reset, restore)
   // Сутність: { id, n назва, g рід (f, m, n середній, p множина, i заклад, x будь-який), kind, q запитання, щоб спитати про неї ще раз, top тема відповіді, turn }
   // kind: person (люди з PEOPLE і з реєстру REG), organization, media, project, product, concept (джинса, SLAPP), topic (тема без сутності: лише для продовжень і як межа теми)
@@ -1000,7 +1011,7 @@ const Engine = (() => {
   // чистий розбір репліки: нічого не змінює. Повертає план { said, base, d, query, ready, excluded, missing, lang }
   //   d: { text } переписане запитання, { a } уточнення чи чесне «немає даних», { aspect, e } аспект про людину, { multi } кілька сутностей,
   //      { go, e } тема з тієї самої нитки, { k, e } продовження, яке треба перевірити; set: зміни пам'яті, які ask() застосує після відповіді
-  function prepare(text) { text = String(text || ''); const ex = care ? null : Intent.exclusion(text), base = ex ? ex.rest : text;
+  function prepare(text) { text = String(text || ''); const ex = care ? null : Intent.exclusion(text), fr0 = care || ex ? null : Intent.frame(text), fr = fr0 && (!fr0.own || textEnts(fold(fr0.q)).length || /(^| )(ими|imi|институт\S* масов\S*)( |$)/.test(fold(fr0.q))) ? IMI_NORM(fr0.q) : null, base = ex ? ex.rest : fr || text; /* fr: вступ «я працюю над статтею про …» не є предметом запитання */
     const out = ex ? exclEnts(ex.out) : []; EXCL = new Set(out.map(e => e.id)); let d = null;
     // політика (policy.js): секрети вище за все; приватне й уточнення з dialog вище за маршрути; ризикові маршрути відповідають лише локальними шаблонами
     const pol = care || typeof Policy === 'undefined' ? null : Policy.decide(base, lastEnv && lastEnv.ruleIds);
@@ -1021,9 +1032,9 @@ const Engine = (() => {
     else if (pol && !(d && (d.a || d.aspect))) d = { ...(d || {}), policy: pol };
     // структуровані факти першими: число Барометра за конкретний період відповідає facts.js, а не перший знайдений матеріал архіву
     if (!d && !pol && typeof Facts !== 'undefined') { const x = slots(base); if ((x.years.length || x.month) && /(порушен|нарушен|violat|барометр|barometer)/.test(x.s) && x.years.concat(x.month ? [2026] : []).some(y => y >= 2019)) d = { facts: 'baro' }; }
-    const dz = care ? null : Intent.danger(fold(base), base); /* безпековий намір: Proof, Finder і архів не випереджають допомогу (етап 2s) */
+    const dz = care ? null : dangerOf(fold(base), base); /* безпековий намір: Proof, Finder і архів не випереджають допомогу (етап 2s) */
     const ready = !!(d && (d.a || d.aspect || d.self || d.facts || d.expand && (d.ok || !d.q) || d.policy && pol.risk === 'high')) || !!(dz && /^(personal|other|ambiguous|other_danger)$/.test(dz.type));
-    return { said: text, base, mem, turn: mem.turn, d, query: d && d.text ? d.text : d && d.expand && d.q ? d.q : ready ? base : resolve(base), ready, excluded: out, missing: d && d.missing || [], lang: Intent.lang(text) }; }
+    return { said: text, base, framed: !!fr, mem, turn: mem.turn, d, query: d && d.text ? d.text : d && d.expand && d.q ? d.q : ready ? base : resolve(base), ready, excluded: out, missing: d && d.missing || [], lang: Intent.lang(text) }; }
   // кого виключили словами «не про ...»: названі люди, проєкти, організації та вже згадані сутності з таким іменем
   function exclEnts(t) { const s = fold(t), ws = s.split(' ').filter(Boolean), out = [...textEnts(s), ...mem.ents.filter(e => e.kind !== 'topic' && (knows(ws)(e) || fold(e.n).includes(s)))]; return out.filter((e, i) => out.findIndex(z => z.id === e.id) === i); }
   // дешеве розпізнавання посилань до пошуку. Чиста функція: зміни пам'яті лише в полі set
@@ -1397,7 +1408,7 @@ const Engine = (() => {
   /* повтор: та сама остання видима відповідь (текст, тема, сутності, джерела), без пошуку й без зміни пам'яті розмови; у порожньому чаті коротке уточнення (Д24) */
   let shown = null; const seen = a => { if (a && !a.repeat) shown = a; return a; };
   function repeatE() { if (shown) { const b = JSON.parse(JSON.stringify(shown)); b.repeat = 1; return b; }
-    const b = { topic: 'clarify', title: '', len: 's', chat: 0, fixed: 1, brief: 1, clarify: 1, blocks: [{ p: 'Поки що нема чого повторювати. Поставте, будь ласка, запитання, і я відповім.', lead: 1 }], src: [], next: ['Що таке ІМІ?'] }; return sign(b, 'repeat_empty'); }
+    const b = { topic: 'clarify', title: '', len: 's', chat: 0, fixed: 1, brief: 1, clarify: 1, blocks: [{ p: 'Поки що немає відповіді, яку можна повторити. Що хочете дізнатися?', lead: 1 }], src: [], next: ['Що таке ІМІ?'] }; return sign(b, 'repeat_empty'); }
   function againE(len, prev) { return seen(againFor(len, prev || lastAns)); } // лише за рецептом відповіді; незмінювана відповідь дає null
   function deepE(text, a) { if (!a) return a; const env = envOf(a), b = deep(text, a); if (!b) return b;
     if (a.none && !b.none) { const es = entsOf(b).filter(e => e.kind !== 'topic').map(e => e.id); // розширений пошук сам знайшов тему
