@@ -231,6 +231,8 @@ const WORLD = [
 ].map(t => Object.assign(t, { m: t.m.filter(x => x[0]) }));
 TOPICS.push(...WORLD);
 // слова, з якими запитання радше про матеріали ІМІ, а не про політику
+/* які теми цього файла є людьми: для пам'яті розмови («розкажи про нього» після відповіді про політика) */
+const WORLD_PEOPLE = new Set('zel por kor svy shm dra syr zal bud khm ste yur ber kly tym yan tru bid van oba mac mer bur sta vdl cos rut xi luk put lav med len hit she ban'.split(' ').map(x => 'w-' + x));
 const WORLD_NOT = /(^| )(мап|карт(а|и|у|ои)|спис(ок|ку)|барометр|журналист|медиа|медий|сми( |$)|редакц|джинс|стандарт|новин|видан|издан|злочин(и|ив|ах|ами)?( |$)|преступлени|пропаганд|фейк|ими( |$)|оск( |$)|slapp|слап|цитув|цитир|писат|пишу|пишем|букв|литер|реклам|саит|канал|детектор|суспилн|нсжу|нацрад|барометр|порушен|нарушен|запит|запрос|баланс|слово росии|позици)/;
 const worldRx = (() => { const z = p => new RegExp('(?:^| )(?:' + p.replace(/\(\^\| \)/g, '').replace(/[іїйы]/g, 'и').replace(/[єэё]/g, 'е').replace(/ь/g, '') + ')');
   return WORLD.map(t => ({ t, re: z(t.re), role: t.role && z(t.role), need: t.need && z(t.need), name: t.t.toLowerCase().replace(/[іїйы]/g, 'и').replace(/[єэё]/g, 'е').replace(/ь/g, '').split(' ').pop() })); })();

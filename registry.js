@@ -273,6 +273,9 @@ const REG = (() => {
     org(n, o = {}) { prep(); const x = OR.find(z => z.n === n) || OR.find(z => z.keys.includes(F(String(n).replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim())); if (!x) return null; if (o.head) return orgHead(x, ''); if (o.url) return { host: host(x.url), src: [src(x.n, x.url)], n: x.n }; return orgCard(x, 0, o.rel ? 1 : 0); },
     media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
     latin, orgExact,
+    mediaNamed(t) { prep(); const f = ' ' + F(String(t).replace(/[«»"“”.,()?!]/g, ' ')).replace(/ +/g, ' ') + ' '; return [...new Set(MAP.filter(m => m.f.length > 3 && f.includes(' ' + m.f + ' ') && String(t).includes(m.n)).map(m => m.n))]; },
+    /* які організації каталогу названі в тексті запису (для «ця організація» після картки людини) */
+    orgsIn(t) { prep(); const f = ' ' + F(String(t).replace(/[«»"“”.,()?!]/g, ' ')).replace(/ +/g, ' ') + ' '; return OR.filter(o => o.keys.some(k => k.length > 2 && !GENERIC.test(k) && new RegExp('(^| )' + stem(k) + '( |$)').test(f))).map(o => o.n); },
     namesake(n, s) { prep(); const p = PP.find(p => p.n === n); if (!p) return null; const r = p.rows.find(r => !r[6]) || p.rows[0], w = F(r[0] + ' ' + r[2]).split(/[^a-zа-я0-9]+/).filter(x => x.length > 4); return { n, hit: orgIn(s, r[0]) || s.split(' ').some(x => x.length > 4 && !p.all.some(y => x.startsWith(y.slice(0, 4))) && w.some(y => y.slice(0, 6) === x.slice(0, 6))), q: `${n}, ${orgShow(r[0]).replace(/^.*\(([^)]+)\)$/, '$1')}` }; },
     /* яке медіа Мапи назване в тексті картки: найдовша назва в лапках (назви з внутрішніми лапками теж) */
     mediaOf(t) { prep(); return MAP.filter(m => String(t).includes('«' + m.n + '»')).map(m => m.n).sort((a, b) => b.length - a.length)[0] || null; },
