@@ -1,12 +1,13 @@
 /* Реєстр: Мапа рекомендованих медіа 2026-II (317 карток), Білий список 2026-I (18), люди та ролі, організації, фінансування ІМІ.
    Дані в regdata.js. Тут лише правила відповіді.
    REG.early(s) — повне ім'я людини з реєстру (до загального пошуку людей).
+   REG.peopleIn(s) — усі люди з реєстру, названі повним ім'ям (для запитань про кількох людей).
    REG.find(s, text) — фінансування, Мапа, Білий список, організації, люди за прізвищем. Повертає картку-тему або null. */
 const REG = (() => {
   const D = REGDATA, F = t => Engine.fold(t), U = 'https://map.detector.media/';
   const lc = s => /^[A-ZА-ЯІЇЄҐ]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
   const host = u => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
-  let N = 0; const S = (t, d, u) => { const k = 'rg' + (N++); SRC[k] = [t, d, u]; return k; };
+  const S = (t, d, u) => { const k = 'rg:' + u; SRC[k] = [t, d, u]; return k; }; // ключ з адреси: у збереженому чаті той самий ключ завжди означає те саме джерело
   const SRCKEY = {}; const src = (t, u, d = D.date) => SRCKEY[u] || (SRCKEY[u] = S(t, d, u));
   const card = (id, t, o, m = [], l = [], s = [], next = []) => ({ id: id + ':' + String(Array.isArray(o) ? o[0] : o).slice(0, 48), t, q: [], o: Array.isArray(o) ? o : [o], m: m.map(x => Array.isArray(x) ? x : [x]), l: (l.length ? l : /^reg-p/.test(id) && t ? ['Більше перевірених відомостей про це в мене немає, а вигадувати не буду.'] : []).map(x => Array.isArray(x) ? x : [x]), src: s, next, reg: 1 });
   const TYPE = { o: 'онлайн-медіа', t: 'телебачення', r: 'радіо', i: 'центр розслідувань' };
@@ -149,7 +150,7 @@ const REG = (() => {
   const SHARES = 'За річним звітом ІМІ за 2025 рік найбільша частка бюджету від Єврокомісії, 54,95%. Далі FCDO (11,54%), The Sigrid Rausing Trust (11,14%), Reporters Sans Frontières (6,43%), Посольство США в Україні (6,18%), n-ost (4,72%), МЗС Чеської Республіки (3,55%), Freedom House (1,06%) та Internews (0,23%).';
   const fc = (o, m, s) => card('reg-fund', 'Фінансування ІМІ', [o], m ? [m] : [], [], s || [IMIS], []);
   function funding(s, text) {
-    const imiCtx = IMIQ.test(s) || /^(хто|кто|звидки|откуда|за чии|чим|на що|who|imi)/.test(s) && s.split(' ').length <= 6;
+    const imiCtx = IMIQ.test(s) || /(^| )(медиабаз|медиа баз)/.test(s) || /^(хто|кто|звидки|откуда|за чии|чим|на що|who|imi|яки|какие)/.test(s) && s.split(' ').length <= 6;
     const d = DON.find(([re]) => re.test(s)), money = MONEY.test(s);
     if (/(звит|отчет|report)/.test(s) && /(линк|посилан|ссылк|кинь|скинь|дай)/.test(s) && !/(мап|бил\S* спис|барометр|монитор)/.test(s)) return fc('Звіти ІМІ зібрані в розділі «Звіти» на сторінці https://imi.org.ua/about. Найновіший оприлюднений річний звіт там за 2025 рік.', null, [IMIS]);
     if (!money && !(d && /(финансу|спонсор|донор|плат|грош|деньг|фундую|дае гроши|дают деньги|подтрим|пидтрим|вплива|влия)/.test(s))) return null;
@@ -248,6 +249,8 @@ const REG = (() => {
         if (L.every(x => !x.full) && same.length > 1) return card('reg-p', '', [`Людей з прізвищем ${same[0].n.split(' ').slice(-1)[0]} у моїх джерелах кілька, ${same.map(p => p.n).join(' і ')}. Кого саме ви маєте на увазі? Напишіть, будь ласка, ім’я.`], [], [], [], []);
         const full = L.find(x => x.full); if (full || L.length === 1) return personCard((full || L[0]).p, s); } }
       return null; },
+    // усі люди з реєстру, названі в тексті повним ім'ям (латиницею досить прізвища, якщо воно в реєстрі одне), крім тих, хто є в PEOPLE (їх знає engine). at: номер слова, щоб зберегти порядок згадок
+    peopleIn(s) { prep(); const t = lat(s).split(' '), en = /[a-z]{3}/.test(s); return people(s).filter(x => !x.p.known && (x.full || en && (SUR[x.p.sur] || []).length === 1)).map(x => ({ n: x.p.n, at: Math.max(0, t.findIndex(w => surHit(w, x.p.sur))) })); },
     stats() { prep(); return { map: MAP.length, wl: WL.length, people: PP.length, roles: PP.reduce((a, p) => a + p.rows.length, 0), orgs: OR.length }; },
   };
 })();
