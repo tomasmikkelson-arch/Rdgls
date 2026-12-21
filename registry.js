@@ -289,6 +289,8 @@ const REG = (() => {
     media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
     latin, orgExact, only,
     mediaHead(n) { prep(); const L = headRows([plainF(n)]); return L.length ? card('reg-o', n, [`У «${n}» ${L.slice(0, 2).map(([p, r]) => lc(r[2]) + ' ' + p.n).join(' і ')}.`], [`Так зазначено на офіційній сторінці ${host(L[0][1][4])}, перевірено ${D.date}.`], [], [src(n + ', команда', L[0][1][4])], []) : null; },
+    /* установи з рядків реєстру про людину (структуроване поле, а не текст картки) */
+    placesOf(n) { prep(); const p = PP.find(z => z.n === n); return p ? [...new Set(p.rows.map(r => r[0]))] : []; },
     mediaNamed(t) { prep(); const f = ' ' + F(String(t).replace(/[«»"“”.,()?!]/g, ' ')).replace(/ +/g, ' ') + ' '; return [...new Set(MAP.filter(m => m.f.length > 3 && f.includes(' ' + m.f + ' ') && String(t).includes(m.n)).map(m => m.n))]; },
     /* які організації каталогу названі в тексті запису (для «ця організація» після картки людини) */
     orgsIn(t) { prep(); const f = ' ' + F(String(t).replace(/[«»"“”.,()?!]/g, ' ')).replace(/ +/g, ' ') + ' '; return OR.filter(o => o.keys.some(k => k.length > 2 && !GENERIC.test(k) && new RegExp('(^| )' + stem(k) + '( |$)').test(f))).map(o => o.n); },

@@ -34,7 +34,7 @@ const Envelope = (() => {
     context: 'context', pronoun: 'context', ordinal: 'context', known_entity: 'context', plural: 'context', continuation: 'context',
     search: 'similar', deep_guess: 'similar', aspect_partial: 'similar',
     no_match: 'none', context_no_info: 'none', aspect_no_info: 'none',
-    policy: 'exact', policy_refusal: 'exact', policy_fallback: 'none', self: 'exact', unknown_entity: 'none', entity_mismatch: 'none', multi_part: 'exact', continuation_after: 'none', danger_other: 'weak', danger_now: 'weak', repeat_empty: 'none', danger_clarify: 'none', danger_quote: 'none', expand: 'exact', shorten: 'exact', unknown_referent: 'none',
+    policy: 'exact', policy_refusal: 'exact', policy_fallback: 'none', self: 'exact', unknown_entity: 'none', entity_mismatch: 'none', multi_part: 'exact', continuation_after: 'none', danger_other: 'weak', danger_now: 'weak', danger_next: 'weak', repeat_empty: 'none', danger_clarify: 'none', danger_quote: 'none', expand: 'exact', shorten: 'exact', unknown_referent: 'none',
     ambiguous_referent: 'none', ordinal_unresolved: 'none', pronoun_unresolved: 'none', continuation_unresolved: 'none', plural_unresolved: 'none',
   };
   const ID_FIELDS = ['entityIds', 'requestedEntityIds', 'resolvedEntityIds', 'missingEntityIds', 'excludedEntityIds'];
