@@ -24,6 +24,9 @@ const Pipeline = (() => {
   const graveOf = a => !!a.grave || SERIOUS.test(a.topic || '');
   async function ask(text, turns, opts = {}) {
     turns = turns || []; const last = turns[turns.length - 1], prev = last && last.a, plan = Engine.prepare(text);
+    if (plan.repeat) { const prev0 = [...turns].reverse().find(t => t && t.a); /* повтор: остання видима відповідь цього чату, без пошуку; працює й після відновлення чи з посилання */
+      if (prev0) { const r = JSON.parse(JSON.stringify(prev0.a)); r.repeat = 1; return { a: seal(r, 'repeat', plan), via: 'repeat', slow: false, grave: graveOf(r) }; }
+      const r = Engine.ask(text, plan); return { a: seal(r, 'engine', plan), via: 'engine', slow: false, grave: graveOf(r) }; }
     const ex = plan.d && plan.d.expand;
     if (plan.ready) { const a = Engine.ask(text, plan);
       // «подумай ще», «пошукай краще», «tell me more»: довша версія попередньої відповіді й розширений пошук за її запитанням, а не за словами команди

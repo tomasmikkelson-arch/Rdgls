@@ -111,42 +111,79 @@ const Intent = (() => {
   const WHATQ = /^(що таке|шо таке|что такое|what is|what's|what are|що це таке|что это такое)\s/i;
   function dep(t) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
     const L = t.split(SPLIT).map(x => x.trim()).filter(Boolean); return L.length === 2 && WHATQ.test(L[0]) && BACK.test(L[1]) && HEADQ.test(L[1]) ? L : null; }
-  /* Безпековий намір (етап 2s). Не слово, а тип запиту: особиста загроза, загроза іншій людині, заперечення, цитата чи значення слова,
-     розповідь або пошук, інша небезпека (здоров'я, пожежа, обстріл), неоднозначна небезпека. Окремо невідкладність (now) і вид загрози (kind).
-     f: текст після Engine.fold (і/ї/й→и, без ь і апострофів); raw: сирий текст для лапок. Повертає null, якщо загрозливих слів немає */
+  /* Безпековий намір (етап 2s). Не слово, а тип запиту, і не для всієї репліки разом, а для кожної смислової частини окремо
+     (речення; частини, розділені «але», «бо», «но», «but», «просто» тощо). Заперечення, згадка про безпеку однієї особи чи запитання
+     про слово стосуються лише своєї частини й не скасовують реальної загрози в іншій. Типи: personal, other (загроза людині), negated
+     (лише заперечені загрози чи «у безпеці» й інше запитання), quote (значення слова), story (розповідь чи пошук), other_danger
+     (невідкладна ситуація поза компетенцією ІМІ: здоров'я, пожежа, обстріл; em: medical, fire, shell), ambiguous (небезпека без
+     подробиць), general (напад чи загроза без потерпілого й без прохання допомогти). Окремо now (невідкладність), kind (attack, online,
+     threat), victim (me, other, none), job (явний зв'язок із журналістською роботою), weapon. f: текст після Engine.fold; raw: сирий текст */
   const DV = { attack: /(^| )(напал\S*|нападают|нападаю\S*|напад\S*|бют|бьют|быют|избива\S*|побил\S*|били|attack\S*|assault\S*|beat\S*|hit)( |$)/,
-    follow: /(^| )(переслиду\S*|преслед\S*|стежат\S*|стежит\S*|следят|следит|following|follows|followed|stalk\S*|chasing|chased)( |$)|(^| )за (мною|мнои) (хтос\S* |хтось |кто то |ктото |якис\S* |какои\S* |незнаиом\S* |незнайом\S* |чолов\S* |мужчин\S* )?(иде|идет|ходит\S*|бижит\S*|бежит|гнаст\S*|гонит\S*|ихав|едет|иде машин\S*)( |$)|(^| )(someone|somebody|a man|a car) (is )?(behind me|after me)( |$)/,
+    follow: /(^| )(переслиду\S*|преслед\S*|стежат\S*|стежит\S*|следят|следит|following|follows|followed|stalk\S*|chasing|chased)( |$)|(^| )за (мною|мнои)( \S+){0,2} (иде|идет|ходит\S*|бижит\S*|бежит|гнаст\S*|гонит\S*|ихав|едет|ида)( |$)|(^| )(иде|идет|ходит|бижит|бежит|гонит\S*|едет|ида)( \S+)? за (мною|мнои)( |$)|(^| )(someone|somebody|a man|a car) (is )?(behind me|after me)( |$)/,
     threat: /(^| )(погрож\S*|погроз\S*|угрож\S*|угроз\S*|залякув\S*|запугив\S*|threat\S*|вбит\S*|убит\S*|убют|kill\S*)( |$)/,
     danger: /(^| )(небезпец\S*|небезпек\S*|опасност\S*|опасно|danger\S*|unsafe)( |$)/ };
   const DNEG = new Set('не ни нихто никто никого ниякои ниякого ниякии никакои никакого никакои никакии без nobody noone not no dont doesnt isnt arent never none'.split(' '));
   const DQUOTE = /(що означае|что означает|означае слово|значення слова|значение слова|що таке слово|что такое слово|тлумачення|толкование|синоним|переклад слова|перевод слова|як перекласти|как перевести|what does .*mean|meaning of|define the word|definition of|the word )/;
   const DSEARCH = /(^| )(знаиди|наиди|найди|покажи|пошукаи|поищи|search|find|show)( |$)|(розкажи|расскажи|расскажите|розкажить|tell me) (про|о|об|about) (випадк|случа|истори|cases|stories)/;
   const DNOUN = /(^| )(статт\S*|стат(я|и|еи|ью)|материал\S*|истори\S*|випадк\S*|случа\S*|новин\S*|приклад\S*|articles?|stories|story|cases|news|examples?)( |$)/;
-  const DME = /(^| )(мене|мени|мною|меня|мне|мнои|me|i|im|я|нас|нам|нами|мого|моеи|мою|мои|моего|моеи|my)( |$)/;
+  const DME = /(^| )(мене|мени|мною|меня|мне|мнои|me|i|im|я|нас|нам|нами|мого|моеи|мою|мои|моии|моему|моему|моего|моих|my|our|нашии|нашеи|нашому)( |$)/;
   const DADDR = /(^| )(розкажи|розкажить|скажи|скажить|поясни|поясните|поясніть|покажи|расскажи|расскажите|скажи|скажите|объясни|объясните|tell|show|explain to|give) (мени|мне|нам|me|us)( |$)/g; /* «розкажи мені» звертання до бота, а не потерпілий */
   const DHELP = /(що (мени |нам )?(робити|зробити)|что (мне |нам )?(делать|сделать)|what (should|do|can) (i|we) do|what to do|help me|help us|допоможит|допоможи|помогите|помоги|куди (звертатис|звернутис|писати|дзвонити|бигти)|куда (обращат|обратит|звонит|бежат)|who (do|should|can) (i|we) (call|contact|tell)|кому (повидомити|звернутис|сообщит|писати|дзвонити|звонит))/;
-  const DNAMED = /(^| )(його|ии|ее|еи|него|неи|ним|him|her|колег\S*|colleague\S*|friend|друг\S*|друз\S*|подруг\S*|сестр\S*|брат\S*)( |$)/;
+  const DNAMED = /(^| )(вин|вона|воно|они|вони|он|она|оно|he|she|they|його|ии|ее|еи|него|неи|ним|him|her|колег\S*|colleague\S*|friend|друг\S*|друз\S*|подруг\S*|сестр\S*|брат\S*)( |$)/;
   const DOTHER = /(^| )(колег\S*|журналист\S*|редактор\S*|оператор\S*|фотограф\S*|друг\S*|подруг\S*|його|ии|ее|еи|него|неи|ним|неи|him|her|colleague\S*|journalist\S*|reporter\S*|friend)( |$)/;
-  const DSRC = /(стало зле|мени зле|мне плохо|мени погано|погано|плохо|хвор\S*|болит\S*|болить|серце|сердце|температур\S*|непритомн|sick|unwell|heart|pain|пожеж\S*|пожар\S*|( |^)fire( |$)|затоп\S*|flood|обстрил\S*|обстрел\S*|shelling|ракет\S*|тривог\S*|воздушн\S*|вибух\S*|взрыв\S*)/;
+  /* невідкладні ситуації поза компетенцією ІМІ: здоров'я, пожежа, обстріл. «Мені погано пишеться» не медична ситуація */
+  const DMED = /(стало (мени |мне )?(дуже |очень )?(зле|погано|плохо)|мени (дуже )?зле|мне (очень )?плохо(?! (пишет|получ|спит|понима))|мени (дуже )?погано(?! (пишет|виход|вдает|спит|розуми))|не можу дихати|не могу дишать|задиха\S*|cant breathe|can t breathe|cannot breathe|cant breath|серцев\S* напад|сердечн\S* приступ|heart attack|втрачаю свидомист|теряю сознани|непритомн\S*|без свидомост|кровотеч\S*|bleeding|инсульт|stroke|отруи\S*|отрав\S*|poison\S*|chest pain|i feel sick|feel unwell|im sick)/;
+  const DFIRE = /((^| )(пожеж\S*|пожар\S*|горить|горит|загоривс\S*|загорел\S*|задимлен\S*|smoke|fire)( |$)|on fire)/;
+  const DSHELL = /((^| )(обстрил\S*|обстрел\S*|shelling|вибух\S*|взрыв\S*|explosion\S*)( |$))/;
+  const DWEAPON = /(^| )(ножем|ножом|ниж|нож|knife|пистолет\S*|gun|зброя|зброею|оружи\S*|weapon|битою|битой|сокир\S*|топор\S*)( |$)/;
+  const DSAFE = /(^| )(у|в) (безпеци|безопасности)( |$)|(is|are|am|im|i m) safe|safe now/;
+  const DSAFENOW = /(^| )(зараз|сеичас|now|уже|вже|already)( \S+)? (у|в) (безпеци|безопасности)|(is|are|am|im) (now )?safe( now)?|safe now/g; /* «він зараз у безпеці»: «зараз» стосується безпеки, а не загрози */
   const DNOW = /(просто зараз|прямо зараз|прямо сеичас|right now|(^| )(зараз|сеичас|now)( |$)|пид дверима|под дверью|биля (мого |моеи |моих )?(дому|квартир\S*|пидизд\S*|будинку)|у (моего )?(дома|подъезда)|outside my|мени страшно|мне страшно|im scared|i m scared|i am scared)/;
   const DONLINE = /(соцмереж|соцсет|интернет|онлаин|online|телеграм|коментар|комментар|фейсбук|facebook|instagram|инстаграм|тикток|tiktok|в мережи|в сети|директ|direct|messages?|повидомлен|сообщени)/;
-  function danger(f, raw) { f = ' ' + String(f || '').trim() + ' '; const kinds = Object.keys(DV).filter(k => DV[k].test(f)); if (!kinds.length) return null;
-    const now = DNOW.test(f) && !/((^| )(у|в) (безпеци|безопасности)|is safe|are safe)/.test(f), kind = kinds.includes('attack') ? 'attack' : DONLINE.test(f) ? 'online' : 'threat', base = { now, kind };
-    if (DQUOTE.test(f) || /[«“"„'][^»”"']{0,30}(переслід|переслед|преслед|погрож|угрож|напа|threat|follow|attack|небезпе|опасн|danger)[^»”"']{0,30}[»”"']/i.test(String(raw || ''))) return { ...base, type: 'quote' };
+  /* явний зв'язок із журналістською роботою: без нього не припускаємо, що людина журналіст чи що загроза через професію */
+  const DJOB = /(^| )(журналист\S*|редакци\S*|редактор\S*|репортаж\S*|репортер\S*|ефир\S*|ефири|эфир\S*|публикаци\S*|публикац\S*|статт\S*|статтю|статью|статьи|материал\S*|розслидуван\S*|расследовани\S*|зиомк\S*|съемк\S*|семк\S*|знимаю|снимаю|journalist\S*|reporter\S*|reporting|newsroom|editor\S*|broadcast\S*|article\S*|прес|пресс|press)( |$)|(через|за) (мою|свою|нашу) (роботу|работу|діяльність|диялнист)|my (work|job)/;
+  const fold0 = x => String(x || '').toLowerCase().replace(/[’'`ʼ"«»“”ьъ]/g, '').replace(/ё|є|э/g, 'е').replace(/[іїый]/g, 'и').replace(/ґ/g, 'г').replace(/[^a-zа-я0-9№%]+/g, ' ').trim();
+  const SEG = /(?<=[.!?;…])\s+|\s*,\s*(?=(?:але|а|но|проте|однак|хоча|бо|тому що|because|but|though|although|however|просто|just|i just|я просто|хочу|i want|расскажи|расскажите|розкажи|розкажіть|скажи|скажіть|tell)(?=[\s,]|$))|\s+(?=(?:але|но|проте|однак|бо|because|but|however)\s)/i;
+  const segs = raw => String(raw || '').split(SEG).map(x => x.trim()).filter(Boolean);
+  function part(raw, F) { const f = ' ' + (F || fold0(raw)) + ' ', kinds = Object.keys(DV).filter(k => DV[k].test(f)), fm = f.replace(DADDR, ' ');
+    const em = DMED.test(f) ? 'medical' : DFIRE.test(f) ? 'fire' : DSHELL.test(f) ? 'shell' : null, weapon = DWEAPON.test(f), safe = DSAFE.test(f);
+    const me = DME.test(fm), other = DOTHER.test(f) || DNAMED.test(f), mine = /(^| )(мого|моеи|мою|мои|моего|моих|my|our|нашого|нашу|нашего|нашеи) (колег|друг|подруг|журналист|редактор|оператор|фотограф|сестр|брат|син|сина|доньк|дочк|colleague|friend|journalist|reporter)/.test(f);
+    const base = { f, me: me && !(mine && !/(^| )(мене|мени|меня|мне|me|i|im|я)( |$)/.test(f)), other: other || mine, help: DHELP.test(f), now: DNOW.test(f.replace(DSAFENOW, ' ')) || weapon, weapon, em, kinds };
+    if (!kinds.length && !em) return { ...base, type: safe ? 'safe' : 'plain' };
+    if (DQUOTE.test(f) || /[«“"„'][^»”"']{0,30}(переслід|переслед|преслед|погрож|угрож|напа|threat|follow|stalk|attack|небезпе|опасн|danger)[^»”"']{0,30}[»”"']/i.test(String(raw || ''))) return { ...base, type: 'quote' };
+    if (DSEARCH.test(f) || DNOUN.test(f) && !me) return { ...base, type: 'story' };
     const ws = f.trim().split(' '), hits = []; ws.forEach((w, i) => { if (Object.values(DV).some(r => r.test(' ' + w + ' '))) hits.push(i); });
-    const neg = i => ws.slice(Math.max(0, i - 3), i).some(w => DNEG.has(w));
-    if (hits.length && hits.every(neg)) return { ...base, type: 'negated' };
-    const fm = f.replace(DADDR, ' '), act = kinds.some(k => k !== 'danger'), me = DME.test(fm), other = DOTHER.test(f), help = DHELP.test(f), named = DNAMED.test(f);
-    if (DSRC.test(f) && !kinds.some(k => k === 'attack' || k === 'follow' || k === 'threat')) return { ...base, type: 'other_danger' };
-    if (DSEARCH.test(f) && !(me && now) || DNOUN.test(f) && !me) return { ...base, type: 'story' };
-    if (!act) return { ...base, type: me ? 'ambiguous' : 'story' };
-    const mine = /(^| )(мого|моеи|мою|мои|моего|моих|my|our|нашого|нашу|нашего|нашеи) (колег|друг|подруг|журналист|редактор|оператор|фотограф|сестр|брат|син|сина|доньк|дочк|colleague|friend|journalist|reporter)/.test(f);
-    if (me && !(mine && !/(^| )(мене|мени|меня|мне|me|i|im|я)( |$)/.test(f))) return { ...base, type: 'personal' };
-    if (mine || other && (named || now || help)) return { ...base, type: 'other' };
-    if (help || now) return { ...base, type: 'personal' }; /* загроза без названої цілі, але з проханням про допомогу («погрожують, що робити?»): людина питає про себе */
-    return { ...base, type: 'general' }; } /* загальне запитання про напад чи загрозу без потерпілого й без прохання допомогти («Хто напав на Україну?», «статистика нападів на журналістів»): маршрут не змінюється */
-  /* частини репліки без заперечених загроз: «Мене не переслідують, просто хочу дізнатися про Медіабази» → «просто хочу дізнатися про Медіабази» */
-  function withoutNegated(raw, fold) { const L = String(raw || '').split(/(?<=[.!?;])\s+|,\s*(?=(?:просто|але|а|но|just|but|i just|я просто|хочу|i want|расскажи|расскажите|розкажи|розкажіть|скажи|скажіть|tell)(?=\s|$))/i).map(x => x.trim()).filter(Boolean);
-    const keep = L.filter(x => { const d = danger(fold(x), x); return !d || d.type !== 'negated'; }); return keep.length && keep.length < L.length ? keep.join(' ') : null; }
-  return { ASPECTS, aspects, exclusion, lang, about, given, sameGiven, nameClash, parts, dep, danger, withoutNegated };
+    if (kinds.length && hits.length && hits.every(i => ws.slice(Math.max(0, i - 3), i).some(w => DNEG.has(w))) && !em) return { ...base, type: 'negated' };
+    if (safe && !kinds.some(k => k !== 'danger') && !em) return { ...base, type: 'safe' };
+    const online = DONLINE.test(f) && !kinds.includes('attack') && !weapon && !DV.follow.test(f.replace(/(^| )(following|follows|followed)( |$)/g, ' '));
+    const kind = kinds.includes('attack') || weapon ? 'attack' : online ? 'online' : 'threat';
+    if (kinds.some(k => k !== 'danger')) return { ...base, type: 'threat', kind, online };
+    if (em) return { ...base, type: 'emergency' };
+    return { ...base, type: 'danger' }; }
+  function danger(f, raw) { const R = raw ? segs(raw) : [f], P = R.map(x => part(x, raw ? null : x)), all = ' ' + P.map(p => p.f.trim()).join(' ') + ' ';
+    if (!P.some(p => p.type !== 'plain')) return null;
+    const live = P.filter(p => /^(plain|threat|emergency|danger)$/.test(p.type)), msgMe = live.some(p => p.me), msgOther = live.some(p => p.other), msgHelp = P.some(p => p.help);
+    const msgNow = live.some(p => p.now && p.type !== 'threat' || p.type === 'threat' && p.now && !p.online), job = DJOB.test(all);
+    const T = P.filter(p => p.type === 'threat'), Em = P.filter(p => p.type === 'emergency' || p.em && p.type === 'threat'), Dg = P.filter(p => p.type === 'danger');
+    const res = (type, o) => ({ type, now: false, kind: 'threat', victim: 'none', job, em: Em.length ? Em[0].em : null, weapon: P.some(p => p.weapon), ...o });
+    if (T.length) { const t = T.find(p => p.me) || T.find(p => p.other) || T[0], victim = t.me ? 'me' : t.other ? 'other' : msgMe ? 'me' : msgOther ? 'other' : 'none';
+      const now = !t.online && (t.now || msgNow), help = t.help || msgHelp;
+      const base = { now, kind: t.kind, victim };
+      if (victim === 'me') return res('personal', base);
+      if (victim === 'other' && (T.some(p => p.other && DNAMED.test(p.f)) || now || help || /(^| )(мого|моеи|мою|my|our|нашого) /.test(t.f))) return res('other', base);
+      if (help || now) return res('personal', base); /* загроза без названої цілі з проханням допомогти («погрожують, що робити?») */
+      return res('general', base); }
+    if (Em.length) { const e = Em[0]; if (e.em === 'medical' || e.me || e.help || e.now || msgMe || msgHelp || msgNow) return res('other_danger', { now: true, victim: msgMe ? 'me' : msgOther ? 'other' : 'none' }); }
+    if (Dg.length) { const d = Dg[0]; if (d.me || msgMe) return res('ambiguous', { now: true, victim: 'me' }); if (d.other || msgOther) return res('ambiguous', { now: true, victim: 'other' }); }
+    if (P.some(p => p.type === 'quote')) return res('quote', { now: msgNow });
+    if (P.some(p => p.type === 'negated' || p.type === 'safe')) return res('negated', { now: msgNow });
+    return res(P.some(p => p.type === 'story') ? 'story' : 'general'); }
+  /* частини репліки без заперечених загроз і без «у безпеці»: «Мене не переслідують, просто хочу дізнатися про Медіабази» → «просто хочу дізнатися про Медіабази» */
+  function withoutNegated(raw) { const L = segs(raw), keep = L.filter(x => !/^(negated|safe)$/.test(part(x).type)); return keep.length && keep.length < L.length ? keep.join(' ') : null; }
+  /* Повтор останньої видимої відповіді (етап 2s, день 2): «Повтори», «Повтори ще раз», «Повтори відповідь», «Повтори, будь ласка»,
+     «Repeat that», «Повтори ещё раз». Лише сама команда: «Повтори статтю 345-1» з власним змістом командою не є */
+  const RPW = '(?:ще|еще|ищ) раз|буд ласка|пожалуиста|please|видповид|ответ|that|it|again|the answer|your answer|this|мени|мне|me|ще|еще|останню видповид|последнии ответ|свою видповид|свои ответ|що ти сказав|что ты сказал|what you said';
+  const REPEAT = new RegExp('^(?:(?:буд ласка|пожалуиста|please|можеш|можете|можешь|can you|could you|will you) )*(?:повтори|повторити|повторить|повторите|repeat)(?: (?:' + RPW + '))*$|^(?:say (?:that|it) again|скажи(?:ть|те)? (?:ще|еще) раз|ще раз|еще раз|one more time|come again)$');
+  const repeat = raw => REPEAT.test(fold0(raw));
+  return { ASPECTS, aspects, exclusion, lang, about, given, sameGiven, nameClash, parts, dep, danger, withoutNegated, repeat };
 })();
