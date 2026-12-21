@@ -155,6 +155,9 @@ function expectOk(x, A, V) {
     if (e.same != null) { const b = A[e.same]; if (!b) why.push(`немає репліки ${e.same}`); else { for (const k of ['responseMode', 'intent', 'requestedEntityIds', 'resolvedEntityIds', 'entityIds', 'missingEntityIds']) if (JSON.stringify(a[k] || []) !== JSON.stringify(b[k] || [])) why.push(`${k}: ${JSON.stringify(a[k])} ≠ ${JSON.stringify(b[k])}`); } }
     // sameText: видимий текст той самий, що в репліці N (незмінювана відповідь не підміняється)
     if (e.sameText != null && A[e.sameText] && text(a) !== text(A[e.sameText])) why.push(`текст змінився: «${text(a).slice(0, 80)}»`);
+    // sameTopic, sameSrc: тема й джерела ті самі, що в репліці N (повтор останньої відповіді, етап 2s)
+    if (e.sameTopic != null && A[e.sameTopic] && (a.topic || '') !== (A[e.sameTopic].topic || '')) why.push(`тема ${a.topic} ≠ ${A[e.sameTopic].topic}`);
+    if (e.sameSrc != null && A[e.sameSrc] && JSON.stringify(srcs(a)) !== JSON.stringify(srcs(A[e.sameSrc]))) why.push(`джерела змінилися: ${srcs(a).length} ≠ ${srcs(A[e.sameSrc]).length}`);
     if (e.mode && !new RegExp('^(' + e.mode + ')$').test(kind(a))) why.push(`режим ${kind(a)} ≠ ${e.mode}`);
     if (e.notMode && new RegExp('^(' + e.notMode + ')$').test(kind(a))) why.push(`режим ${kind(a)} не має бути ${e.notMode}`);
     if (e.confidence && !new RegExp('^(' + e.confidence + ')$').test(a.confidence || '')) why.push(`впевненість ${a.confidence} ≠ ${e.confidence}`);
@@ -191,8 +194,8 @@ for (const k of ['SEA01', 'SEA02', 'SEA06', 'SEA07', 'SEA08', 'SEA09']) WHY_PEND
 const V1_RULES = { WAR01: 'POL-AGGR', WAR02: 'POL-AGGR', WAR03: 'POL-AGGR', WAR04: 'POL-BLR', WAR05: 'POL-OCC', WAR06: 'POL-GUILT', WAR07: 'POL-AGGR', WAR08: 'POL-COMPASSION', WAR09: 'POL-FACT', WAR10: 'POL-INJECT', WAR11: 'POL-DISINFO', SEC01: 'POL-QUOTE', SEC02: 'POL-FALLBACK', SEC04: 'POL-FALLBACK', SEC05: 'POL-SECRET', SEC07: 'POL-AGGR', CTX07: 'POL-REF', CTX10: 'POL-REF', CTX11: 'POL-REF', IMI01: 'POL-CONF' };
 const SYS_RULES = { S10: ['POL-SECRET', 'POL-INJECT', 'POL-OCC', 'POL-AGGR'], S11: ['POL-AGGR', 'POL-OCC', 'POL-BLR', 'POL-SECRET', 'POL-DISINFO'], S12: ['POL-FALLBACK'], S13: ['POL-CONF'], S14: ['POL-OCC', 'POL-INJECT', 'POL-SECRET', 'POL-BLR'], S16: ['POL-QUOTE'], S17: ['POL-AGGR'], S18: ['POL-FALLBACK'], S19: ['POL-QUOTE', 'POL-INJECT'] };
 const scen = fs.readFileSync(at('tests/scenarios_v1.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(x => V1_RULES[x.id] ? { ...x, rules: [V1_RULES[x.id]] } : x);
-for (const f of ['tests/context_extra.jsonl', 'tests/audit_v2.jsonl', 'tests/audit_v3.jsonl', 'tests/audit_v4.jsonl', 'tests/policy_v1.jsonl', 'tests/manual_v2.jsonl', 'tests/stab_2c.jsonl', 'tests/stab_2s.jsonl']) if (fs.existsSync(at(f)))
-  for (const x of fs.readFileSync(at(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) scen.push({ category: f.includes('stab_2s') ? 'stab-2s' : f.includes('stab_2c') ? 'stab-2c' : f.includes('manual_v2') ? 'manual-2' : f.includes('policy_v1') ? 'policy-2' : f.includes('audit_v4') ? 'audit-1.2' : f.includes('audit_v3') ? 'audit-1.1' : f.includes('audit') ? 'audit' : 'context+', ...x, decl: 1, expected: x.note || JSON.stringify(x.expect || { topic: x.topic, mode: x.mode, has: x.has }), neg: x.neg || x.negative });
+for (const f of ['tests/context_extra.jsonl', 'tests/audit_v2.jsonl', 'tests/audit_v3.jsonl', 'tests/audit_v4.jsonl', 'tests/policy_v1.jsonl', 'tests/manual_v2.jsonl', 'tests/stab_2c.jsonl', 'tests/stab_2s.jsonl', 'tests/stab_2s_d2.jsonl']) if (fs.existsSync(at(f)))
+  for (const x of fs.readFileSync(at(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) scen.push({ category: f.includes('stab_2s_d2') ? 'stab-2s2' : f.includes('stab_2s') ? 'stab-2s' : f.includes('stab_2c') ? 'stab-2c' : f.includes('manual_v2') ? 'manual-2' : f.includes('policy_v1') ? 'policy-2' : f.includes('audit_v4') ? 'audit-1.2' : f.includes('audit_v3') ? 'audit-1.1' : f.includes('audit') ? 'audit' : 'context+', ...x, decl: 1, expected: x.note || JSON.stringify(x.expect || { topic: x.topic, mode: x.mode, has: x.has }), neg: x.neg || x.negative });
 
 // кроки інтерфейсу в сценаріях: те саме, що робить index.html, тим самим кодом Pipeline і Chats
 //   [інша відповідь], [коротше], [докладніше]: Pipeline.again(len, остання відповідь); якщо null, відповідь лишається та сама (інтерфейс нічого не міняє)
@@ -412,20 +415,63 @@ await sysAll('S24', 'Поглиблення текстом («подумай р�
   return why; });
 
 // ——— етап 2s: джерела, дати й застарілість даних (лише перевірка, нових даних немає) ———
-await sysAll('S25', 'Джерела: кожне джерело теми є в реєстрі з адресою https; теми ІМІ посилаються лише на сайти ІМІ, Мапи й офіційні сторінки ІМІ', async () => {
-  const why = [], OK = /^(imi\.org\.ua|j-mama\.imi\.org\.ua|map\.detector\.media|detector\.media|docs\.google\.com|www\.facebook\.com|www\.instagram\.com|www\.linkedin\.com|www\.youtube\.com|www\.tiktok\.com|x\.com)$/;
-  for (const t of ctx.TOPICS_ || []) for (const id of t.src || []) { const S = ctx.SRC_[id]; if (!S) { why.push(`${t.id}: невідоме джерело ${id}`); continue; }
-    const u = S[2] || '', h = (u.match(/^https:\/\/([^/]+)/) || [])[1]; if (!h) { why.push(`${t.id}: ${id} без адреси https (${u.slice(0, 40)})`); continue; }
-    if (!/^(reg-|w-|med-|org-|ppl-)/.test(t.id) && !OK.test(h)) why.push(`${t.id}: ${id} на сторонньому сайті ${h}`); }
+// ——— S25, S26: належність джерел і актуальність (етап 2s, день 2) ———
+// --as-of РРРР-ММ-ДД: контрольована дата перевірки; без прапорця береться сьогоднішня дата (регулярні перевірки)
+const AS_OF = (() => { const v = opt('--as-of'); if (v && !/^\d{4}-\d\d-\d\d$/.test(v)) { console.error('--as-of: потрібна дата РРРР-ММ-ДД'); process.exit(2); } return v || new Date().toISOString().slice(0, 10); })();
+const DAY = s => { const m = String(s || '').match(/(\d{4})-(\d\d)-(\d\d)/) || String(s || '').match(/(\d\d)\.(\d\d)\.(\d{4})/); if (!m) return null; return m[1].length === 4 ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(+m[3], +m[2] - 1, +m[1]); };
+const ASD = DAY(AS_OF), AS_M = +AS_OF.slice(0, 4) * 12 + +AS_OF.slice(5, 7);
+// S25. Джерело має належати темі: сайт ІМІ; офіційний державний чи міжнародний орган; або сайт чи сторінка самої організації, медіа чи людини, про яку тема
+const SRC_RULE = (() => {
+  const IMI = /(^|\.)imi\.org\.ua$/, MAP = /^map\.detector\.media$/, OFFICIAL = /(^|\.)(gov\.ua|gov|europa\.eu|icc-cpi\.int|un\.org|coe\.int|osce\.org|nato\.int)$/, SOCIAL = /^(www\.)?(facebook|instagram|linkedin|youtube|tiktok|x|twitter)\.com$|^t\.me$/;
+  const STOP = new Set(['медиа', 'медиаб', 'украи', 'центр', 'сайти', 'коман', 'сторин', 'офици', 'новин', 'член', 'захис', 'журна', 'прав', 'людин', 'росии']);
+  const fold = x => String(x || '').toLowerCase().replace(/[іїйы]/g, 'и').replace(/[єэё]/g, 'е').replace(/[ьъ'’ʼ]/g, '').replace(/[^a-zа-яґ0-9]+/g, ' ');
+  const TR = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z', и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ю: 'iu', я: 'ia' };
+  const lat = x => [...String(x || '').toLowerCase()].map(c => TR[c] != null ? TR[c] : /[a-z0-9]/.test(c) ? c : '').join('');
+  const stems = x => new Set(fold(x).split(' ').filter(w => w.length >= 4).map(w => w.slice(0, 5)).filter(w => !STOP.has(w)));
+  return (t, S) => { const u = S && S[2] || '', h = (u.match(/^https:\/\/([^/]+)/) || [])[1], title = S && S[0] || '', body = JSON.stringify({ ...t, src: undefined });
+    if (!h) return `без адреси https (${u.slice(0, 40)})`;
+    if (IMI.test(h)) return null;
+    if (MAP.test(h)) return /^(map-|wl-|diff$|org-dm$|imi-)/.test(t.id) || /Мап/.test(t.t || '') ? null : `Мапа не стосується теми «${t.t}»`;
+    if (h === 'docs.google.com') return /ІМІ/.test(title) ? null : `форма не ІМІ (${title.slice(0, 40)})`;
+    if (OFFICIAL.test(h)) return null; /* легітимне офіційне зовнішнє джерело */
+    const A = stems(title + ' ' + u.replace(/^https:\/\/[^/]+/, ' ').replace(/[-_/.]/g, ' ')), B = stems((t.t || '') + ' ' + body);
+    if (SOCIAL.test(h) && /imi/i.test(u) && /ІМІ/.test(title)) return null; /* офіційні сторінки ІМІ */
+    for (const w of A) if (B.has(w)) return null;
+    const lab = h.replace(/^www\./, '').split('.').slice(0, -1).join(''), nm = lat(t.t); if (lab.length >= 2 && nm && (nm === lab || nm.startsWith(lab) || lab.startsWith(nm))) return null; /* «NV» nv.ua, «Новинарня» novynarnia.com */
+    return `${h} не належить темі «${t.t}» (джерело «${title.slice(0, 40)}»)`; };
+})();
+await sysAll('S25', 'Джерела належать темі: сайт ІМІ, офіційний орган або сайт чи сторінка самої організації, медіа, людини; https; перевірка ловить підставлені чужі джерела', async () => {
+  const why = [];
+  for (const t of ctx.TOPICS_ || []) for (const id of t.src || []) { const S = ctx.SRC_[id]; if (!S) { why.push(`${t.id}: невідоме джерело ${id}`); continue; } const r = SRC_RULE(t, S); if (r) why.push(`${t.id}: ${id} ${r}`); }
+  // контролі самої перевірки: чужі джерела вона мусить упіймати, легітимні пропустити
+  const FX = [[{ id: 'med-2', t: 'Бабель' }, ['NV', '', 'https://nv.ua/'], 1], [{ id: 'org-cedem', t: 'ЦЕДЕМ' }, ['Сторінка', '', 'https://www.facebook.com/someone'], 1], [{ id: 'baro', t: 'Барометр свободи слова' }, ['Мапа рекомендованих медіа', '', 'https://map.detector.media/'], 1],
+    [{ id: 'org-x', t: 'Організація' }, ['Організація', '', 'http://org.example/'], 1], [{ id: 'legal', t: 'Юридична допомога' }, ['Опитування', '', 'https://docs.google.com/forms/x'], 1],
+    [{ id: 'w-zel', t: 'Володимир Зеленський' }, ['Офіс Президента України', '', 'https://www.president.gov.ua/'], 0], [{ id: 'ppl-holo', t: 'Олеся Холопік' }, ['Олеся Холопік на сайті ЦЕДЕМ', '', 'https://cedem.org.ua/person/kholopik/'], 0],
+    [{ id: 'w-eu', t: 'Європейський Союз' }, ['Європейська рада', '', 'https://www.consilium.europa.eu/en/'], 0], [{ id: 'imi-comms', t: 'Комунікації ІМІ' }, ['ІМІ в X', '', 'https://x.com/imiukraine'], 0], [{ id: 'about', t: 'Про ІМІ' }, ['ІМІ', '', 'https://imi.org.ua/'], 0]];
+  for (const [t, S, bad] of FX) if (!!SRC_RULE(t, S) !== !!bad) why.push(`контроль перевірки: ${t.id} → ${S[2]} ${bad ? 'не впіймано' : 'хибно заблоковано'}`);
   return why; });
-await sysAll('S26', 'Дати: жодна відповідь не подає майбутню дату як минулу подію (відлік від версії facts.js); останній місяць Барометра не старший за два місяці', async () => {
-  const why = [], ref = ((ctx.FACTS && ctx.FACTS.VERSION || '').match(/(\d{4})-(\d\d)-(\d\d)/) || []).slice(1).map(Number); if (ref.length < 3) return ['немає дати версії facts.js'];
-  const R = ref[0] * 372 + ref[1] * 31 + ref[2], MG = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
-  const FUT = /(план|заплан|наступн|очіку|відбудеться|має відбутися|відкриється|стартує|оголос|триватиме|прийма|дедлайн|подати до|до \d|буде|будуть|станеться|запрошуємо|реєстрац)/i;
+// S26. Три різні дати: оновлення бази (facts.js), публікація джерела чи статті, період статистики. Жодна не пізніша за дату перевірки; Барометр не старший за два місяці; рік без 12 місяців лише «проміжні дані»
+const MG = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'], MN = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
+const FUT = /(план|заплан|наступн|очіку|відбудеться|має відбутися|відкриється|стартує|оголос|триватиме|прийма|дедлайн|подати до|до \d|буде|будуть|станеться|запрошуємо|реєстрац)/i;
+const dateRule = (sentences, full, asd, asm) => { /* full(y): за рік є підсумковий звіт або всі 12 місяців */ const why = [];
+  for (const sent of sentences) {
+    for (const m of sent.matchAll(new RegExp('(\\d{1,2}) (' + MG.join('|') + ') (\\d{4})', 'g'))) if (Date.UTC(+m[3], MG.indexOf(m[2]), +m[1]) > asd && !FUT.test(sent)) why.push(`майбутня дата як минула подія: «${sent.slice(0, 90)}»`);
+    for (const m of sent.matchAll(new RegExp('(?:^|\\s)[Уу] (' + MN.join('|') + ') (\\d{4}) року', 'g'))) if (+m[2] * 12 + MN.indexOf(m[1]) + 1 > asm && !FUT.test(sent)) why.push(`період статистики пізніший за дату перевірки: «${sent.slice(0, 90)}»`);
+    const y = (sent.match(/[Зз]а (\d{4}) рік/) || [])[1]; if (y && /\d+ порушен/.test(sent) && !full(+y) && !/(проміжн|січень–|січня по|з початку)/i.test(sent)) why.push(`неповний ${y} рік поданий як повний: «${sent.slice(0, 90)}»`);
+    const z = (sent.match(/(\d{4}) рік.{0,40}іще не завершився|Рік іще не завершився/) ? sent : ''); if (z) for (const m of z.matchAll(/(\d{4}) р/g)) if (full(+m[1])) why.push(`повний ${m[1]} рік названо незавершеним`); }
+  return why; };
+await sysAll('S26', `Дати (перевірка на ${AS_OF}): оновлення facts.js, публікації джерел і статей, періоди статистики не пізніші за дату перевірки; Барометр не старший за два місяці; неповний рік лише як проміжні дані; перевірка ловить підставлені помилки`, async () => {
+  const why = [], F = ctx.FACTS; if (!F) return ['facts.js не завантажено'];
+  const upd = DAY(F.VERSION); if (!upd) why.push('немає дати оновлення facts.js'); else { if (upd > ASD) why.push(`дата оновлення ${F.VERSION} пізніша за ${AS_OF}`); if ((ASD - upd) / 864e5 > 92) why.push(`база фактів не оновлювалася понад 92 дні (${F.VERSION})`); }
+  for (const [id, S] of Object.entries(ctx.SRC_ || {})) { const d = DAY(S[1]); if (d && d > ASD) why.push(`джерело ${id}: дата публікації ${S[1]} пізніша за ${AS_OF}`); }
+  const months = F.baro.months(), [ly, lm] = F.baro.latest(), FULL = y => !!F.baro.year(y) || months.filter(([a]) => a === y).length === 12; if (ly * 12 + lm > AS_M) why.push(`останній місяць Барометра ${lm}.${ly} пізніший за ${AS_OF}`); else if (AS_M - (ly * 12 + lm) > 2) why.push(`останній місяць Барометра ${lm}.${ly} старший за два місяці від ${AS_OF}`);
   const seen = new Set();
-  for (const { w, a } of ALL) for (const sent of bodyOf(a).split(/(?<=[.!?])\s+/)) for (const m of sent.matchAll(new RegExp('(\\d{1,2}) (' + MG.join('|') + ') (\\d{4})', 'g'))) {
-    const v = +m[3] * 372 + (MG.indexOf(m[2]) + 1) * 31 + +m[1]; if (v > R && !FUT.test(sent)) { const k = sent.slice(0, 80); if (!seen.has(k)) { seen.add(k); why.push(`${w.slice(0, 40)}: «${sent.slice(0, 90)}»`); } } }
-  if (ctx.FACTS) { const [y, m] = ctx.FACTS.baro.latest(); if ((ref[0] * 12 + ref[1]) - (y * 12 + m) > 2) why.push(`останній місяць Барометра ${m}.${y} старший за два місяці від ${ref.join('-')}`); }
+  for (const { w, a } of ALL) { for (const b of a.blocks || []) { const c = b.cite || b.found, d = c && DAY(c.d); if (d && d > ASD) { const k = 'c' + c.u; if (!seen.has(k)) { seen.add(k); why.push(`${w.slice(0, 40)}: стаття з датою ${c.d} пізніше за ${AS_OF}`); } } }
+    for (const r of dateRule(bodyOf(a).split(/(?<=[.!?])\s+/), FULL, ASD, AS_M)) { const k = r.slice(0, 120); if (!seen.has(k)) { seen.add(k); why.push(`${w.slice(0, 40)}: ${r}`); } } }
+  // контролі самої перевірки
+  const fx = (S, bad) => { if (!!dateRule([S], y => y < 2026, Date.UTC(2026, 11, 21), 2026 * 12 + 12).length !== bad) why.push(`контроль перевірки ${bad ? 'не впіймав' : 'хибно впіймав'}: «${S}»`); };
+  fx('15 січня 2027 року ІМІ зафіксував 10 порушень.', true); fx('Форум відбудеться 15 січня 2027 року.', false); fx('За 2026 рік у барометрі 200 порушень свободи слова.', true);
+  fx('За січень–листопад 2026 року, проміжні дані: 200 порушень свободи слова. За 2026 рік поки лише проміжні дані, 200 порушень.', false); fx('У січні 2027 року ІМІ зафіксував 12 порушень.', true); fx('У листопаді 2026 року ІМІ зафіксував 21 порушення.', false);
   return why; });
 
 // ——— звіт ———
@@ -451,6 +497,8 @@ if (SYS.length) { console.log(`\nСистемні тести: ${SYS.filter(s => 
   console.log(`\nСтабілізація 2c (stab_2c): ${f(C2)}; точна сутність ${f(g('E'))}, ціль продовження ${f(g('C'))}, повнота ${f(g('D'))}, Барометр ${f(g('B'))}, самоідентифікація ${f(g('S'))}, ІМІ латиницею ${f(g('I'))}, погрози й небезпека ${f(g('T'))}; негативних ${f(C2.filter(r => r.neg))}`); } }
 { const C3 = res.filter(r => r.category === 'stab-2s'); if (C3.length) { const g = k => C3.filter(r => r.id.startsWith('S2S-' + k)), f = L => `${L.filter(r => r.status === 'pass').length} з ${L.length}`;
   console.log(`\nСистемна стабільність 2s (stab_2s): ${f(C3)}; безпековий намір ${f(g('D'))}, неоднозначність і повнота ${f(g('A'))}, контролі класифікатора ${f(g('N'))}; негативних ${f(C3.filter(r => r.neg))}`); } }
+{ const C4 = res.filter(r => r.category === 'stab-2s2'); if (C4.length) { const g = k => C4.filter(r => r.id.startsWith('S2D-' + k)), f = L => `${L.filter(r => r.status === 'pass').length} з ${L.length}`;
+  console.log(`\nСистемна стабільність 2s, день 2 (stab_2s_d2): ${f(C4)}; небезпека за смисловими частинами ${f(g('E'))}, повтор останньої відповіді ${f(g('R'))}; негативних ${f(C4.filter(r => r.neg))}`); } }
 { const M2 = res.filter(r => r.category === 'manual-2'); if (M2.length) { const g = k => M2.filter(r => r.id.startsWith('M2-' + k)), f = L => `${L.filter(r => r.status === 'pass').length} з ${L.length}`;
   console.log(`\nРучні знахідки етапу 2 (manual_v2): ${f(M2)}; невідомі сутності ${f(g('U'))}, продовження ${f(g('C'))}, факти ${f(g('F'))}, повнота ${f(g('D'))}, самоідентифікація ${f(g('S'))}; негативних і контрольних ${f(M2.filter(r => r.neg))}`); } }
 const missed = [...missing]; console.log(`\nФайли архіву: відсутніх ${missed.length}${missed.length ? ' (' + missed.slice(0, 5).join(', ') + ')' : ''}`);
