@@ -693,21 +693,40 @@ const Engine = (() => {
   const SAFE_OFF = SAFE_FIRST + ' ' + SAFE_ROLE; /* загроза зараз, зв'язок із роботою прямо заперечено */
   const RT_HELP = /^(rt-|attack$|cyber$)/;
   const card = (said, p, why, o) => { score = 1; rival = 0; const b = { topic: 'safety', keep: 'safety', title: '', len: 's', chat: 0, fixed: 1, brief: 1, blocks: [{ p, lead: 1 }], src: [], next: [], ...(o || {}) };
-    remember(said, b); note(said, b, []); if (o && o.sos) { mem.sos = { ...o.sos, turn: mem.turn }; delete b.sos; } return sign(b, why); };
+    remember(said, b); note(said, b, []); return sign(b, why); };
   /* відповідь на уточнення про зв'язок із роботою після картки безпеки: та сама загроза, тепер із відомим зв'язком */
-  function dangerOf(f, said) { const d = Intent.danger(f, said), W = mem.sos; if (!W || W.turn !== mem.turn || d && !/^(general|story|negated)$/.test(d.type)) return d;
-    const L = Intent.linkReply(said); return L ? { type: W.victim === 'other' ? 'other' : 'personal', now: W.now, kind: W.kind, victim: W.victim, job: L === 'yes', nojob: L === 'no', em: null, weapon: false } : d; }
-  /* «Що робити?», «а що далі?», «what should I do now?» одразу після відповіді про небезпеку: та сама небезпека, а не нове запитання (етап 2t). Слова лише з закритого списку */
-  const NEXT_W = new Set('а и ну ок океи добре що шо что мени мне нам я ми мы робити робит делат дияти деиствоват дали далше тепер теперь зараз сеичас потим потом як как бути бит треба потрибно можна можно нужно надо варто допоможит допоможи помогите помоги порадте порад посоветуите посоветуи будь ласка пожалуиста so and then now next what how should can could must do i we to is there help me us please ok куди куда кому кого до к телефонувати дзвонити звонит подзвонити позвонит звертатис звернутис звертатися звернутися обращатся обратитса обратится писати заявити зараз who where call contact turn whom'.split(' ')),
-    NEXT_K = /(^| )(робити|делат|дияти|деиствоват|дали|далше|бути|бит|допоможи\S*|помоги\S*|порад\S*|посоветуи\S*|do|next|help|телефонувати|дзвонити|подзвонити|звонит|позвонит|звер(т|н)\S*|обра(щ|т)\S*|заявити|call|contact|turn)( |$)|(^| )(що|шо|что|what|як|как) (ж |же )?(мени |мне )?(тепер|теперь|зараз|сеичас|now|потим|потом)( |$)/;
-  const dangerNext = f => { const D = mem.dngr; if (care || !D || D.turn !== mem.turn && !(D.turn === mem.turn - 1 && mem.dngrSoft === mem.turn)) return null; const ws = f.split(' ').filter(Boolean); return ws.length && ws.length <= 9 && NEXT_K.test(f) && ws.every(w => NEXT_W.has(w)) ? D : null; };
-  function ask(text, plan) { const said = String(text || ''), D = dangerNext(fold(said)); let a;
-    if (D && D.card) { a = card(said, D.card.p, 'danger_next', { next: D.card.next, ...(D.card.sos ? { sos: D.card.sos } : {}) }); }
-    else if (D && topic(D.topic)) { const t = topic(D.topic); ctx = { t, x: slots(D.q), len: 'm' }; a = polish(go(t, ctx.x), said); score = 1; rival = 0; remember(said, a); note(said, a, []); a = sign(a, 'danger_next'); }
-    else a = askNow(text, plan);
-    const T = a && a.topic || ''; if (a && !a.none && (T === 'safety' || RT_HELP.test(T))) mem.dngr = { topic: T, q: D ? D.q : said, turn: mem.turn, card: T === 'safety' ? { p: ((a.blocks || [])[0] || {}).p || '', next: a.next || [], sos: mem.sos && mem.sos.turn === mem.turn ? { kind: mem.sos.kind, now: mem.sos.now, victim: mem.sos.victim } : null } : null };
-    /* «дякую», «ок» між повідомленням про небезпеку й запитанням «що робити?» небезпеки не скасовує */
-    else if (mem.dngr && a && mem.dngr.turn === mem.turn - 1 && /^(thx$|me-(okay|yes|thx|any))/.test(T)) mem.dngrSoft = mem.turn;
+  function dangerOf(f, said) { const d = Intent.danger(f, said), W = evLive(); if (!W || d && !/^(general|story|negated)$/.test(d.type)) return d;
+    const V = Intent.event(said); if (V && (V.safe || V.k === 'unsure')) return d;
+    const L = W.job === 'none' || V && V.k === 'ask' ? Intent.linkReply(said) : null; return L && !evSubj(said) ? { type: W.who === 'other' ? 'other' : 'personal', now: W.now && !W.safe, kind: W.kind, victim: W.who, job: L === 'yes', nojob: L === 'no', em: null, weapon: false, ev: 1 } : d; }
+  /* ——— Стан безпекової події (етап 2t.2). Живе в пам'яті розмови (mem.ev), тож переживає збереження й посилання:
+       who (me, other, none), kind (attack, online, threat), now невідкладність, job зв'язок із роботою (yes, no, none: не сказано), safe людина вже в безпеці,
+       topic картка, яку показали, q репліка з подією, turn остання репліка про неї.
+     Подія триває, доки людина говорить про неї або просто дякує; інша змістова відповідь (нова тема) її закриває. Безпеку підтверджено: знімаємо
+     невідкладність, але саму подію пам'ятаємо, і «куди повідомити?» лишається запитанням про неї */
+  const evLive = () => { const E = mem.ev; return !care && E && E.turn === mem.turn ? E : null; };
+  /* явна нова тема в репліці: названа сутність, запитання «що таке X», тема бази за словом із її назви */
+  const evSubj = said => { const s = fold(said); return textEnts(s).some(e => e.kind !== 'topic') || !!(typeof REG !== 'undefined' && REG.mediaIn(s, said).length) || !!orgNamed(said); };
+  function evNext(said) { const E = evLive(); if (!E || cmdOf(said)) return null; const V = Intent.event(said); if (!V || evSubj(said)) return null;
+    const d = Intent.danger(fold(said), said); if (d && !/^(general|story|negated)$/.test(d.type)) return null;
+    if (V.k === 'ask' && V.rest.filter(w => w.length > 3).length > (V.rest.some(w => titled(w, t => !RT_HELP.test(t.id) && !HELP_T.test(t.id))) ? 0 : 2)) return null;
+    return { E, V }; }
+  /* слово є в назві теми бази (не розмовної): репліка називає нову тему */
+  let TITLEW = null; const stemW = w => w.slice(0, Math.max(4, w.length - 3));
+  function titled(w, ok) { if (!TITLEW) { TITLEW = new Map(); for (const t of TOPICS) if (!t.chat && !t.person) for (const x of new Set(fold(t.t || '').split(' ').filter(x => x.length > 3))) { const k = stemW(x); if (!TITLEW.has(k)) TITLEW.set(k, []); TITLEW.get(k).push(t); } } const L = w.length > 3 && TITLEW.get(stemW(w)); return L ? L.some(t => !ok || ok(t)) : false; }
+  const evCard = (said, E, why) => { const p = E.now && !E.safe ? E.job === 'no' ? SAFE_OFF : SAFE_NOW : E.job === 'no' ? SAFE_OTHER : SAFE_GEN;
+    return card(said, p, why, { next: E.job === 'no' ? [] : [E.kind === 'attack' ? 'Що робити, якщо на журналіста напали?' : 'Що робити, якщо журналісту погрожують?'] }); };
+  function ask(text, plan) { const said = String(text || ''), N = evNext(said), was = mem.ev; let a, E = null;
+    if (N) { E = { ...N.E }; if (N.V.safe || N.V.k === 'closed') { E.safe = 1; E.now = false; }
+      if (E.p) a = card(said, E.p, 'danger_next', { next: [] });
+      else if (E.job === 'yes' && topic(E.topic)) { const t = topic(E.topic); ctx = { t, x: slots(E.q), len: 'm' }; a = polish(go(t, ctx.x), said); score = 1; rival = 0; remember(said, a); note(said, a, []); a = sign(a, 'danger_next'); }
+      else a = evCard(said, E, 'danger_next'); }
+    else { const dz = care ? null : dangerOf(fold(said), said); a = askNow(text, plan); const T = a && a.topic || '';
+      if (a && !a.none && (T === 'safety' || RT_HELP.test(T)) && dz && /^(personal|other)$/.test(dz.type)) E = { who: dz.victim, kind: dz.kind, now: !!dz.now, job: dz.job ? 'yes' : dz.nojob ? 'no' : 'none', safe: 0, topic: T, q: dz.ev && was ? was.q : said };
+      else if (a && T === 'safety') E = { who: dz && dz.victim || 'none', kind: 'threat', now: false, job: 'no', safe: 0, topic: T, q: said, p: ((a.blocks || [])[0] || {}).p || '' }; /* невідкладне поза роботою ІМІ: здоров'я, пожежа */
+      else if (a && !a.none && RT_HELP.test(T)) E = { who: 'none', kind: /attack/.test(T) ? 'attack' : 'threat', now: false, job: 'yes', safe: 0, topic: T, q: said };
+      /* «дякую», «ок» між повідомленням про небезпеку й запитанням події не закриває */
+      else if (was && a && was.turn === mem.turn - 1 && (SOCIAL.test(T) || /^me-any$/.test(T))) E = { ...was }; }
+    if (E) mem.ev = { ...E, turn: mem.turn };
     return a; }
   function askNow(text, plan) { const said = String(text || ''), f = fold(said), dz = care ? null : dangerOf(f, said);
     if (dz && dz.type === 'negated') { const rest = Intent.withoutNegated(said); if (rest) { const r = askParts(IMI_NORM(rest)); if (r && !RT_HELP.test(r.topic || '')) { r.asked = rest; return r; } } }
@@ -717,8 +736,8 @@ const Engine = (() => {
        (здоров'я, пожежа) дає картку з екстреними номерами; обстріл лишає готову практичну пораду, якщо вона є */
     const human = /^(personal|other)$/.test(dz.type);
     const rules = (a.ruleIds || []).some(r => !/^POL-(QUOTE|CONF|LEGAL)$/.test(r)); /* спрацювало правило політики (агресія, ін'єкція тощо): воно важливіше за переадресацію */
-    if (human && !dz.job && (dz.now || !rules && !/^(sos$|suic|ppl-report$)/.test(a.topic || ''))) { backS(z); const sos = { kind: dz.kind, now: dz.now, victim: dz.victim };
-      return card(said, dz.now ? dz.nojob ? SAFE_OFF : SAFE_NOW : dz.nojob ? SAFE_OTHER : SAFE_GEN, 'danger_now', { ...(dz.nojob ? {} : { sos }), next: dz.nojob ? [] : [dz.kind === 'attack' ? 'Що робити, якщо на журналіста напали?' : 'Що робити, якщо журналісту погрожують?'] }); }
+    if (human && !dz.job && (dz.now || !rules && !/^(sos$|suic|ppl-report$)/.test(a.topic || ''))) { backS(z);
+      return card(said, dz.now ? dz.nojob ? SAFE_OFF : SAFE_NOW : dz.nojob ? SAFE_OTHER : SAFE_GEN, 'danger_now', { next: dz.nojob ? [] : [dz.kind === 'attack' ? 'Що робити, якщо на журналіста напали?' : 'Що робити, якщо журналісту погрожують?'] }); }
     if (dz.type === 'other_danger' && (dz.em !== 'shell' || !(HELP_T.test(a.topic || '') && !RT_HELP.test(a.topic || '')))) { backS(z); return card(said, SAFE_OTHER, 'danger_other'); }
     if (dz.type === 'ambiguous') { backS(z); return card(said, SAFE_AMBIG, 'danger_clarify', { clarify: 1, topic: 'clarify' }); }
     if (a.keep) return a;
@@ -727,7 +746,7 @@ const Engine = (() => {
     if (!human) return a; /* story, general, обстріл з готовою порадою */
     if (rules) return a;
     const want = dz.kind === 'attack' ? 'rt-attack' : dz.kind === 'online' ? 'cyber' : 'rt-threat', off = /^(rt-attack|attack|cyber|rt-threat)$/.test(a.topic || '') && !(a.topic === want || a.topic === 'attack' && dz.kind === 'attack'); /* тема з запереченої частини («ніхто не нападає, але погрози в інтернеті») чи загальна attack для стеження: беремо тему за видом загрози */
-    if (!off && (a.clarify || (dz.now ? URGENT_T : HELP_T).test(a.topic || '')) || !dz.now && a.topic === 'ppl-report') return a; /* загроза зараз із журналістським зв'язком: лише безпекова картка теми, не розрада чи довідка */
+    if (!off && (a.clarify || (dz.now ? URGENT_T : HELP_T).test(a.topic || '')) || !dz.now && a.topic === 'ppl-report' && !dz.ev) return a; /* загроза зараз із журналістським зв'язком: лише безпекова картка теми, не розрада чи довідка */
     const t = topic(want); if (!t) return a; backS(z); ctx = { t, x: slots(said), len: 'm' };
     const b = polish(go(t, ctx.x), said); score = 1; rival = 0; remember(said, b); note(said, b, []); return sign(b, 'match'); }
   function askParts(text, plan) { const said = String(text || ''), P = care || typeof Intent.inner === 'function' && Intent.inner(said) ? [] : partsOf(said); /* частина з посиланням на щойно названий предмет не є окремим запитанням */
@@ -1195,7 +1214,7 @@ const Engine = (() => {
     // структуровані факти першими: число Барометра за конкретний період відповідає facts.js, а не перший знайдений матеріал архіву
     if (!d && !pol && typeof Facts !== 'undefined') { const x = slots(base); if ((x.years.length || x.month) && /(порушен|нарушен|violat|барометр|barometer)/.test(x.s) && x.years.concat(x.month ? [2026] : []).some(y => y >= 2019)) d = { facts: 'baro' }; }
     const dz = care ? null : dangerOf(fold(base), base); /* безпековий намір: Proof, Finder і архів не випереджають допомогу (етап 2s) */
-    const ready = !!(d && (d.a || d.aspect || d.bind || d.self || d.facts || d.expand && (d.ok || !d.q) || d.policy && pol.risk === 'high')) || !!(dz && /^(personal|other|ambiguous|other_danger)$/.test(dz.type)) || !!dangerNext(fold(base));
+    const ready = !!(d && (d.a || d.aspect || d.bind || d.self || d.facts || d.expand && (d.ok || !d.q) || d.policy && pol.risk === 'high')) || !!(dz && /^(personal|other|ambiguous|other_danger)$/.test(dz.type)) || !!evNext(text);
     return { said: text, base, guard, framed: !!fr, mem, turn: mem.turn, d, query: d && d.text ? d.text : d && d.expand && d.q ? d.q : ready || inr ? base : resolve(base), inner: inr, ready, excluded: out, missing: d && d.missing || [], lang: Intent.lang(text) }; }
   // кого виключили словами «не про ...»: названі люди, проєкти, організації та вже згадані сутності з таким іменем
   function exclEnts(t) { const s = fold(t), ws = s.split(' ').filter(Boolean), out = [...textEnts(s), ...mem.ents.filter(e => e.kind !== 'topic' && (knows(ws)(e) || fold(e.n).includes(s)))]; return out.filter((e, i) => out.findIndex(z => z.id === e.id) === i); }

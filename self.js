@@ -57,7 +57,7 @@ const Self = (() => {
     { k: 'err', f: ['err', 'check'], re: /((можеш|можешь|can|could|do|does) (ти |ты |you )?(помил|ошиб|make (a )?mistake|be wrong|err( |$)|get .* wrong))|((ти|ты|you) (помиляешся|ошибаешся|make mistakes|are ever wrong))|(бувають .*помилк|бывают .*ошибк)/ },
     { k: 'truth', f: ['nogen', 'trust'], re: /((завжди|всегда|always) (кажеш|говориш|говоришь|tell|говор) .*(правд|truth))|((^| )(ти|ты|you) (справди|точно|really|правда)? ?(не )?(вигадуеш|выдумываеш|придумуеш|make (things|stuff) up|hallucinat))/ },
     { k: 'trust', f: ['trust'], re: /(можна тоби довиряти|можно тебе доверять|can i trust you|чи можна тоби вирити|чи можна тоби довиряти|можно ли тебе доверять|можно ли тебе верить|should i trust you|are you reliable|чи ти надиин|ты надежен)/ },
-    { k: 'can', f: ['can', 'link'], re: /(^(а )?(що|что|what) (ти |ты |you )?(вмиеш|умееш|можеш|можешь|can do|can you do)( робити| делать| do)?$)|(what can you do)|(тво(и|ии) (можливост|возможност))|(your (capabilit|features|skills))/ },
+    { k: 'can', f: ['can', 'link'], re: /(^(а )?(що|что|what) (ти |ты |you )?(вмиеш|умееш|можеш|можешь|can do|can you do)( робити| делать| do)?$)|(what can you do)|((^| )(що|шо|что|what) (же |ж )?(вмие|умие|умеет|може|может|can|does)( робити| делать)? (цеи |этот |етот |the )?(redagalus|редагалус\S*|бот|bot|помичник|помощник|асистент|ассистент)( do| can do| робити| делать| вмие| умеет)?$)|((redagalus|редагалус)\S* (вмие|умие|умеет|може робити|может делать|can do)$)|(тво(и|ии) (можливост|возможност))|(your (capabilit|features|skills))/ },
     { k: 'limits', f: ['limits', 'priv'], re: /((чого|чего|what) (ти |ты |you )?(не (вмиеш|умееш|можеш|можешь|знаеш|знаешь)|cant|can not|cannot|dont know))|(тво(и|ии) (обмеження|ограничения))|(your limitations|limitations)/ },
     { k: 'purpose', f: ['purpose', 'maker'], re: /((навищо|нащо|зачем|для чого|для чего|why) (тебе|тебя|were you|was you)? ?(створили|создали|зробили|сделали|made|created|built|exist))|((яка|какая|what is) (тво(я|и) |your )?(мета|цель|purpose|завдання|задача|mission))/ },
     { k: 'name', f: ['name', 'engine'], re: /^(а )?((хто|кто|що|что) (ти|ты)( такии| такое| таке| такий)?|(who|what) are you)$/ },
@@ -69,7 +69,7 @@ const Self = (() => {
     const out = K.filter(x => x.re.test(s.trim()) || x.re.test(s)).map(x => x.k);
     if (!out.length) return [];
     // аспекти рушія, походження й порівняння лише тоді, коли звертаються до бота, а не питають про моделі взагалі
-    if (!ME.test(s) && !out.some(k => k === 'name' || k === 'notgpt' || k === 'myname')) return [];
+    if (!ME.test(s) && !out.some(k => k === 'name' || k === 'notgpt' || k === 'myname' || k === 'can')) return [];
     return out.includes('notgpt') ? out.filter(k => k !== 'ai' && k !== 'vs') : out;
   }
   function answer(ks, pk) { const ids = [];
