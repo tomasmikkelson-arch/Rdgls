@@ -278,7 +278,7 @@ function controls(c, t) { // дії під відповіддю: у всіх о�
     const add = (n, len) => { if (!r.querySelector('.sep')) r.append(el('i', 'sep')); const b = el('button', 't', n); b.type = 'button'; b.onclick = () => redo(len); r.append(b); };
     if (a.canMore) add('Докладніше', 'l');
   }
-  if (!soft) { r.insertBefore(ico(icon('share'), 'Поділитися', b => shareAnswer(t, b)), r.querySelector('.sep')); const on = Saved.has(t); const m = ico(icon('mark'), on ? 'Прибрати із збережених' : 'Зберегти відповідь', b => { const now = Saved.toggle(t, chat); b.setAttribute('aria-pressed', now); b.setAttribute('aria-label', now ? 'Прибрати із збережених' : 'Зберегти відповідь'); b.title = b.getAttribute('aria-label'); toast(now ? 'Відповідь збережено' : 'Прибрано із збережених'); }); m.setAttribute('aria-pressed', on); r.insertBefore(m, r.querySelector('.sep')); }
+  if (!soft) { r.insertBefore(ico(icon('share'), 'Поділитися', b => shareAnswer(t, b)), r.querySelector('.sep')); const on = Saved.has(t); const m = ico(icon('mark'), on ? 'Прибрати із збережених' : 'Зберегти відповідь', b => { const now = Saved.toggle(t, chat); if (now === null) return toast('Не вдалося зберегти: браузер не дозволяє запис. Можливо, відкрито приватне вікно або сховище переповнене'); b.setAttribute('aria-pressed', now); b.setAttribute('aria-label', now ? 'Прибрати із збережених' : 'Зберегти відповідь'); b.title = b.getAttribute('aria-label'); toast(now ? 'Відповідь збережено' : 'Прибрано із збережених'); }); m.setAttribute('aria-pressed', on); r.insertBefore(m, r.querySelector('.sep')); }
   const nsrc = +c.dataset.n; if (nsrc && !soft) r.append(el('span', 'cnt', nsrc + ' ' + on3(nsrc, 'джерело', 'джерела', 'джерел')));
   c.append(r);
 }
@@ -356,13 +356,14 @@ function openDlg(build, from) { closeDlg(); const veil = el('div', 'veil'), box 
   box.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('button,a,input')].filter(x => !x.disabled && x.offsetParent), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }); }
 const FMT = { pdf: ['text', 'PDF', 'Для друку й листа', 'Завантажити PDF'], md: ['md', 'Markdown', 'Для нотаток', 'Завантажити Markdown'], txt: ['copy', 'Текст', 'У буфер обміну', 'Копіювати текст'] };
 async function shareDlg(from, only) {
-  if (!turns.length || busy) return; const url = canLink ? await shareUrl(turns).catch(() => '') : '';
+  if (!turns.length || busy) return; let url = canLink ? await shareUrl(turns).catch(() => '') : ''; if (url.split('#r=')[1]?.length > 12000) url = ''; // таке довге посилання не відкриється, тоді лишається експорт
   openDlg(box => { const h = el('div', 'dh'), hs = el('span'), x = el('button', 'x'); x.type = 'button'; x.innerHTML = icon('close'); x.setAttribute('aria-label', 'Закрити'); x.onclick = closeDlg;
-    hs.append(el('h2', '', only ? 'Експорт чату' : 'Поділитися розмовою'), el('small', '', only ? 'Збережіть розмову файлом або скопіюйте її текст.' : url ? (innerWidth < 768 ? 'За посиланням буде копія чату на цей момент' : 'Людина за посиланням побачить копію чату на цей момент. Нові повідомлення в неї не потраплять') : 'Тут посилання не працює, але розмову можна зберегти файлом або скопіювати.')); h.append(hs, x); box.append(h);
+    const cut = turns.length > 40, note = only ? 'Збережіть розмову файлом або скопіюйте її текст. Це ваша копія, а не офіційний документ ІМІ.' : url ? 'За посиланням відкриються ті самі запитання, і Redagalus відповість на них наново, тож відповіді й джерела можуть трохи відрізнятися. Текст запитань видно в самому посиланні.' + (cut ? ' У посилання потраплять лише останні 40 запитань.' : '') : 'Тут посилання не працює, але розмову можна зберегти файлом або скопіювати.';
+    hs.append(el('h2', '', only ? 'Експорт чату' : 'Поділитися розмовою'), el('small', '', note)); h.append(hs, x); box.append(h);
     box.setAttribute('aria-label', only ? 'Експорт чату' : 'Поділитися розмовою');
     if (url && !only) { const ln = el('div', 'ln'), u = el('div', 'url'), shown = url.replace(/^https?:\/\//, ''); u.innerHTML = icon('link'); u.append(el('span', '', shown)); u.title = url;
       const c = el('button', 'pill blue'); c.type = 'button'; c.innerHTML = icon('copy'); c.append(el('span', '', touch && innerWidth < 768 ? 'Копіювати посилання' : 'Копіювати')); c.onclick = async () => toast(await write(keepSrc ? url : url + '~n') ? 'Посилання скопійовано' : 'Не вдалося скопіювати'); ln.append(u, c); box.append(ln); }
-    const tg = el('button', 'tg'), tx = el('span'); tg.type = 'button'; tg.setAttribute('role', 'switch'); tg.setAttribute('aria-checked', keepSrc); tx.append(el('b', '', 'Показувати джерела'), el('small', '', 'Цитати й посилання на imi.org.ua залишаться у копії')); tg.append(el('span', 'sw'), tx); tg.onclick = () => { keepSrc = !keepSrc; tg.setAttribute('aria-checked', keepSrc); }; box.append(tg, el('hr'));
+    const tg = el('button', 'tg'), tx = el('span'); tg.type = 'button'; tg.setAttribute('role', 'switch'); tg.setAttribute('aria-checked', keepSrc); tx.append(el('b', '', 'Показувати джерела'), el('small', '', 'Цитати й посилання на imi.org.ua залишаться в експорті й на сторінці за посиланням')); tg.append(el('span', 'sw'), tx); tg.onclick = () => { keepSrc = !keepSrc; tg.setAttribute('aria-checked', keepSrc); }; box.append(tg, el('hr'));
     const ex = el('div'), fm = el('div', 'fmt'); ex.style.cssText = 'display:flex;flex-direction:column;gap:12px'; ex.append(el('span', 'eh', 'Експорт чату'));
     const go = el('button', 'pill ink'); go.type = 'button'; const setGo = () => { go.innerHTML = icon(fmt === 'txt' ? 'copy' : 'save'); go.append(el('span', '', FMT[fmt][3])); fm.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.f === fmt)); };
     for (const k in FMT) { const b = el('button'), top = el('span'), ck = el('span', 'ck'), t = el('span'); b.type = 'button'; b.dataset.f = k; b.setAttribute('role', 'radio'); top.innerHTML = icon(FMT[k][0]); ck.innerHTML = icon('ok'); top.append(ck); t.append(el('b', '', FMT[k][1]), el('small', '', FMT[k][2])); b.append(top, t); b.onclick = () => { fmt = k; setGo(); }; fm.append(b); }
@@ -372,13 +373,14 @@ async function shareDlg(from, only) {
 }
 // текст розмови для експорту; без джерел, якщо їх вимкнули
 const clean = t => keepSrc ? t : t.split('\n').filter(l => !/https?:\/\/|imi\.org\.ua/.test(l) && !/^«.*»/.test(l)).join('\n');
-const mdOf = () => '# ' + (chat && chat.title || 'Розмова з Redagalus') + '\n\n' + turns.map(t => '**Ви:** ' + t.u + '\n\n**Redagalus:**\n\n' + clean(plain(t.a)).replace(/^- /gm, '- ')).join('\n\n---\n\n') + '\n\n_Redagalus може помилятися. Важливе перевіряйте за першоджерелом._\n';
+const stamp = () => 'Експорт розмови з Redagalus від ' + new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року') + '. Це копія з браузера користувача, а не офіційний документ ІМІ. Важливе перевіряйте за першоджерелом на imi.org.ua.';
+const mdOf = () => '# ' + (chat && chat.title || 'Розмова з Redagalus') + '\n\n_' + stamp() + '_\n\n' + turns.map(t => '**Ви:** ' + t.u + '\n\n**Redagalus:**\n\n' + clean(plain(t.a)).replace(/^- /gm, '- ')).join('\n\n---\n\n') + '\n\n_Redagalus може помилятися. Важливе перевіряйте за першоджерелом._\n';
 const fileName = ext => ('Redagalus ' + (chat && chat.title || 'розмова')).replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 70) + '.' + ext;
 function download(name, text, type) { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
 async function exportChat(k) {
-  if (k === 'txt') { toast(await write(clean(whole())) ? 'Текст розмови скопійовано' : 'Не вдалося скопіювати'); return closeDlg(); }
+  if (k === 'txt') { toast(await write(stamp() + '\n\n' + clean(whole())) ? 'Текст розмови скопійовано' : 'Не вдалося скопіювати'); return closeDlg(); }
   if (k === 'md') { download(fileName('md'), mdOf(), 'text/markdown;charset=utf-8'); closeDlg(); return toast('Файл Markdown збережено'); }
-  closeDlg(); B.classList.toggle('nosrc', !keepSrc); const t0 = document.title; document.title = fileName('pdf').replace(/\.pdf$/, '');
+  closeDlg(); B.classList.toggle('nosrc', !keepSrc); $('log').dataset.stamp = stamp(); const t0 = document.title; document.title = fileName('pdf').replace(/\.pdf$/, '');
   setTimeout(() => { print(); document.title = t0; if (!sharedNoSrc) B.classList.remove('nosrc'); }, 60); }
 $('sh').onclick = () => shareDlg($('sh')); $('msh').onclick = () => shareDlg($('msh')); $('exp').onclick = () => shareDlg($('exp'), 1);
 
@@ -411,10 +413,10 @@ $('hm').onclick = () => view('arch'); $('hs').onclick = () => view('saving');
 const Saved = (() => { const K = 'redagalus-saved', key = t => t.u + '\u0000' + plain(t.a).slice(0, 400);
   const all = () => { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch { return []; } }, put = l => { try { localStorage.setItem(K, JSON.stringify(l)); return true; } catch { return false; } };
   const has = t => all().some(x => x.k === key(t));
-  function toggle(t, c) { const l = all(), k = key(t), i = l.findIndex(x => x.k === k); if (i >= 0) l.splice(i, 1); else l.unshift({ k, u: t.u, a: JSON.parse(JSON.stringify(t.a)), d: t.d ? 1 : 0, at: Date.now(), chat: c && c.id }); put(l); return i < 0; }
+  function toggle(t, c) { const l = all(), k = key(t), i = l.findIndex(x => x.k === k); if (i >= 0) l.splice(i, 1); else l.unshift({ k, u: t.u, a: JSON.parse(JSON.stringify(t.a)), d: t.d ? 1 : 0, at: Date.now(), chat: c && c.id }); return put(l) ? i < 0 : null; }
   function paint() { const box = $('svl'), l = all(); box.textContent = ''; if (!l.length) { box.append(el('p', 'empty', 'Поки що тут порожньо. Позначте відповідь закладкою під нею, і вона з’явиться тут.')); return; }
     l.forEach(x => { const d = el('div', 'sv'), h = el('div', 'svh'), qb = el('b', '', x.u), del = el('button', 'ic'); qb.append(el('time', '', new Date(x.at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року'))); del.type = 'button'; del.innerHTML = icon('bin'); del.setAttribute('aria-label', 'Прибрати із збережених'); del.title = 'Прибрати із збережених';
-      del.onclick = () => { put(all().filter(y => y.k !== x.k)); paint(); toast('Прибрано із збережених'); }; h.append(qb, del); let c; try { c = card(x.a, 0, x.u, x.d); } catch { c = el('article', 'a'); }
+      del.onclick = () => { if (!put(all().filter(y => y.k !== x.k))) return toast('Не вдалося змінити збережене'); paint(); toast('Прибрано із збережених'); }; h.append(qb, del); let c; try { c = card(x.a, 0, x.u, x.d); } catch { c = el('article', 'a'); }
       const r = el('div', 'act'); r.append(copier(() => x.u + '\n\n' + plain(x.a), 'Копіювати')); if (x.chat && Chats.load(x.chat)) r.append(ico(icon('chats'), 'Відкрити розмову', () => openChat(x.chat))); c.append(r); d.append(h, c); box.append(d); }); }
   return { has, toggle, paint }; })();
 
@@ -439,13 +441,19 @@ const Arch = (() => {
     if (st.first && text) { if (p.kind && !st.kind) st.kind = p.kind; if (p.y && !st.y) st.y = p.y; if (p.m && !st.m) st.m = p.m; filters(); }
     p = { ...p, kind: st.kind || null, y: st.y || null, ys: st.y ? [st.y] : [], m: st.m || 0, h: st.m ? 0 : p.h, q: st.m ? 0 : p.q, skip: 0 };
     const latest = !p.kind && !p.y && !p.rest.length && !p.region; if (latest) { p.y = now; p.ys = [now]; } // без запиту й фільтрів показуємо найсвіжіше
-    let out = []; try { out = (await Finder.find(p)).out || []; } catch {} if (id !== st.busy) return;
+    let out = [], fail = 0, many = 0; try { const r = await Finder.find(p); out = r.out || []; many = r.many || 0; } catch { fail = 1; } if (id !== st.busy) return;
+    if (fail) { list.textContent = ''; cnt.textContent = ''; const e = el('p', 'empty', 'Архів зараз не відповів, тож результатів не видно. Це не означає, що матеріалів немає. Спробуйте ще раз за хвилину.'); list.append(e); return; }
     if (st.order === 'new') out.sort((a, b) => (b.d || '') > (a.d || '') ? 1 : -1); else if (st.order === 'old') out.sort((a, b) => (a.d || '') > (b.d || '') ? 1 : -1);
-    st.list = out; st.shown = 0; st.first = 0; list.textContent = ''; cnt.textContent = !out.length ? '' : latest ? 'Найновіші матеріали' : 'Знайдено ' + (out.length >= 400 ? 'понад 400' : out.length) + ' ' + on3(out.length, 'матеріал', 'матеріали', 'матеріалів');
+    // пошук за словами віддає найближчі 60, категорія чи рік до 400 найсвіжіших, тому кажемо «показано», коли список обрізаний
+    const capped = p.rest.length ? out.length >= 40 : out.length >= 400 || many > out.length;
+    st.list = out; st.shown = 0; st.first = 0; st.gen = id; list.textContent = ''; cnt.textContent = !out.length ? '' : latest ? 'Найновіші матеріали ' + now + ' року' : (capped ? 'Показано ' + out.length + ' ' + (p.rest.length ? 'найближчих' : 'найсвіжіших') : 'Знайдено ' + out.length + ' ' + on3(out.length, 'матеріал', 'матеріали', 'матеріалів'));
     if (!out.length) { list.append(el('p', 'empty', 'За цими словами й фільтрами нічого не знайшов. Спробуйте інший рік, тип або одне головне слово.')); return; }
     more(); }
-  async function more() { list.querySelector('.more')?.remove(); const part = st.list.slice(st.shown, st.shown + N); st.shown += part.length;
-    for (const x of part) { const u = /^http/.test(x.u) ? x.u : 'https://imi.org.ua' + x.u, ps = await Finder.about(x, 1).catch(() => []), c = foundCard({ t: Finder.tidy(x.t), d: x.d, a: x.a, l: label(x), ps, u, off: x.off }, 1); list.append(c); }
+  let loading = 0;
+  async function more() { if (loading) return; const gen = st.gen; loading = 1; list.querySelector('.more')?.remove(); const part = st.list.slice(st.shown, st.shown + N); st.shown += part.length;
+    // кожен уривок вантажиться окремо; якщо тим часом змінили запит, старі картки вже не домальовуємо
+    const ps = await Promise.all(part.map(x => Finder.about(x, 1).catch(() => []))); loading = 0; if (gen !== st.gen) return;
+    part.forEach((x, i) => { const u = /^http/.test(x.u) ? x.u : 'https://imi.org.ua' + x.u; list.append(foundCard({ t: Finder.tidy(x.t), d: x.d, a: x.a, l: label(x), ps: ps[i], u, off: x.off }, 1)); });
     if (st.shown < st.list.length) { const b = el('button', 'pill box more'); b.type = 'button'; b.append(el('span', '', 'Показати ще')); b.onclick = more; list.append(b); } }
   $('af').onsubmit = e => { e.preventDefault(); st.first = 1; st.kind = ''; st.y = 0; st.m = 0; run(); };
   let shown = 0; return { show() { filters(); if (!shown++) { if (!$('aq').value) $('aq').value = ''; run(); } if (!touch) $('aq').focus(); }, filters, run };
@@ -472,7 +480,7 @@ function think(w, id, grave, end, lost, r) { // картка розширено�
   const say = grave ? THINK.calm.slice(0, 2) : Engine.tone() === 'formal' ? THINK.formal : chatty ? [...mix(THINK.any.filter(x => !lastSaid.includes(x))).slice(0, 3), mix(THINK.end)[0]] : mix(THINK.work.filter(x => !lastSaid.includes(x))).slice(0, 3); lastSaid = say;
   const found = [], seen = new Set(), add = (t, u, d) => { if (!u || seen.has(u)) return; seen.add(u); found.push({ t, u, d }); };
   if (r) { r.blocks.forEach(b => { if (b.cite) add(b.cite.t, b.cite.u, b.cite.d); if (b.found) add(b.found.t, b.found.u, b.found.d); if (b.doc && SRC[b.doc.s]) add(SRC[b.doc.s][0], SRC[b.doc.s][2]); }); (r.src || []).forEach(k => SRC[k] && add(SRC[k][0], SRC[k][2])); }
-  const tops = r && r.deep && r.deep.t, steps = [['Переглядаю теми бази знань', tops ? tops + ' ' + plural(tops) : ''], ['Шукаю матеріали на imi.org.ua', found.length ? found.length + ' ' + on3(found.length, 'матеріал', 'матеріали', 'матеріалів') : ''], ['Звіряю цитати й посилання', ''], ['Збираю відповідь з цитатами та посиланнями', '']];
+  const tops = r && r.deep && r.deep.t, cites = r ? r.blocks.filter(b => b.cite || b.doc).length : 0, steps = [['Переглянув теми бази знань', tops ? tops + ' ' + plural(tops) : ''], ['Знайшов матеріали на imi.org.ua', found.length ? found.length + ' ' + on3(found.length, 'матеріал', 'матеріали', 'матеріалів') : 'не знайшлося'], ['Дібрав уривки з матеріалів ІМІ', cites ? cites + ' ' + on3(cites, 'уривок', 'уривки', 'уривків') : 'без уривків'], ['Показую відповідь з посиланнями', '']];
   const box = el('section', 'rs'), head = el('div', 'rh'), tt = el('div', 'rt'), ib = el('span', 'ibx'), tx = el('span'), cap = el('span', 'say'), stopB = el('button', 'stop'), bar = el('div', 'pb'), fill = el('i'), ol = el('ol');
   box.setAttribute('aria-label', 'Розширений пошук триває'); ib.innerHTML = icon('deep'); tx.append(el('b', '', 'Розширений пошук'), cap); tt.append(ib, tx); stopB.type = 'button'; stopB.innerHTML = icon('stop'); stopB.append(el('span', '', 'Зупинити')); stopB.title = 'Показати відповідь одразу'; stopB.setAttribute('aria-label', 'Зупинити й показати відповідь'); head.append(tt, stopB); bar.append(fill);
   const lis = steps.map(([n, c]) => { const li = el('li'), dot = el('i'); dot.innerHTML = icon('ok'); li.append(dot, el('span', '', n), el('small', '', c)); ol.append(li); return li; });
@@ -482,7 +490,7 @@ function think(w, id, grave, end, lost, r) { // картка розширено�
     box.append(fs); }
   const head2 = el('div', 'ah'); head2.innerHTML = bot('av'); head2.append(el('b', '', 'Redagalus')); const m = el('span', 'mode'); m.innerHTML = icon('deep'); m.append(el('span', '', 'Розширений пошук')); head2.append(m);
   w.className = 'wrap'; w.removeAttribute('aria-label'); w.textContent = ''; w.append(head2, box); let i = 0, timer, over = 0;
-  const mark = n => lis.forEach((li, k) => { li.className = k < n ? 'done' : k === n ? 'now' : ''; li.querySelector('small').textContent = k === n ? 'зараз' : k < n ? steps[k][1] : ''; });
+  const mark = n => lis.forEach((li, k) => { li.className = k < n ? 'done' : k === n ? 'now' : ''; li.querySelector('small').textContent = k < n ? steps[k][1] : ''; });
   const stop = () => { if (over++) return; clearTimeout(timer); mark(4); fill.style.width = '100%'; setTimeout(end, calmly ? 0 : 260); };
   const step = () => { if (i === say.length) return stop(); cap.textContent = say[i]; cap.style.animation = 'none'; cap.offsetWidth; cap.style.animation = ''; mark(Math.min(3, Math.round(i * 4 / say.length))); fill.style.width = Math.round((i + 1) / (say.length + 1) * 100) + '%'; const last = i++ === say.length - 1; timer = setTimeout(step, grave ? 800 : last ? 900 : 1450 + Math.random() * 450); };
   stopB.onclick = stop; step(); const mm = $('main'); mm.scrollTop = mm.scrollHeight;

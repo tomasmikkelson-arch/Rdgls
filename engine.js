@@ -144,7 +144,7 @@ const Engine = (() => {
   function pick(key, arr) { if (!arr || !arr.length) return ''; if (arr.length === 1) return arr[0]; let b = bags[key]; if (!b || !b.length || b.some(i => i >= arr.length)) { b = arr.map((_, i) => [Math.random(), i]).sort((x, y) => x[0] - y[0]).map(x => x[1]); if (b[b.length - 1] === last[key]) b.unshift(b.pop()); bags[key] = b; } last[key] = b.pop(); keep(); return arr[last[key]]; }
   // черга варіантів зберігається в браузері, щоб і після перезавантаження не почути те саме
   let bags = {}, kt; const LS = 'redagalus-bags'; try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.b) { bags = d.b; Object.assign(last, d.l); } } catch {}
-  function keep() { if (typeof localStorage === 'undefined') return; clearTimeout(kt); kt = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ b: bags, l: last })); } catch {} }, 200); }
+  function keep() { clearTimeout(kt); kt = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ b: bags, l: last })); } catch {} }, 200); }
   const pl = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
   const vyp = n => n + ' ' + pl(n, 'порушення', 'порушення', 'порушень');
 
