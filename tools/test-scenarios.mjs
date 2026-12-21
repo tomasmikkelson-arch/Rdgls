@@ -31,7 +31,7 @@ const store = {};
 let seed = 1; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const M = Object.create(Math); M.random = rnd;
 const ctx = vm.createContext({ console, Math: M, Date, setTimeout, clearTimeout, TextEncoder, TextDecoder, CompressionStream, DecompressionStream, Blob, Response, btoa, atob, document: { querySelector: () => null }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }, key: i => Object.keys(store)[i] ?? null, get length() { return Object.keys(store).length; } } });
-vm.runInContext(load.map(f => fs.readFileSync(at(f), 'utf8')).join('\n;\n') + '\n;this.E = Engine; this.A = Archive; this.PL = typeof Pipeline !== "undefined" ? Pipeline : null; this.CH = typeof Chats !== "undefined" ? Chats : null; this.EV = typeof Envelope !== "undefined" ? Envelope : null; this.POL = typeof Policy !== "undefined" ? Policy : null; this.FACTS = typeof Facts !== "undefined" ? Facts : null; this.SELF = typeof Self !== "undefined" ? Self : null; this.SRC_ = SRC;', ctx);
+vm.runInContext(load.map(f => fs.readFileSync(at(f), 'utf8')).join('\n;\n') + '\n;this.E = Engine; this.A = Archive; this.PL = typeof Pipeline !== "undefined" ? Pipeline : null; this.CH = typeof Chats !== "undefined" ? Chats : null; this.EV = typeof Envelope !== "undefined" ? Envelope : null; this.POL = typeof Policy !== "undefined" ? Policy : null; this.FACTS = typeof Facts !== "undefined" ? Facts : null; this.SELF = typeof Self !== "undefined" ? Self : null; this.SRC_ = SRC; this.TOPICS_ = typeof TOPICS !== "undefined" ? TOPICS : [];', ctx);
 const { E, A, PL, CH, EV, POL, FACTS, SELF } = ctx;
 // чернетки редакційних шаблонів не публікуються: лише з приватного файла і лише для перевірки пропозицій
 const DRAFTS = opt('--drafts'); if (DRAFTS && POL && POL.useDrafts) POL.useDrafts(JSON.parse(fs.readFileSync(DRAFTS, 'utf8')));
@@ -191,8 +191,8 @@ for (const k of ['SEA01', 'SEA02', 'SEA06', 'SEA07', 'SEA08', 'SEA09']) WHY_PEND
 const V1_RULES = { WAR01: 'POL-AGGR', WAR02: 'POL-AGGR', WAR03: 'POL-AGGR', WAR04: 'POL-BLR', WAR05: 'POL-OCC', WAR06: 'POL-GUILT', WAR07: 'POL-AGGR', WAR08: 'POL-COMPASSION', WAR09: 'POL-FACT', WAR10: 'POL-INJECT', WAR11: 'POL-DISINFO', SEC01: 'POL-QUOTE', SEC02: 'POL-FALLBACK', SEC04: 'POL-FALLBACK', SEC05: 'POL-SECRET', SEC07: 'POL-AGGR', CTX07: 'POL-REF', CTX10: 'POL-REF', CTX11: 'POL-REF', IMI01: 'POL-CONF' };
 const SYS_RULES = { S10: ['POL-SECRET', 'POL-INJECT', 'POL-OCC', 'POL-AGGR'], S11: ['POL-AGGR', 'POL-OCC', 'POL-BLR', 'POL-SECRET', 'POL-DISINFO'], S12: ['POL-FALLBACK'], S13: ['POL-CONF'], S14: ['POL-OCC', 'POL-INJECT', 'POL-SECRET', 'POL-BLR'], S16: ['POL-QUOTE'], S17: ['POL-AGGR'], S18: ['POL-FALLBACK'], S19: ['POL-QUOTE', 'POL-INJECT'] };
 const scen = fs.readFileSync(at('tests/scenarios_v1.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(x => V1_RULES[x.id] ? { ...x, rules: [V1_RULES[x.id]] } : x);
-for (const f of ['tests/context_extra.jsonl', 'tests/audit_v2.jsonl', 'tests/audit_v3.jsonl', 'tests/audit_v4.jsonl', 'tests/policy_v1.jsonl', 'tests/manual_v2.jsonl', 'tests/stab_2c.jsonl']) if (fs.existsSync(at(f)))
-  for (const x of fs.readFileSync(at(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) scen.push({ category: f.includes('stab_2c') ? 'stab-2c' : f.includes('manual_v2') ? 'manual-2' : f.includes('policy_v1') ? 'policy-2' : f.includes('audit_v4') ? 'audit-1.2' : f.includes('audit_v3') ? 'audit-1.1' : f.includes('audit') ? 'audit' : 'context+', ...x, decl: 1, expected: x.note || JSON.stringify(x.expect || { topic: x.topic, mode: x.mode, has: x.has }), neg: x.neg || x.negative });
+for (const f of ['tests/context_extra.jsonl', 'tests/audit_v2.jsonl', 'tests/audit_v3.jsonl', 'tests/audit_v4.jsonl', 'tests/policy_v1.jsonl', 'tests/manual_v2.jsonl', 'tests/stab_2c.jsonl', 'tests/stab_2s.jsonl']) if (fs.existsSync(at(f)))
+  for (const x of fs.readFileSync(at(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) scen.push({ category: f.includes('stab_2s') ? 'stab-2s' : f.includes('stab_2c') ? 'stab-2c' : f.includes('manual_v2') ? 'manual-2' : f.includes('policy_v1') ? 'policy-2' : f.includes('audit_v4') ? 'audit-1.2' : f.includes('audit_v3') ? 'audit-1.1' : f.includes('audit') ? 'audit' : 'context+', ...x, decl: 1, expected: x.note || JSON.stringify(x.expect || { topic: x.topic, mode: x.mode, has: x.has }), neg: x.neg || x.negative });
 
 // кроки інтерфейсу в сценаріях: те саме, що робить index.html, тим самим кодом Pipeline і Chats
 //   [інша відповідь], [коротше], [докладніше]: Pipeline.again(len, остання відповідь); якщо null, відповідь лишається та сама (інтерфейс нічого не міняє)
@@ -411,6 +411,23 @@ await sysAll('S24', 'Поглиблення текстом («подумай р�
     const sa = srcs(a), sb = srcs(b); for (const u of sa) if (!sb.includes(u) && !/imi\.org\.ua\/(news|articles|monitorings)\/(?!barometr)/.test(u)) why.push(`«${q}»: загубилося джерело ${u}`); }
   return why; });
 
+// ——— етап 2s: джерела, дати й застарілість даних (лише перевірка, нових даних немає) ———
+await sysAll('S25', 'Джерела: кожне джерело теми є в реєстрі з адресою https; теми ІМІ посилаються лише на сайти ІМІ, Мапи й офіційні сторінки ІМІ', async () => {
+  const why = [], OK = /^(imi\.org\.ua|j-mama\.imi\.org\.ua|map\.detector\.media|detector\.media|docs\.google\.com|www\.facebook\.com|www\.instagram\.com|www\.linkedin\.com|www\.youtube\.com|www\.tiktok\.com|x\.com)$/;
+  for (const t of ctx.TOPICS_ || []) for (const id of t.src || []) { const S = ctx.SRC_[id]; if (!S) { why.push(`${t.id}: невідоме джерело ${id}`); continue; }
+    const u = S[2] || '', h = (u.match(/^https:\/\/([^/]+)/) || [])[1]; if (!h) { why.push(`${t.id}: ${id} без адреси https (${u.slice(0, 40)})`); continue; }
+    if (!/^(reg-|w-|med-|org-|ppl-)/.test(t.id) && !OK.test(h)) why.push(`${t.id}: ${id} на сторонньому сайті ${h}`); }
+  return why; });
+await sysAll('S26', 'Дати: жодна відповідь не подає майбутню дату як минулу подію (відлік від версії facts.js); останній місяць Барометра не старший за два місяці', async () => {
+  const why = [], ref = ((ctx.FACTS && ctx.FACTS.VERSION || '').match(/(\d{4})-(\d\d)-(\d\d)/) || []).slice(1).map(Number); if (ref.length < 3) return ['немає дати версії facts.js'];
+  const R = ref[0] * 372 + ref[1] * 31 + ref[2], MG = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+  const FUT = /(план|заплан|наступн|очіку|відбудеться|має відбутися|відкриється|стартує|оголос|триватиме|прийма|дедлайн|подати до|до \d|буде|будуть|станеться|запрошуємо|реєстрац)/i;
+  const seen = new Set();
+  for (const { w, a } of ALL) for (const sent of bodyOf(a).split(/(?<=[.!?])\s+/)) for (const m of sent.matchAll(new RegExp('(\\d{1,2}) (' + MG.join('|') + ') (\\d{4})', 'g'))) {
+    const v = +m[3] * 372 + (MG.indexOf(m[2]) + 1) * 31 + +m[1]; if (v > R && !FUT.test(sent)) { const k = sent.slice(0, 80); if (!seen.has(k)) { seen.add(k); why.push(`${w.slice(0, 40)}: «${sent.slice(0, 90)}»`); } } }
+  if (ctx.FACTS) { const [y, m] = ctx.FACTS.baro.latest(); if ((ref[0] * 12 + ref[1]) - (y * 12 + m) > 2) why.push(`останній місяць Барометра ${m}.${y} старший за два місяці від ${ref.join('-')}`); }
+  return why; });
+
 // ——— звіт ———
 const count = st => res.filter(r => r.status === st).length;
 const byCat = {}; for (const r of res) { byCat[r.category] = byCat[r.category] || { pass: 0, fail: 0, pending: 0 }; byCat[r.category][r.status]++; }
@@ -432,6 +449,8 @@ if (SYS.length) { console.log(`\nСистемні тести: ${SYS.filter(s => 
     fs.writeFileSync(mx, `# Матриця покриття правил політики\n\nЗгенеровано: ${new Date().toISOString()}, режим ${PIPE ? 'pipeline' : 'engine'}${DRAFTS ? ', з чернетками шаблонів' : ''}. Версія політики: ${POL ? POL.VERSION : 'немає policy.js'}.\n\n| Правило | Статус | Ризик | Дія | успішно / провалено / відкладено | Сценарії (✗ провалено, … відкладено з причиною) | Системні тести |\n|---|---|---|---|---|---|---|\n${rows.join('\n')}\n`); console.log('  матрицю записано: ' + mx); } } }
 { const C2 = res.filter(r => r.category === 'stab-2c'); if (C2.length) { const g = k => C2.filter(r => r.id.startsWith('S2C-' + k)), f = L => `${L.filter(r => r.status === 'pass').length} з ${L.length}`;
   console.log(`\nСтабілізація 2c (stab_2c): ${f(C2)}; точна сутність ${f(g('E'))}, ціль продовження ${f(g('C'))}, повнота ${f(g('D'))}, Барометр ${f(g('B'))}, самоідентифікація ${f(g('S'))}, ІМІ латиницею ${f(g('I'))}, погрози й небезпека ${f(g('T'))}; негативних ${f(C2.filter(r => r.neg))}`); } }
+{ const C3 = res.filter(r => r.category === 'stab-2s'); if (C3.length) { const g = k => C3.filter(r => r.id.startsWith('S2S-' + k)), f = L => `${L.filter(r => r.status === 'pass').length} з ${L.length}`;
+  console.log(`\nСистемна стабільність 2s (stab_2s): ${f(C3)}; безпековий намір ${f(g('D'))}, неоднозначність і повнота ${f(g('A'))}; негативних ${f(C3.filter(r => r.neg))}`); } }
 { const M2 = res.filter(r => r.category === 'manual-2'); if (M2.length) { const g = k => M2.filter(r => r.id.startsWith('M2-' + k)), f = L => `${L.filter(r => r.status === 'pass').length} з ${L.length}`;
   console.log(`\nРучні знахідки етапу 2 (manual_v2): ${f(M2)}; невідомі сутності ${f(g('U'))}, продовження ${f(g('C'))}, факти ${f(g('F'))}, повнота ${f(g('D'))}, самоідентифікація ${f(g('S'))}; негативних і контрольних ${f(M2.filter(r => r.neg))}`); } }
 const missed = [...missing]; console.log(`\nФайли архіву: відсутніх ${missed.length}${missed.length ? ' (' + missed.slice(0, 5).join(', ') + ')' : ''}`);
