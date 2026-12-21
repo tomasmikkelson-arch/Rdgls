@@ -80,7 +80,11 @@ const Intent = (() => {
   function nameClash(ws, k, first) { if (ws.some((w, i) => i !== k && sameGiven(w, first))) return null;
     for (const j of [k - 1, k + 1]) { const w = ws[j]; if (w && given(w) >= 0 && !sameGiven(w, first)) return w; }
     let j = k - 1; if (ws[j] && PATRO.test(ws[j])) j--; const w = ws[j];
-    if (w && j >= 1 && j <= 6 && INTRO.has(ws[j - 1]) && ws.slice(0, j - 1).every(x => SLOTH.has(x)) && nameLike(w)) return w; return null; }
+    if (w && j >= 1 && j <= 6 && INTRO.has(ws[j - 1]) && ws.slice(0, j - 1).every(x => SLOTH.has(x)) && nameLike(w)) return w;
+    /* ім'я на початку репліки, а питальна частина після прізвища: «Соломія Романюк, хто це?», «Гліб Бігус — хто він?» (аудит 2c) */
+    if (w && j === 0 && k + 1 < ws.length && ws.slice(k + 1).every(x => TAILQ.has(x)) && ws.slice(k + 1).some(x => QTAIL.has(x)) && nameLike(w)) return w; return null; }
+  const TAILQ = new Set('хто кто who це ето это то такии така такая такои такое is she he вин вона он она this that такии е є ну а взагали вообще'.split(' ').map(x => x.replace(/[іїй]/g, 'и').replace(/є/g, 'е')));
+  const QTAIL = new Set(['хто', 'кто', 'who']);
   // слова, після яких іде ім'я: питальна частина, «розкажи про», «who is». Також службові, бо «а хто така ...»
   const nf = x => x.replace(/[іїй]/g, 'и').replace(/є/g, 'е').replace(/[ьъ'’]/g, '');
   /* слово перед ім'ям: «хто така», «кто такой», «who is», «розкажи про», «tell me about» */

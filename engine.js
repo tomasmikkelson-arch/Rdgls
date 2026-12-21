@@ -186,11 +186,11 @@ const Engine = (() => {
         for (let k = R.fy * 12 + R.f - 1; k <= R.ty * 12 + R.t - 1; k++) { const v = F.month(Math.floor(k / 12), k % 12 + 1); if (!v || v.t == null || v.ru == null) { ok = 0; break; } t += v.t; ru += v.ru; src.push(v.src); }
         const nm = `з ${G[R.f - 1]} ${R.fy} по ${F.MON[R.t - 1]} ${R.ty} року`;
         /* межа року без щомісячних даних: кажемо прямо й не підставляємо порівняння років чи інший період */
-        if (!ok) return { t: 'Барометр, ' + nm, o: `Точного підсумку ${nm} у мене немає, бо щомісячних цифр за частину цього періоду в моїй базі бракує. Інший період замість нього не підставлятиму. Випуски за кожен місяць є на сторінці барометра.`, m: [], l: [], src: ['baro'], nodata: 1 };
+        if (!ok) return { t: 'Барометр, ' + nm, o: `Точного підсумку ${nm} у мене немає, бо щомісячних цифр за частину цього періоду в моїй базі бракує. Інший період замість нього не підставлятиму. Доступні випуски можна переглянути на сторінці Барометра.`, m: [], l: [], src: ['baro'], nodata: 1 };
         return { t: 'Барометр, ' + nm, o: `${nm[0].toUpperCase() + nm.slice(1)} ІМІ зафіксував ${num(t)} свободи слова. Це сума щомісячних випусків.`, m: [split({ ru, ua: t - ru })], l: [], src: [...new Set([src[src.length - 1], src[0], 'baro'])] }; }
       if (x.range) { const f0 = x.range.f, t0 = x.range.t, y = x.range.ty || x.years[0] || ly, sp = F.span(y, f0, t0), L = F.LOC, G = F.GEN;
         const nm = `${F.MON[f0 - 1]}–${F.MON[t0 - 1]} ${y} року`, cur = y === ly && t0 >= lm;
-        if (!sp) return { t: 'Барометр, ' + nm, o: `Не для всіх місяців ${nm.replace(/^\S+–\S+/, `з ${G[f0 - 1]} по ${F.MON[t0 - 1]}`)} у моїй базі є цифри, тож суми за цей період не наведу. Випуски за кожен місяць є на сторінці барометра.`, m: [], l: [], src: ['baro'], nodata: 1 };
+        if (!sp) return { t: 'Барометр, ' + nm, o: `Не для всіх місяців ${nm.replace(/^\S+–\S+/, `з ${G[f0 - 1]} по ${F.MON[t0 - 1]}`)} у моїй базі є цифри, тож суми за цей період не наведу. Доступні випуски можна переглянути на сторінці Барометра.`, m: [], l: [], src: ['baro'], nodata: 1 };
         const head = `За ${nm} ІМІ зафіксував ${num(sp.t)} свободи слова. Це сума щомісячних випусків${cur && t0 < 12 ? ', рік іще не завершився' : ''}.`;
         const reg = where ? `Розподілу за областями за весь цей період у випусках Барометра немає, тож назвати область з найбільшою кількістю порушень не можу. Окремі місячні випуски перелічують місця, де фіксували порушення, але не за весь період.` : '';
         return { t: 'Барометр, ' + nm, o: where ? reg + ' ' + head : head, m: [split(sp)], l: [], src: [...new Set([sp.src[sp.src.length - 1], sp.src[0], 'baro'])], next: where ? [`Де фіксували порушення у ${L[t0 - 1]} ${y} року?`] : undefined, interim: cur ? 1 : 0, partial: where ? 1 : 0 }; }
@@ -288,6 +288,10 @@ const Engine = (() => {
     a.src = a.src.filter(s => !d.doc || s !== d.doc.s).slice(0, 4);
   }
   const LV = ['s', 'm', 'l'];
+  // безпосередня небезпека (аудит 2c): «зараз», «переслідують», «стежать», «напали прямо сейчас». Речення взято з чинної теми attack у kb.js
+  const DANGER0 = /(просто зараз|прямо зараз|прямо сеичас|right now|(^| )(зараз|сеичас) (мени |мне |мене |меня |на мене |на меня )?(погрожуют|угрожают|загрожуе|угрожает|напали|нападают|бют|бют|переслидуют|преследуют|стежат|следят)|(погрожуют|угрожают|напали|нападают|переслидуют|преследуют|стежат|следят) (мени |мне |мене |меня |на мене |на меня |за мною |за мной )?(зараз|сеичас)( |$)|переслидуют|преследуют|стежат за мною|следят за мной|за мною стежат|за мной следят|чекают биля|ждут у|загрожуе небезпек|угрожает опасност|(^| )в небезпеци|(^| )в опасности|in danger|мени страшно|мне страшно)/;
+  const DANGER = { test: s => DANGER0.test(s) && !/((^| )(у|в) (безпеци|безопасности)|is safe|are safe)/.test(s) }; // «він зараз у безпеці» небезпекою не є
+  const DANGER_T = /^(rt-threat|rt-attack|rt-obstruct|rt-detain|attack)$/, SAFE_FIRST = 'Спершу безпека. Відійдіть і викличте поліцію за номером 102 або 112.';
   function build(t, x, len) {
     const d = t.fn ? FN[t.fn](t, x) : { o: pick(t.id + 'o', t.o), m: t.m.map((v, i) => pick(t.id + 'm' + i, v)), l: t.l.map((v, i) => pick(t.id + 'l' + i, v)), list: t.list, steps: t.steps, growth: t.growth, doc: t.doc, src: t.src };
     const P = PLAN[t.id] && PLAN[t.id], spec = !!(t.fn && x && (x.region || x.month || x.base || x.all || x.years && x.years.length));
@@ -301,7 +305,8 @@ const Engine = (() => {
     if (t.people) a.blocks.push({ people: t.people.map(p => ({ n: p.person.n, r: p.person.r.replace(/,? ІМІ(?=,|$)/, '').replace(/ Інституту масової інформації/, '').replace('координаторка регіональної мережі та експертка з безпеки', 'регіональна мережа, безпека').replace('керівниця відділу комунікацій', 'комунікації'), photo: p.person.photo })) });
     if (n > 0) { d.m.forEach(p => p && a.blocks.push({ p })); if (d.growth) a.blocks.push({ growth: GROWTH[d.growth] }); if (d.list) a.blocks.push({ list: d.list }); if (d.steps) a.blocks.push({ steps: d.steps }); }
     if (n > 1 || n && !t.person) d.l.forEach(p => p && a.blocks.push({ p })); // далі розділи з imi.js. Про людей подробиці лише в докладній версії
-    if (P && !d.nodata) compose(a, P, t, spec, d); // до «цифр за цей період немає» не додаємо сторонніх розділів
+    if (P && !d.nodata) compose(a, P, t, spec, d);
+    if (DANGER_T.test(t.id) && x && DANGER.test(x.s) && !/(102|112)/.test(a.blocks[0].p || '')) a.blocks[0].p = SAFE_FIRST + ' ' + a.blocks[0].p; // небезпека просто зараз: спершу безпека й екстрені номери, потім закон і докази // до «цифр за цей період немає» не додаємо сторонніх розділів
     if (d.doc) a.blocks.push({ doc: d.doc });
     a.canMore = !n && !t.chat && (!!P || d.m.length + d.l.length > 0 || !!d.list || !!d.steps); a.canLess = n > 0 && !t.chat && (d.m.length > 0 || !!d.list);
     return a;
@@ -661,7 +666,15 @@ const Engine = (() => {
     const one = [...[].concat(T.o || []), ...(d.blocks || []).map(b => b.p)].map(first).find(x => / (це|это|is an?|are) /i.test(x) && !/^(це|это|it|they|там|там) /i.test(x)); /* визначення з назвою предмета, а не «Це …» */
     if (!one || body.includes(fold(one))) return a;
     a.blocks = [{ p: one, lead: 1 }, ...(a.blocks || []).map(b => ({ ...b, lead: 0 }))]; a.src = [...new Set([...(d.src || []), ...(a.src || [])])]; a.parts = D.map(q => ({ q, ok: true })); return a; }
-  function ask(text, plan) { const said = String(text || ''), P = care ? [] : partsOf(said);
+  // явна небезпека, а знайшлася лише загальна розмовна відповідь чи «не знаю»: перевірена порада з теми погроз, спершу безпека (аудит 2c).
+  // Кризовий режим (care) і власні теми підтримки не чіпаємо
+  const HELP_T = /^(rt-|attack$|cyber$|hate$|sos$|police$|safe|suic|me-(scared|care|alarm|hurt|friendsos|kidno|cry))/; // уже практична допомога чи підтримка
+  const DANGER_GO = /(переслидуют|преследуют|стежат за мною|следят за мной|за мною стежат|за мной следят|чекают биля|ждут у|загрожуе небезпек|угрожает опасност|(^| )в небезпеци|(^| )в опасности|in danger|(погрожуют|угрожают|напали|нападают) (мени|мне|мене|меня|на мене|на меня))/;
+  function ask(text, plan) { const z = snapS(), a = askParts(text, plan), f = fold(String(text || ''));
+    if (care || !a || a.clarify || a.keep || a.grave || !DANGER_GO.test(f) || HELP_T.test(a.topic || '')) return a;
+    const t = topic(/(соцмереж|соцсет|интернет|онлаин|online|телеграм|телеграм|коментар|комментар|фейсбук|facebook|instagram|инстаграм|тикток|tiktok)/.test(f) ? 'cyber' : 'rt-threat'); if (!t) return a; backS(z); const said = String(text || ''); ctx = { t, x: slots(said), len: 'm' };
+    const b = polish(go(t, ctx.x), said); score = 1; rival = 0; remember(said, b); note(said, b, []); return sign(b, 'match'); }
+  function askParts(text, plan) { const said = String(text || ''), P = care ? [] : partsOf(said);
     if (P.length < 2) { const D = care || typeof Intent.dep !== 'function' ? null : Intent.dep(said); return D ? askDep(text, plan, D) : askAbout(text, plan); }
     const z0 = snapS(), a = askAbout(text, plan);
     if (a.clarify || a.keep || a.grave || (a.ruleIds || []).some(r => r !== 'POL-QUOTE' && r !== 'POL-CONF')) return a;
@@ -740,7 +753,7 @@ const Engine = (() => {
     if (a && !a.chat && !a.none && ctx && ctx.t.id === a.topic && !/^w-/.test(a.topic)) { const k = keyOf(ctx.t, ctx.x);
       const dr = heard.includes(k) && !redo && direct(a.topic, fold(text));
       if (dr) { offer = null; const b = { ...a, title: '', len: 's', polished: 1, brief: 1, blocks: [{ p: dr[2].find(z => z === a.blocks.find(z => z.lead).p) || pick('dir' + DIRECT.indexOf(dr), dr[2]), lead: 1 }], next: (a.next || []).filter(q => !/^Так, /.test(q)) }; delete b.offer; a = b; } // лише те, про що спитали
-      else if (heard.includes(k) && !redo && !SERIOUS.test(a.topic) && !ctx.x.len && !ctx.t.part) { ctx.len = 's'; offer = null; const b = polish(build(ctx.t, ctx.x, 's'), ''); b.blocks.find(z => z.lead).p = pick('repeat', REPEAT) + ' ' + b.blocks.find(z => z.lead).p; a = b; }
+      else if (heard.includes(k) && !redo && !SERIOUS.test(a.topic) && !ctx.x.len && !ctx.t.part && !(DANGER_T.test(a.topic || '') && DANGER.test(ctx.x.s || ''))) { /* при небезпеці повну пораду не скорочуємо */ ctx.len = 's'; offer = null; const b = polish(build(ctx.t, ctx.x, 's'), ''); b.blocks.find(z => z.lead).p = pick('repeat', REPEAT) + ' ' + b.blocks.find(z => z.lead).p; a = b; }
       else if (!heard.includes(k)) heard.push(k); }
     if (a && ctx && ctx.t.part === 'more' && ctx.t.id === a.topic) folk[a.topic.slice(4)] = 1;
     if (a && ctx && ctx.t.part === 'none' && a.topic === ctx.t.id) { const pz = PEOPLE.find(z => z.id === a.topic), pn = pz && pz.person && pz.person.n; if (pn) { offer = 'Чим займається ' + pn + '?'; hunch = 0; } else if (ctx.t.who) { offer = ctx.t.who; hunch = 0; } } // «можу розповісти про роботу» → «розкажи»
@@ -1358,6 +1371,13 @@ const Engine = (() => {
     return carry(b, env, 'deep'); }
   const stateOf = () => ({ told: heard, adv, id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, desk, asked, care, past, folk, mem });
   function restoreTo(s) { mem = s && s.mem || fresh(); cur = null; lastEnv = null; lastAns = null; lastQ = ''; if (mem.cut === undefined) { mem.cut = 0; mem.cls = null; } mem.ents = (mem.ents || []).map(e => e.kind ? e : { ...e, kind: 'person', q: ENT(e.id) ? ENT(e.id).w : e.n, top: e.id }); folk = s && s.folk || {}; tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; desk = s && s.desk || null; asked = s && s.asked || false; care = s && s.care || 0; past = s && s.past || []; heard = s && s.told || []; adv = s && s.adv || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; }
-  return { feats, fold, resolve, refer, prepare, hear, rate: a => !a ? a : a.envelope ? Envelope.finish(a) : sign(a, 'search'), orgName, crisis: t => CRISIS.test(fold(t)), deep: deepE, unsure, family, idx, ask, again: againE, suggest, search, slots, tone: () => tone, reset(all) { if (all) { bags = {}; for (const k in last) delete last[k]; } mem = fresh(); cur = null; lastEnv = null; lastAns = null; lastQ = ''; ctx = null; offer = null; guest = null; desk = null; asked = false; care = carer = 0; past = []; heard = []; adv = []; folk = {}; tone = 'friendly'; hunch = 0; redo = 0; asks = 0; ctxAt = null; /* новий чат не успадковує прапорців попередньої розмови (етап 2c) */ }, state: stateOf, memory: () => mem, restore: restoreTo,
+  // точні аліаси ІМІ (аудит 2c): «IMI», «the IMI», «Institute of Mass Information» латиницею означають ІМІ ще до перевірки невідомого предмета.
+  // Лише великими літерами й окремим словом, тож imi.org.ua, IMDb чи випадкові абревіатури не зачіпаються
+  const IMI_ALIAS = t => String(t || '').replace(/\b(?:the\s+)?Institute\s+(?:of|for)\s+Mass\s+Information\b/gi, 'ІМІ').replace(/(^|[^A-Za-z0-9.\/@_-])(?:the\s+)?I\.?M\.?I\.?(?![A-Za-z0-9\/@_-]|\.[a-z])/g, '$1ІМІ');
+  // точні англійські форми запитання про ІМІ як намір: «What is IMI?», «What does IMI do?», «Who heads IMI?». Відповідь українською, як і решта
+  const IMI_X = '(?:the\\s+)?(?:ІМІ|imi)', EN_IMI = [[new RegExp('^\\s*(?:what\\s+is|what\\s*s|whats|what\\s+does|what\\s+do\\s+you\\s+know\\s+about|tell\\s+me\\s+about|explain|describe)\\s+' + IMI_X + '(?:\\s+do)?\\s*[?.!]*\\s*$', 'i'), 'Що таке ІМІ?'],
+    [new RegExp('^\\s*(?:who\\s+(?:heads|runs|leads|manages|directs)|who\\s+is\\s+(?:the\\s+)?(?:head|director|leader|chief)\\s+of)\\s+' + IMI_X + '\\s*[?.!]*\\s*$', 'i'), 'Хто керує ІМІ?']];
+  const IMI_NORM = t => { const v = IMI_ALIAS(t).replace(/[’']/g, ' '); const r = EN_IMI.find(([re]) => re.test(v)); return r ? r[1] : IMI_ALIAS(t); };
+  return { feats, fold, resolve, refer, prepare: t => prepare(IMI_NORM(t)), hear: (t, a, g, p) => hear(IMI_NORM(t), a, g, p), alias: IMI_NORM, rate: a => !a ? a : a.envelope ? Envelope.finish(a) : sign(a, 'search'), orgName, crisis: t => CRISIS.test(fold(t)), deep: deepE, unsure, family, idx, ask: (t, p) => ask(IMI_NORM(t), p), again: againE, suggest, search, slots, tone: () => tone, reset(all) { if (all) { bags = {}; for (const k in last) delete last[k]; } mem = fresh(); cur = null; lastEnv = null; lastAns = null; lastQ = ''; ctx = null; offer = null; guest = null; desk = null; asked = false; care = carer = 0; past = []; heard = []; adv = []; folk = {}; tone = 'friendly'; hunch = 0; redo = 0; asks = 0; ctxAt = null; /* новий чат не успадковує прапорців попередньої розмови (етап 2c) */ }, state: stateOf, memory: () => mem, restore: restoreTo,
     render(id, said, pol) { const z = snapS(); try { const a = polCard(id, said); a._pol = { rule: pol && pol.rule || 'POL-FALLBACK' }; return Envelope.finish(a, { route: 'restore' }); } finally { backS(z); } } };
 })();
