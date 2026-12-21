@@ -521,11 +521,12 @@ const Engine = (() => {
   const facetAsk = s => /^(як |как )?(звязат|связат|контакт)|(чим|чем) .*(заим|заним)|(^| )(ще|еще|билше|болше|детал\S*|докладн\S*|подробн\S*)( |$)|(яки|какои) (\S+ )?(видди|отдел|посад)|(ким|кем) .*(працю|работ)|за що видпов|(хто|кто) .*(кериву|началник)|(яки|какие|е) .*(материал|статт)/.test(s) && s.split(' ').length < 6;
   const topOf = q => { const f = IMI_TOPICS.find(t => t.rx.test(fold(q))); if (f) return f.id; const r = search(q).r[0]; return r && r.t.id; };
   const direct = (id, s) => DIRECT.find(d => d[0].test(id) && d[1].test(s));
-  function ask(text) { redo = 0; text = text || ''; const said = text; const pre = care ? null : dialog(said);
+  function ask(text) { redo = 0; score = 1; rival = 0; text = text || ''; const said = text; const pre = care ? null : dialog(said);
     if (pre && pre.a) { remember(said, pre.a); note(said, pre.a, pre.ids); return sign(pre.a, pre.why); }
-    if (pre && pre.multi) { const pair = pre.soft && ask0(said); if (pair && /^ppl-pair/.test(pair.topic || '')) { remember(said, pair); note(said, pair, pre.multi); return sign(pair, 'multi_entity'); }
-      const a = cards(pre.multi, pre.extra); remember(said, a); note(said, a, pre.multi); return sign(a, 'multi_entity'); }
+    if (pre && pre.multi) { const pair = pre.soft && ask0(pre.pairQ || said); if (pair && /^(ppl-pair|diff$)/.test(pair.topic || '')) { pair.asked = pre.pairQ || ''; remember(said, pair); note(said, pair, pre.multi); return sign(pair, pre.why || 'multi_entity'); }
+      score = 1; rival = 0; const a = cards(pre.multi, pre.extra); a.asked = pre.multi.map(entById).filter(Boolean).map(e => e.n).join(' і '); remember(said, a); note(said, a, pre.multi); return sign(a, pre.why || 'multi_entity'); }
     text = pre && pre.text || resolve(text);
+    if (pre && pre.k) { const a = ask0(text); if (!a || a.none || a.topic === pre.e.top || (a.topic || '').split(':')[0] === pre.e.top.split(':')[0] && a.title === pre.e.n) { const z = noInfo(pre.e, pre.k).a; remember(said, z); note(said, z, [pre.e]); return sign(z, 'context_no_info'); } a.asked = text; remember(said, a); note(said, a); return sign(a, 'continuation'); }
     const s = fold(text), was = care; let a;
     if (care && !CRISIS.test(s)) { care--; const c = caring(s); if (c) { if (care) care = 3; a = say('me-care', c); a.next = []; } }
     a = a || ask0(text);
@@ -543,77 +544,172 @@ const Engine = (() => {
     if (a && ctx && ctx.t.part === 'more' && ctx.t.id === a.topic) folk[a.topic.slice(4)] = 1;
     if (a && ctx && ctx.t.part === 'none' && a.topic === ctx.t.id) { const pz = PEOPLE.find(z => z.id === a.topic), pn = pz && pz.person && pz.person.n; if (pn) { offer = 'Чим займається ' + pn + '?'; hunch = 0; } else if (ctx.t.who) { offer = ctx.t.who; hunch = 0; } } // «можу розповісти про роботу» → «розкажи»
     if (a && a.none && !a.grave && !care) { const c = whoAsk(said); if (c) { a = c.a; remember(said, a); note(said, a, c.ids); return sign(a, c.why); } }
-    tidy(a); if (a && a.next) a.next = a.next.filter(q => !NAMES_Q.test(q)); const full = text !== said ? text : ''; remember(said, after(a)); if (full && past.length) past[past.length - 1].q0 = full; note(said, a); return sign(a, pre && pre.text ? pre.why : full ? 'context' : a && a.none ? 'no_match' : 'match'); }
-  // ——— пам'ять діалогу 2.0: кого й що згадували в цьому чаті, у порядку згадок. Між чатами не переноситься (reset, restore)
-  function fresh() { return { ents: [], focus: null, last: [], intent: null, period: null, switched: false, turn: 0, wait: null }; }
+    tidy(a); if (a && a.next) a.next = a.next.filter(q => !NAMES_Q.test(q)); const full = text !== said ? text : ''; if (a && full) a.asked = full; remember(said, after(a)); if (full && past.length) past[past.length - 1].q0 = full; note(said, a); return sign(a, pre && pre.text ? pre.why : full ? 'context' : a && a.none ? 'no_match' : 'match'); }
+  // ——— пам'ять діалогу 2.1: кого й що згадували в цьому чаті, у порядку згадок. Між чатами не переноситься (reset, restore)
+  // Сутність: { id, n назва, g рід (f, m, n середній, p множина, i заклад, x будь-який), kind, q запитання, щоб спитати про неї ще раз, top тема відповіді, turn }
+  // kind: person (люди з PEOPLE і з реєстру), organization, media, project, product, concept (джинса, SLAPP), topic (тема без сутності: лише для продовжень і як межа теми)
+  function fresh() { return { ents: [], focus: null, last: [], intent: null, topic: null, period: null, switched: false, turn: 0, wait: null }; }
   let mem = fresh();
   const ENT = id => PEOPLE.find(p => p.id === id && p.person);
   const GEN = p => /^Хто така /.test(p.w || '') ? 'f' : 'm';
+  const MALE_A = /^(микола|илля|илья|микита|никита|кузьма|фома|лука|сава|савва|данила|юдита)$/;
+  const genName = n => { const f = fold(n).split(' ')[0]; return /[ая]$/.test(f) && !MALE_A.test(f) ? 'f' : 'm'; };
+  const genWord = n => { const w0 = String(n || '').replace(/[«»"“”]/g, '').trim().split(' ')[0]; if (!w0 || /^[A-ZА-ЯІЇЄҐ0-9.]{2,}$/.test(w0) || /[a-z]/i.test(w0)) return 'x'; const f = fold(w0); return /[ая]$/.test(f) ? 'f' : /[ое]$/.test(f) ? 'n' : /[иі]$/.test(f) ? 'x' : 'm'; };
+  const fitsG = (e, pr) => !pr.length || e.g === 'x' || pr.includes(e.g) || e.g === 'n' && pr.includes('m') || e.g === 'i' && (pr.includes('m') || pr.includes('p'));
+  const KIND_S = n => n === 'ІМІ' ? 'organization' : n === 'ШІ-сервіси' ? 'product' : /^(джинса|SLAPP)$/.test(n) ? 'concept' : 'project';
+  const personEnt = p => ({ id: p.id, n: p.person.n, g: GEN(p), kind: 'person', q: p.w, top: p.id });
+  // які сутності стоять за відповіддю
+  function entsOf(a) {
+    const t = a && a.topic || ''; if (!t || a.clarify || a.none || a.chat) return [];
+    if (/^ppl-/.test(t) && ENT(t)) return [personEnt(ENT(t))];
+    if (/^reg-p:/.test(t) && a.title) return [{ id: 'reg-p:' + a.title, n: a.title, g: genName(a.title), kind: 'person', q: a.title, top: t }];
+    if (/^reg-o:/.test(t) && a.title) return [{ id: 'reg-o:' + a.title, n: a.title, g: genWord(a.title), kind: 'organization', q: 'Що таке ' + a.title + '?', top: t }];
+    if (/^org-/.test(t)) { const o = ORGS.find(o => o.id === t); if (o) return [{ id: t, n: o.t, g: genWord(o.t), kind: 'organization', q: 'Що таке ' + o.t + '?', top: t }]; }
+    if (/^reg-map/.test(t)) { const m = /«([^«»]{2,60})»/.exec(((a.blocks || []).find(b => b.p) || {}).p || ''); if (m && !/^Мапа/.test(m[1])) return [{ id: 'media:' + m[1], n: m[1], g: 'x', kind: 'media', q: '«' + m[1] + '» на Мапі', top: t }]; }
+    const S = THREAD.S.find(z => z.id.test(t)); if (S) return [{ id: 's:' + S.n, n: S.n, g: S.g, kind: KIND_S(S.n), q: S.more[0], top: t, sub: 1 }];
+    const T = topic(t), n = a.title || T && T.t; if (n) return [{ id: 'topic:' + t.split(':')[0], n, g: genWord(n), kind: 'topic', q: T && (T.q0 || T.q && T.q[0]) || null, top: t }];
+    return [];
+  }
+  const entById = id => mem.ents.find(e => e.id === id) || (ENT(id) ? personEnt(ENT(id)) : null);
   const NAMEOF = id => { const o = ORGS.find(o => o.id === id); return o && o.t; };
-  const INTENT = t => !t ? null : /^ppl-/.test(t) ? 'person' : /^org-/.test(t) ? 'organization' : /^reg-fund/.test(t) ? 'funding' : /^reg-map|^map-/.test(t) ? 'map' : /^reg-wl|^wl-/.test(t) ? 'white_list' : /^reg-p/.test(t) ? 'person' : /^reg-o/.test(t) ? 'organization' : /^w-/.test(t) ? 'world' : /^rt-|^police$|^crimcode$/.test(t) ? 'rights' : /^imi-|^(about|cont|projects|who)$/.test(t) ? 'imi' : /^ai(-|$)/.test(t) ? 'ai' : /^me-|^(hi|thx|bye)$/.test(t) ? 'smalltalk' : t === 'clarify' ? 'clarify' : 'topic';
-  // хто названий у тексті, у порядку появи
+  const INTENT = t => !t ? null : /^ppl-/.test(t) ? 'person' : /^org-/.test(t) ? 'organization' : /^reg-fund/.test(t) ? 'funding' : /^reg-map|^map-/.test(t) ? 'map' : /^reg-wl|^wl-/.test(t) ? 'white_list' : /^reg-p/.test(t) ? 'person' : /^reg-o/.test(t) ? 'organization' : /^w-/.test(t) ? 'world' : /^rt-|^police$|^crimcode$/.test(t) ? 'rights' : /^imi-|^(about|cont|projects|who)$/.test(t) ? 'imi' : /^ai(-|$)/.test(t) ? 'ai' : /^find$|^archive$/.test(t) ? 'search' : /^me-|^(hi|thx|bye)$/.test(t) ? 'smalltalk' : t === 'clarify' ? 'clarify' : 'topic';
+  // хто з PEOPLE названий у тексті, у порядку появи
   function named(s) { const l = persons(s).list.filter(p => p.person); const at = p => { const x = NAMES.find(z => z.p === p); let i = 1e9; for (const n of x.st) { const m = new RegExp('(^| )' + n.replace('$', '')).exec(s); if (m && m.index < i) i = m.index; } return i; }; return l.sort((a, b) => at(a) - at(b)); }
-  function note(text, a, ids) { if (!a) return; const s = fold(text); mem.turn++;
-    ids = ids ? [...ids] : []; if (!ids.length) { for (const p of named(s)) ids.push(p.id); if (/^ppl-/.test(a.topic || '') && ENT(a.topic) && !ids.includes(a.topic)) ids.unshift(a.topic); }
-    if (a.topic === 'clarify') ids = [];
-    for (const id of ids) { const p = ENT(id); if (!p) continue; const e = mem.ents.find(e => e.id === id); if (e) e.turn = mem.turn; else mem.ents.push({ id, n: p.person.n, g: GEN(p), turn: mem.turn }); }
-    if (ids.length) { mem.last = ids; mem.focus = ids.length === 1 ? ids[0] : null; }
-    const it = INTENT(a.topic); if (it && it !== 'smalltalk' && it !== 'clarify') { mem.switched = !!mem.intent && it !== mem.intent && !ids.length; mem.intent = it; }
+  // уже згадана людина названа лише прізвищем чи ім'ям
+  const knows = ws => e => { if (e.kind !== 'person') return false; const x = NAMES.find(z => z.p.id === e.id); if (x) return ws.some(w => x.st.some(n => n.endsWith('$') ? w === n.slice(0, -1) : w.startsWith(n)));
+    const sur = fold(e.n).split(' ').slice(-1)[0], st = sur.slice(0, Math.max(4, sur.length - 2)); return sur.length > 3 && ws.some(w => w.startsWith(st)); };
+  // запам'ятати репліку. list: сутності (об'єкти або id з PEOPLE), якщо їх знає той, хто відповідав
+  function note(text, a, list) { if (!a) return; const s = fold(text); mem.turn++;
+    let es = list ? list.map(x => typeof x === 'string' ? entById(x) : x).filter(Boolean) : named(s).map(personEnt);
+    if (!list) for (const e of entsOf(a)) if (!es.some(z => z.id === e.id)) es.unshift(e);
+    if (a.topic === 'clarify') es = [];
+    if (es.some(e => e.kind !== 'topic')) es = es.filter(e => e.kind !== 'topic');
+    for (const x of es) { const e = mem.ents.find(e => e.id === x.id); if (e) e.turn = mem.turn; else mem.ents.push({ ...x, turn: mem.turn }); }
+    if (mem.ents.length > 40) mem.ents = mem.ents.slice(-40);
+    if (es.length) { mem.last = es.map(e => e.id); mem.focus = es.length === 1 ? es[0].id : null; }
+    const it = a.keep || INTENT(a.topic); if (it && it !== 'smalltalk' && it !== 'clarify') { mem.switched = !!mem.intent && it !== mem.intent && !es.length; mem.intent = it; if (!a.keep) mem.topic = a.topic; }
     const y = slots(text).years; if (y.length) mem.period = y; if (a.topic !== 'clarify') mem.wait = mem.wait && mem.wait.turn === mem.turn - 1 ? mem.wait : null;
-    a.entityIds = ids.filter(ENT); }
-  // підпис відповіді для інтерфейсу й тестів
-  function sign(a, why) { if (!a) return a; a.intent = a.clarify ? 'clarify' : INTENT(a.topic) || 'unknown'; a.responseMode = a.clarify ? 'clarify' : a.none ? 'no_info' : 'answer';
-    a.confidence = a.clarify ? 'medium' : a.none ? 'low' : 'high'; a.reasonCode = why || 'match'; a.entityIds = a.entityIds || []; return a; }
+    a.entityIds = es.filter(e => e.kind !== 'topic').map(e => e.id); }
+  // підпис відповіді для інтерфейсу й тестів. Впевненість залежить від того, як знайдено відповідь:
+  // точне правило чи пошук за схожістю (score), чи довелося спиратися на контекст, чи була близька інша тема (rival), чи є неоднозначність
+  let score = 1, rival = 0;
+  const CTXWHY = /^(context|pronoun|ordinal|known_entity|plural|continuation)$/;
+  function sign(a, why) { if (!a) return a; why = why || 'match';
+    a.intent = a.clarify ? 'clarify' : a.keep || INTENT(a.topic) || 'unknown'; a.responseMode = a.clarify ? 'clarify' : a.none ? 'no_info' : 'answer';
+    const sc = a.clarify || a.none ? 0 : score; let c;
+    if (a.clarify || a.none || /^(no_match|context_no_info)$/.test(why)) c = 'low';
+    else if (a.chat && /^me-(any|what|guess|from|l-say)$/.test(a.topic || '')) c = 'low'; // загальна розмовна відповідь замість знайденої
+    else if (why === 'multi_entity') c = a.multiMiss ? 'medium' : 'high';
+    else if (why === 'search') c = (a.blocks || []).length > 1 ? 'medium' : 'low'; // знайдені статті архіву: схожість, а не точна відповідь
+    else if (CTXWHY.test(why)) c = sc >= .62 && !rival ? 'medium' : 'low';
+    else if (why === 'clarified') c = sc >= .62 ? 'high' : 'medium';
+    else c = sc >= 1 && !rival && !a.guess ? 'high' : sc >= .62 ? 'medium' : 'low';
+    a.confidence = c; a.score = Math.round(sc * 100) / 100; a.reasonCode = why; a.entityIds = a.entityIds || []; delete a.multiMiss; return a; }
   const acc = n => n.split(' ').map((w, i, l) => /[ая]$/.test(w) && (i === 0 || /а$/.test(w) && /(ова|ева|єва|іна|ина|ська|цька|зька|на|ла)$/.test(w)) ? w.replace(/а$/, 'у').replace(/я$/, 'ю') : w).join(' ');
   const accM = n => n.split(' ').map(w => /ий$/.test(w) ? w.replace(/ий$/, 'ого') : /[ій]$/.test(w) ? w.replace(/[ій]$/, 'я') : /о$/.test(w) ? w.replace(/о$/, 'а') : /а$/.test(w) ? w.replace(/а$/, 'у') : /ь$/.test(w) ? w.replace(/ь$/, 'я') : /[бвгґджзклмнпрстфхцчшщ]$/i.test(w) ? (w === 'Ігор' ? 'Ігоря' : w + 'а') : w).join(' ');
-  const ACC = e => e.g === 'f' ? acc(e.n) : accM(e.n);
+  const ACC = e => e.kind !== 'person' ? '«' + e.n + '»' : e.g === 'f' ? acc(e.n) : accM(e.n);
   const ask1 = (q, why, ids) => ({ a: { ...say('clarify', q, []), clarify: 1, next: [] }, why, ids: ids || [] });
   const WHO_Q = 'Уточніть, будь ласка, про кого саме йдеться?';
-  const PERSONISH = /(розкаж|расскаж|раскаж|детал|докладн|подробн|билше|болше|(^| )(ще|еще)( |$)|(^| )(хто|кто)( |$)|чим|чем|роби|дела|займа|працю|работа|посад|должн|знаеш|знаешь|tell|more|about|who|what)/;
-  const EN_PRON = { f: /(^| )(her|she)( |$)/, m: /(^| )(him|he|his)( |$)/ };
-  const ORD = [[/(^| )(перш(у|а|ои|ии|ого|ии|ыи|ая|ую|ым)|first)( |$)/, 0], [/(^| )(друг(у|а|ои|ии|ого|ая|ую)|second)( |$)/, 1], [/(^| )(трет(ю|я|ии|ого|ью|ья)|third)( |$)/, 2], [/(^| )(останн\S*|последн\S*|last)( |$)/, -1]];
-  // дешеве розпізнавання посилань до пошуку. Повертає { text } для переписаного запитання, { a } для уточнення, { multi } для кількох людей
-  function dialog(text) {
-    const s = fold(text), raw = ' ' + text.toLowerCase().replace(/[^a-zа-яіїєґ' ]+/g, ' ') + ' ', ws = s.split(' ').filter(Boolean); if (!ws.length || ws.length > 12 || CRISIS.test(s)) return null;
-    const P = mem.ents, kn = P.filter(e => { const x = NAMES.find(z => z.p.id === e.id); return x && ws.some(w => x.st.some(n => n.endsWith('$') ? w === n.slice(0, -1) : w.startsWith(n))); }), nm0 = named(s), nm = nm0.length ? nm0 : kn.map(e => ENT(e.id)), pr = ['f', 'm'].filter(g => THREAD.PRON[g].test(s) || EN_PRON[g].test(raw.trim()));
-    const rest = s.replace(/(^| )(про|о|об|about|tell|me|more|a|й|и|ну)(?= |$)/g, ' ');
-    // відповідь на наше уточнення: «першу», «Дячук», «про Романюк»
-    if (mem.wait && ws.length <= 4) { const W = mem.wait.ids.map(id => P.find(e => e.id === id)).filter(Boolean), o = ORD.find(([re]) => re.test(s)), pick1 = o ? W[o[1] < 0 ? W.length - 1 : o[1]] : nm.length === 1 && W.find(e => e.id === nm[0].id);
-      if (pick1) { const q = mem.wait.q; mem.wait = null; return { text: q ? pick1.n + ' ' + q : (ENT(pick1.id).w || pick1.n), why: 'clarified' }; } }
+  const PERSONISH = /(розкаж|расскаж|раскаж|детал|докладн|подробн|билше|болше|(^| )(ще|еще)( |$)|(^| )(хто|кто)( |$)|чим|чем|роби|дела|заима|заним|працю|работа|посад|должн|знаеш|знаешь|tell|more|about|who|what|does|work|do( |$)|keru|очолю|керуе|кериву|руковод)/;
+  const EN_PRON = { f: /(^| )(her|she)( |$)/, m: /(^| )(him|he|his)( |$)/, p: /(^| )(them|they|their|both)( |$)/ };
+  const PL = /(^| )(вони|ихн\S*|их|них|ними|они|обох|обидв\S*|обоих|оба|обе|обидва)( |$)/;
+  const ORD = [[/(^| )(перш(у|а|ои|ии|ого|ая|ую|им|ою|ому)|перв(ую|ая|ои|ии|ого|ым|им|ому)|first)( |$)/, 0], [/(^| )(друг(у|а|ои|ии|ого|ая|ую|им|ою|ому)|втор(ую|ая|ои|ии|ого|ым|им|ому)|second)( |$)/, 1], [/(^| )(трет(ю|я|ии|ого|ью|ья|ои|им|ою|ому)|third)( |$)/, 2], [/(^| )(останн(ю|я|ии|ого|ои|ему|им|ою)|последн(юю|яя|ии|его|еи|ему|им)|last)( |$)/, -1]];
+  // порядкове слово стоїть замість назви лише тоді, коли поруч немає власного предмета: «про першу», «чим займається друга», але не «про першу світову війну»
+  const ORD_FILL = /^(про|о|об|за|а|и|й|ну|та|розкаж\S*|расскаж\S*|раскаж\S*|детал\S*|докладн\S*|подробн\S*|билше|болше|ще|еще|чим|чем|заима\S*|заним\S*|що|шо|что|роби\S*|дела\S*|хто|кто|такии|така|такая|такои|це|ето|вона|вин|она|он|людин\S*|особ\S*|жинк\S*|чоловик\S*|згадан\S*|названн\S*|з|из|них|ними|tell|me|more|about|the|one|who|is|what|does|do|she|he|her|him|person|please|pro|пожалуиста|будь|ласка|будласка|мени|мне|можеш|можешь|скажи|поясни|теж|тоже|тепер|теперь|зараз|сеичас|now|of|them|працюе|работает|посада|должност\S*|як|как|звязатис\S*|связат\S*|контакт\S*)$/;
+  const bareOrd = s => s.split(' ').filter(w => w && !ORD.some(([re]) => re.test(w)) && !ORD_FILL.test(w)).length === 0;
+  // короткі продовження: «А раніше?», «Що було далі?», «Коли її створили?», «А хто ним керує?», «Що з ними зараз?»
+  const CONT = [
+    ['before', /^(а |и |ну )?(а )?(раниш\S*|ранше|ранее|прежде|до того|до цього|до этого|перед тим|перед цим|минулого року|прошлого года|в минулому|earlier|before|before that|previously)( що| что| было| було)?$/],
+    ['next', /^(а |и |ну )?((що|шо|что) (було|было|сталося|случилось|сталось|відбулося|видбулос\S*|произошло) (дали|потим|потом|писля цього|после этого|писля того|после того)|(а потим|а потом|а що дали|а что дальше)|what happened next|and then|then what)$/],
+    ['now', /^(а |и |ну )?((що|шо|что) (з|с|со) (ним|нею|неи|ними|ними|него|нее|неё|ними) (зараз|сеичас|тепер|теперь|now)|(а )?(зараз|сеичас|тепер|теперь)|(що|шо|что) (вони|они|вона|она|вин|он) (зараз|сеичас) (роблят|делают|робит|делает)|what about (them|her|him) now|and now)$/],
+    ['created', /(^| )(коли|когда|якого року|в якому роци|якому роци|в каком году|when)( |$).*(створ|засн|зявил|зявив|зявила|появил|основ|запуст|започатк|виник|возник|founded|created|launched|started|establish)/],
+    ['boss', /(^| )(хто|кто|who)( |$).*(керуе|кериву|очолюе|очолю|руковод|возглав|управля|главн|runs|leads|heads|in charge)/],
+  ];
+  const CONT_SAY = { before: 'що було раніше', next: 'що було далі', created: 'коли це створили чи заснували', now: 'що відбувається зараз', boss: 'хто цим керує' };
+  // сутність, про яку йдеться: найсвіжіша з потрібним родом. topic теж рахується, це межа теми
+  const current = pr => [...mem.ents].filter(e => fitsG(e, pr)).sort((a, b) => b.turn - a.turn)[0];
+  // пара для «порівняй їх», «що з ними зараз»: обидві сутності останньої репліки або дві останні згадані
+  function pairOf() { const L = mem.last.map(entById).filter(e => e && e.kind !== 'topic'); if (L.length >= 2) return L;
+    const R = [...mem.ents].filter(e => e.kind !== 'topic' && e.turn >= mem.turn - 2).sort((a, b) => b.turn - a.turn).slice(0, 2); return R.length === 2 && R[0].kind === R[1].kind ? R.reverse() : []; }
+  const CMP = /(поривня|сравни|сравнит|compare|видминн|ризниц|разниц|отлич|видризн)/;
+  const noInfo = (e, k) => ({ a: { topic: 'ctx-none', keep: INTENT(e.top) || 'topic', title: '', len: 's', none: 1, brief: 1, chat: 0, blocks: [{ p: `Тема та сама, ${e.n}. Але ${CONT_SAY[k]}, у моїх перевірених джерелах не сказано, а вигадувати не буду.`, lead: 1 }], src: [], next: e.q ? [e.q] : [] }, why: 'context_no_info', ids: [e] });
+  // дешеве розпізнавання посилань до пошуку. Повертає { text } для переписаного запитання, { a } для уточнення чи чесного «не знаю» в межах теми, { multi } для кількох сутностей
+  function dialog(text, dry) {
+    const s = fold(text), raw = ' ' + text.toLowerCase().replace(/[^a-zа-яіїєґ' ]+/g, ' ') + ' ', rt = raw.trim(), ws = s.split(' ').filter(Boolean); if (!ws.length || ws.length > 12 || CRISIS.test(s)) return null;
+    const P = mem.ents.filter(e => e.kind === 'person'), kn = P.filter(knows(ws)), nm0 = named(s).map(personEnt), nm = nm0.length ? nm0 : kn, pr = ['f', 'm'].filter(g => THREAD.PRON[g].test(s) || EN_PRON[g].test(rt)), plural = PL.test(s) || EN_PRON.p.test(rt);
+    const strip = t => t.trim().replace(/^(а|і|й|ну|и|and)\s+/i, '').split(/\s+/).filter(w => !/^(вона|він|її|його|неї|нього|нею|ним|їй|йому|ній|ньому|она|он|ее|её|его|ней|нем|нём|ей|ему|her|him|she|he)[?!.,]*$/i.test(w)).join(' ').replace(/[?!.\s]+$/, '');
+    // відповідь на наше уточнення: «першу», «Дячук», «про Романюк», «the first one»
+    if (mem.wait && ws.length <= 4) { const W = mem.wait.ids.map(entById).filter(Boolean), o = ORD.find(([re]) => re.test(s)), kw = W.filter(knows(ws)), pick1 = o ? W[o[1] < 0 ? W.length - 1 : o[1]] : nm.length === 1 && W.find(e => e.id === nm[0].id) || kw.length === 1 && kw[0];
+      if (pick1) { const q = mem.wait.q; if (!dry) mem.wait = null; return { text: q ? pick1.n + ' ' + q : (pick1.q || pick1.n), why: 'clarified' }; } }
     // уже згадана людина лише на прізвище: «а Земляна?»
-    if (!nm0.length && kn.length === 1 && ws.length <= 3 && !pr.length) return { text: ENT(kn[0].id).w, why: 'known_entity' };
+    if (!nm0.length && kn.length === 1 && ws.length <= 3 && !pr.length && !plural) return { text: kn[0].q || kn[0].n, why: 'known_entity' };
     // дві й більше названих людей: картка на кожну, якщо немає окремої відповіді про пару
     if (nm.length >= 2 && ws.length <= 12 && !pr.length) return { multi: nm.map(p => p.id), soft: 1 };
-    // порядковий номер: «розкажи про першу»
+    // «порівняй їх», «що з ними зараз»: дві останні сутності
+    if (plural && !nm0.length && ws.length <= 8) { const L = pairOf(), top = current([]);
+      if (L.length >= 2 && !(top && /^(p|i)$/.test(top.g) && !L.includes(top))) { if (CMP.test(s)) return { multi: L.map(e => e.id), soft: 1, pairQ: 'Порівняй ' + L.map(e => e.n).join(' і '), why: 'plural' };
+        if (PERSONISH.test(s + ' ') || CONT.some(([k, re]) => k === 'now' && re.test(s)) || /(зараз|сеичас|тепер|now)/.test(s)) return { multi: L.map(e => e.id), why: 'plural' }; }
+      else if (CMP.test(s) && L.length < 2 && !(top && /^(p|i)$/.test(top.g))) return ask1('Кого саме порівняти? Назвіть, будь ласка, обох.', 'plural_unresolved'); }
+    // порядковий номер: «розкажи про першу», але не «про першу світову війну» чи «останні новини ІМІ»
     const o = !nm.length && ws.length <= 7 && ORD.find(([re]) => re.test(s));
-    if (o && (PERSONISH.test(s) || /^(а |и )?(про )?\S+$/.test(s))) { const fem = /(перш(у|а|ои|ая|ую)|друг(у|а|ои|ая|ую)|трет(ю|я))( |$)/.test(s), mas = /(перш|друг|трет)(ого|ии|ыи|ым)( |$)/.test(s);
-      const L = P.filter(e => !fem && !mas || e.g === (fem ? 'f' : 'm')); if (!L.length) return { ...ask1(WHO_Q, 'ordinal_unresolved') };
+    if (o && bareOrd(s)) { const fem = /(перш(у|а|ои|ая|ую|ою)|друг(у|а|ои|ая|ую|ою)|трет(ю|я|ою)|останн(ю|я|ои|ою)|перв(ую|ая|ои)|втор(ую|ая|ои)|последн(юю|яя|еи))( |$)/.test(s), mas = /(перш|друг|трет|останн|перв|втор|последн)(ого|ии|ым|им|ому|его|ему)( |$)/.test(s);
+      const base = P.length ? P : mem.ents.filter(e => e.kind !== 'topic'), L = base.filter(e => !fem && !mas || fitsG(e, [fem ? 'f' : 'm'])); if (!L.length) return { ...ask1(WHO_Q, 'ordinal_unresolved') };
       const e = L[o[1] < 0 ? L.length - 1 : o[1]]; if (!e) return { ...ask1(WHO_Q, 'ordinal_unresolved') };
-      const more = /(детал|докладн|подробн|билше|болше|(^| )(ще|еще)( |$))/.test(s); return { text: more ? e.n + ' детальніше' : ENT(e.id).w, why: 'ordinal' }; }
+      const more = /(детал|докладн|подробн|билше|болше|(^| )(ще|еще)( |$)|more)/.test(s); return { text: more ? e.n + ' детальніше' : e.q || e.n, why: 'ordinal' }; }
+    // короткі продовження без нового предмета: працюємо з поточною сутністю, а коли знань немає, кажемо про це в межах тієї самої теми
+    const ck = !nm0.length && ws.length <= 8 && CONT.find(([k, re]) => re.test(s) && (k === 'before' || k === 'next' || k === 'now' && !plural || pr.length || /(^| )(it|this)( |$)/.test(rt)));
+    if (ck) { const k = ck[0], e = current(pr); if (!e) return pr.length ? null : ask1('Уточніть, будь ласка, про що саме йдеться?', 'continuation_unresolved');
+      if (e.sub) { const S = THREAD.S.find(z => z.n === e.n), y = mem.period && mem.period[0];
+        if (k === 'before' && /^Барометр/.test(e.n) && y) return { text: 'Барометр свободи слова за ' + (y - 1) + ' рік', why: 'continuation' };
+        if (S && S.map.some(m => m[0].test(s))) return null; // нитка розмови знає відповідь
+        if (k === 'now' && S) { const m = S.map.find(m => /зараз|останн/i.test(m[1])); if (m) return { text: m[1], why: 'continuation' }; }
+        return noInfo(e, k); }
+      if (e.kind === 'person') { if (k === 'now') return { text: e.q + (/^reg-p/.test(e.top) ? ' зараз' : ''), why: 'continuation' }; if (k === 'boss' && ENT(e.id)) return { text: e.n + ' хто керівник', why: 'continuation' }; return noInfo(e, k); }
+      if (e.kind === 'organization' && k === 'boss') return { text: 'Хто керує ' + e.n + '?', why: 'continuation', k, e };
+      if (e.kind === 'organization' && k === 'now') return { text: e.q, why: 'continuation' };
+      return noInfo(e, k); }
     if (!pr.length) return null;
-    const fit = P.filter(e => pr.includes(e.g));
+    const fit = P.filter(e => fitsG(e, pr));
     // «про неї і про Ірину Земляну»: дві людини, дві картки
     if (/(^| )(и|та|and|а також|також)( |$)/.test(s)) { const ref = [...fit].sort((a, b) => b.turn - a.turn).find(e => !nm.some(p => p.id === e.id));
       if (ref && nm.length) return { multi: [ref.id, ...nm.map(p => p.id).filter(id => id !== ref.id)] };
       const other = ref && s.replace(/^.*?(^| )(и|та|and|а також|також) (про |о |об |about )?/, '').trim(); // друга людина з реєстру: «про нього і про Яну Машкову»
       if (other && other.split(' ').length <= 4 && !THREAD.PRON.f.test(other) && !THREAD.PRON.m.test(other)) return { multi: [ref.id], extra: other }; }
     if (nm.length) return null;
+    // у попередній репліці дві сутності того самого роду: однаково українською, російською й англійською питаємо, кого саме
+    const lastFit = mem.last.map(entById).filter(e => e && e.kind !== 'topic' && pr.some(g => e.g === g || e.g === 'n' && g === 'm'));
+    if (lastFit.length >= 2 && ws.length <= 8 && PERSONISH.test(s + ' ' + rt)) { if (!dry) mem.wait = { ids: lastFit.map(e => e.id), q: strip(text), turn: mem.turn + 1 }; return ask1('Ви маєте на увазі ' + lastFit.map(ACC).join(' чи ') + '?', 'ambiguous_referent', []); }
     // «Tell me more about her»: англійський займенник
-    if (EN_PRON[pr[0]] && EN_PRON[pr[0]].test(raw.trim()) && !THREAD.PRON[pr[0]].test(s)) { const e = [...fit].sort((a, b) => b.turn - a.turn)[0]; if (!e) return { ...ask1(WHO_Q, 'pronoun_unresolved') }; return { text: e.n + (/(more|detail)/.test(raw) ? ' детальніше' : ''), why: 'pronoun' }; }
-    // у попередній репліці дві людини того самого роду
-    const lastFit = mem.last.map(id => P.find(e => e.id === id)).filter(e => e && pr.includes(e.g));
-    if (lastFit.length >= 2 && ws.length <= 8 && PERSONISH.test(s)) { const q = text.trim().replace(/^(а|і|й|ну|и|and)\s+/i, '').split(/\s+/).filter(w => !/^(вона|він|її|його|неї|нього|нею|ним|їй|йому|ній|ньому|она|он|ее|её|его|ней|нем|нём|ей|ему|her|him|she|he)[?!.,]*$/i.test(w)).join(' ').replace(/[?!.\s]+$/, '');
-      mem.wait = { ids: lastFit.map(e => e.id), q, turn: mem.turn + 1 }; return ask1('Ви маєте на увазі ' + lastFit.map(ACC).join(' чи ') + '?', 'ambiguous_referent', []); }
+    if (EN_PRON[pr[0]] && EN_PRON[pr[0]].test(rt) && !THREAD.PRON[pr[0]].test(s)) { const e = current(pr); if (!e || e.kind === 'topic') return { ...ask1(WHO_Q, 'pronoun_unresolved') }; return { text: (e.kind === 'person' ? e.n : e.q || e.n) + (/(more|detail)/.test(rt) ? ' детальніше' : ''), why: 'pronoun' }; }
+    // займенник про людину з реєстру, організацію чи медіа: «Що робить він?» після Дениса Бігуса. Людей ІМІ й теми ІМІ веде resolve()
+    const e = current(pr), S = e && e.sub && THREAD.S.find(z => z.n === e.n), seen = e && past.slice(-4).some(p => p.t === e.top || S && S.id.test(p.t || ''));
+    if (e && S && !seen) { const m = S.map.find(m => m[0].test(s)); return m ? { text: m[1], why: 'pronoun' } : null; } // тема прийшла з пошуку в архіві, нитка розмови про неї не знає
+    if (e && (/^(reg-p|reg-o|media)/.test(e.id) || e.kind === 'person' && !seen) && ws.length <= 9) { const rest = strip(text);
+      if (ENT(e.id) && /(материал|статт|стате|писал|пише|писав|публикац)/.test(s)) return { text: 'Знайди матеріали автора ' + e.n, why: 'pronoun' };
+      if (e.kind === 'person' && /(материал|статт|стате|писал|пише|писав|публикац)/.test(s)) return { text: 'Знайди матеріали про ' + e.n, why: 'pronoun' };
+      return { text: e.kind === 'person' ? e.n + (rest ? ' ' + rest : '') : (rest ? rest + ' ' : '') + e.n, why: 'pronoun' }; }
     return null;
   }
+  // відповіді, які дали пошук в архіві (Finder), перевірка тверджень (Proof) чи архів (Archive) ще до Engine.ask(): теж запам'ятовуємо
+  const SUBJ = [[/(бил\S* спис|белы\S* спис|white ?list)/, 'wl'], [/(^| )(мап[аиуое]|мапи|map)( |$)|рекомендован\S* медиа/, 'map'], [/барометр/, 'baro'], [/медиа ?баз/, 'base'], [/(slapp|слап)/, 'slapp'], [/джинс/, 'dzh']];
+  function textEnts(s) { const out = named(s).map(personEnt);
+    try { const r = typeof REG !== 'undefined' && REG.early(s); if (r && /^reg-p/.test(r.id) && r.t) out.push({ id: 'reg-p:' + r.t, n: r.t, g: genName(r.t), kind: 'person', q: r.t, top: r.id }); } catch (e) {}
+    const o = ORGS.find(o => new RegExp(o.re).test(s)); if (o) out.push(...entsOf({ topic: o.id }));
+    for (const [re, id] of SUBJ) if (re.test(s)) out.push(...entsOf({ topic: id }));
+    return out.filter((e, i) => out.findIndex(z => z.id === e.id) === i); }
+  function hear(text, a, again) { if (!a) return a; redo = 0; score = 1; rival = 0; if (again) mem.turn = Math.max(0, mem.turn - 1);
+    const s = fold(text || ''), r = fold(refer(text || '')), es = textEnts(s); for (const e of r !== s ? textEnts(r) : []) if (!es.some(z => z.id === e.id)) es.push(e); note(text, a, es.length ? es : [{ id: 'topic:' + (a.topic || 'find'), n: a.title || 'пошук у матеріалах ІМІ', g: 'x', kind: 'topic', q: null, top: a.topic || 'find' }]);
+    return sign(a, a.topic === 'find' || a.find || a.arch ? 'search' : 'match'); }
+  // те саме запитання з урахуванням пам'яті, без побічних змін: для пошуку в архіві, який іде перед Engine.ask()
+  const refer = text => { text = text || ''; const d = care ? null : dialog(text, 1); return d && d.text ? d.text : resolve(text); };
   // нічого не знайшли, а в запитанні займенник без зрозумілого адресата: питаємо, про кого
   function whoAsk(text) { const s = fold(text), raw = text.toLowerCase(); if (named(s).length || s.split(' ').length > 10) return null;
     const pr = ['f', 'm'].filter(g => THREAD.PRON[g].test(s) || EN_PRON[g].test(raw)); if (!pr.length || !PERSONISH.test(s + ' ' + raw)) return null;
-    if (mem.ents.some(e => pr.includes(e.g))) return null; return ask1(pr.includes('f') ? WHO_Q : 'Уточніть, будь ласка, про кого або про що саме йдеться?', 'pronoun_unresolved'); }
-  // кілька людей в одному запитанні: картка на кожну
-  function cards(ids, extra) { const as = [...ids.map(id => ENT(id).w), ...(extra ? [extra] : [])].map(q => { ctx = null; return ask0(q); }).filter(a => a && !a.none && !a.chat);
-    if (!as.length) return ask0(ids.map(id => ENT(id).person.n).join(' і '));
-    const a = { ...as[0], blocks: as.flatMap(x => x.blocks), src: [...new Set(as.flatMap(x => x.src || []))], next: [], offer: undefined }; delete a.offer; return a; }
+    if (mem.ents.some(e => e.kind !== 'topic' && fitsG(e, pr))) return null; return ask1(pr.includes('f') ? WHO_Q : 'Уточніть, будь ласка, про кого або про що саме йдеться?', 'pronoun_unresolved'); }
+  // кілька сутностей в одному запитанні: картка на кожну
+  function cards(ids, extra) { const E = ids.map(entById).filter(Boolean), as = [...E.map(e => e.q || e.n), ...(extra ? [extra] : [])].map(q => { ctx = null; return ask0(q); }), ok = as.filter(a => a && !a.none && !a.chat);
+    if (!ok.length) return ask0(E.map(e => e.n).join(' і '));
+    const a = { ...ok[0], blocks: ok.flatMap(x => x.blocks), src: [...new Set(ok.flatMap(x => x.src || []))], next: [], offer: undefined, multiMiss: ok.length < as.length }; delete a.offer; return a; }
   // ——— пам'ять розмови, тексти у файлі talkback.js
   let past = []; // останні репліки: u текст людини, t тема, n назва, k чим закінчилася відповідь, next кнопки
   const NT = { test: s => /(^| )(мап|бил(ии|ого|ому) спис|барометр|медиабаз|джинс|стандарт|редакц|журналист)/.test(s) };
@@ -635,7 +731,7 @@ const Engine = (() => {
     if (!you && !how && !t.calm && /^(а |и |ну )?(хто|кто|скилки|сколько|де|где|коли|когда|чому|почему|чи|як|как|що таке|что такое) /.test(s)) return null; const l = you ? t.you : how || !t.o.length ? t.how : t.o, r = say(t.id, pick(t.id + (you ? 'y' : how ? 'h' : ''), l), []); r.next = []; return r; }
   // нічого не знайшлося, а про медіа не питали: без телефонів і робочих підказок
   function easy(s) { if (typeof LIFE === 'undefined' || DOMAIN.test(' ' + s) || LIFE.work.test(s) || LIFE.sad.test(s) || care) return null; const ws = s.split(' ').filter(Boolean); if (!ws.length) return null;
-    if (/(^| )(я|мени|мне|мене|меня|ми|мы|мии|мои|моя|мое|наш\S*|согодни|сьогодни|сегодня|вчора|вчера|хочу|\S{2,}(юс|юся|уся|аю|ую|ию|яю|лю|чу|жу|шу))( |$)/.test(s) && !/(^| )(як|как|де|где|що|что|шо|чому|почему|коли|когда|хто|кто|чи|скилки|сколько|яки\S*|яка|яке|какои|какая)( |$)/.test(s)) { const r = say('me-l-say', pick('lsay', LIFE.SAY), []); r.next = []; return r; }
+    if (/(^| )(я|мени|мне|мене|меня|ми|мы|мии|мои|моя|мое|наш\S*|согодни|сьогодни|сегодня|вчора|вчера|хочу|\S{2,}(юс|юся|уся|аю|ую|ию|яю|лю|чу|жу|шу))( |$)/.test(s) && !/(^| )(як|как|де|где|що|что|шо|чому|почему|коли|когда|хто|кто|чи|скилки|сколько|яки\S*|яка|яке|какои|какая|розкаж\S*|расскаж\S*|раскаж\S*|поясни|поясните|опиши|tell)( |$)/.test(s)) { const r = say('me-l-say', pick('lsay', LIFE.SAY), []); r.next = []; return r; }
     return null; }
   function follow(s, raw, deep) {
     const l = past[past.length - 1], ws = s.split(' ').filter(Boolean), n = ws.length, F = tone === 'formal'; if (deep > 2) return null;
@@ -853,13 +949,13 @@ const Engine = (() => {
       const man = /^(а |и )?(хто|кто) (такии|така|такая|такои|це|ето)( |$)/.test(x.s) && words.length <= 6;
       return { topic: null, title: '', len: 'm', none: 1, chat: 0, blocks: [{ p: F ? STORY.lostf[0] : man ? pick('nobody', STORY.nobody) : DOMAIN.test(' ' + fold(used)) ? pick('calmlost', CALM.lost) : far ? pick('lfar', LIFE.FAR) : g.length ? pick('near', STORY.near) : pick('lost', STORY.lost), lead: 1 }], src: [], next: far || !DOMAIN.test(' ' + fold(used)) && work() ? [] : g.length && !man ? g.map(a => a.t.q0 || cap(a.t.q[0])) : chips() };
     }
-    return go(top.t, x, r);
+    score = top.s; return go(top.t, x, r);
   }
   const cap = s => { if (/\?$/.test(s)) return s; s = s[0].toUpperCase() + s.slice(1); return s.replace(/імі/g, 'ІМІ').replace('slapp', 'SLAPP') + (/^(як|що|хто|які|скільки|де|чим|чому|чи|через)/i.test(s) ? '?' : ''); };
   function go(t, x) { ctx = { t, x, len: x.len || 'm' }; const a = near2(build(t, x, ctx.len), t, x);
     if (desk && desk.white && /^wl-(in|crit|next|score|prep)$/.test(t.id)) front(a, pick('dwl', DESK.wlIn).replace('{m}', desk.n)); return a; }
   // якщо інша відповідь майже так само ймовірна, пропонуємо її першою
-  function near2(a, t, x) { if (!t.fam || !x.q) return a; const [p, q] = family(t.fam, x.q); const o = p.t === t ? q : p; if (o && o.t !== t && o.s > p.s * .72) a.next = [o.t.q[0], ...a.next.filter(n => n !== o.t.q[0])].slice(0, 3); return a; }
+  function near2(a, t, x) { if (!t.fam || !x.q) return a; const [p, q] = family(t.fam, x.q); const o = p.t === t ? q : p; if (o && o.t !== t && o.s > p.s * .9 && score < 1) rival = 1; if (o && o.t !== t && o.s > p.s * .72) a.next = [o.t.q[0], ...a.next.filter(n => n !== o.t.q[0])].slice(0, 3); return a; }
   // Розширений пошук: читає ще й самі відповіді, бере довгу версію та додає сусідні теми
   let BODY; const WORDS = TOPICS.reduce((a, t) => a + t.q.length, 0), OPEN = TOPICS.filter(t => !t.chat && !/^w-/.test(t.id));
   const body = t => [t.t, ...(t.o || []), ...(t.m || []).flat(), ...(t.l || []).flat(), ...(t.list || []), ...(t.steps || []), t.doc ? t.doc.n : ''].join(' ');
@@ -883,5 +979,5 @@ const Engine = (() => {
   const unsure = (a, text) => !!a.none || (!a.chat && fold(text).split(' ').length > 13);
   // «ГО Фенікс», «громадська організація Голос»: назва, яку варто пошукати в архіві
   const orgName = t => { const m = /(?:^|\s)(?:ГО|го|НГО|ГС|громадськ\S* організаці\S*|общественн\S* организаци\S*)\s+[«"“]?([^»"”?!.]{2,40})/.exec(t); return m && !/^(ими|імі|має сенс)$/i.test(m[1].trim()) ? m[1].trim() : ''; };
-  return { feats, fold, resolve, orgName, crisis: t => CRISIS.test(fold(t)), deep, unsure, family, idx, ask, again, suggest, search, slots, tone: () => tone, reset() { mem = fresh(); ctx = null; offer = null; guest = null; desk = null; asked = false; care = carer = 0; past = []; heard = []; adv = []; folk = {}; tone = 'friendly'; }, state: () => ({ told: heard, adv, id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, desk, asked, care, past, folk, mem }), memory: () => mem, restore(s) { mem = s && s.mem || fresh(); folk = s && s.folk || {}; tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; desk = s && s.desk || null; asked = s && s.asked || false; care = s && s.care || 0; past = s && s.past || []; heard = s && s.told || []; adv = s && s.adv || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; } };
+  return { feats, fold, resolve, refer, hear, rate: a => a && !a.confidence ? sign(a, 'search') : a, orgName, crisis: t => CRISIS.test(fold(t)), deep, unsure, family, idx, ask, again, suggest, search, slots, tone: () => tone, reset() { mem = fresh(); ctx = null; offer = null; guest = null; desk = null; asked = false; care = carer = 0; past = []; heard = []; adv = []; folk = {}; tone = 'friendly'; }, state: () => ({ told: heard, adv, id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, desk, asked, care, past, folk, mem }), memory: () => mem, restore(s) { mem = s && s.mem || fresh(); mem.ents = (mem.ents || []).map(e => e.kind ? e : { ...e, kind: 'person', q: ENT(e.id) ? ENT(e.id).w : e.n, top: e.id }); folk = s && s.folk || {}; tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; desk = s && s.desk || null; asked = s && s.asked || false; care = s && s.care || 0; past = s && s.past || []; heard = s && s.told || []; adv = s && s.adv || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; } };
 })();
