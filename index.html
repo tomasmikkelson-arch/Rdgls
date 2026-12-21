@@ -12,11 +12,11 @@
 <meta property="og:title" content="Redagalus">
 <meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts.css?v=20261231h">
+<link rel="stylesheet" href="fonts.css?v=20261231i">
 <script>if (/^#(chat-|check|r=)/.test(location.hash)) { document.documentElement.classList.add('wait'); setTimeout(() => document.documentElement.classList.remove('wait'), 4000); } // чат відкриваємо одразу, без миготіння головної</script>
 <style>.wait body{visibility:hidden}</style>
 
-<link rel="stylesheet" href="ui.css?v=20261231h">
+<link rel="stylesheet" href="ui.css?v=20261231i">
 </head>
 <body>
 
@@ -32,18 +32,15 @@
     <button class="ic" id="sx" type="button" aria-label="Сховати панель" title="Сховати панель"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></svg></button>
   </div>
   <button id="sn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg><span>Нова розмова</span></button>
-  <label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg><input id="find" type="search" placeholder="Пошук у чатах" aria-label="Пошук у чатах" autocomplete="off"><kbd aria-hidden="true"><span>⌘K</span></kbd></label>
+  <label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg><input id="find" type="search" placeholder="Пошук у чатах" aria-label="Пошук у чатах" autocomplete="off"></label>
   <nav class="nav">
     <button id="hm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" /><path d="M16 13h2" /><path d="M16 9h2" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /><path d="M6 13h2" /><path d="M6 9h2" /></svg><span>Матеріали ІМІ</span></button>
     <button id="hc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></svg><span>Перевір своє медіа</span></button>
     <button id="hs" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg><span>Збережені відповіді</span></button>
+    <button id="more" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg><span>Про Redagalus</span></button>
   </nav>
   <i class="rule"></i>
   <div id="cl"></div>
-  <div id="foot">
-    <div class="warn"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span>Redagalus може помилятися. Важливе перевіряйте за першоджерелом</span></div>
-    <button id="more" type="button"><span>Про Redagalus</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg></button>
-  </div>
 </aside>
 
 <div id="panel">
@@ -67,11 +64,6 @@
       <div class="hero"><svg class="bot" id="guide" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g><g class="dots"><circle r="8.5"/><circle r="8.5"/><circle r="8.5"/></g><g class="zz"><path d="M0 0h9L0 11h9"/><path d="M0 0h9L0 11h9"/></g></svg><i class="glow" aria-hidden="true"></i></div>
       <h1><span>Привіт, я Redagalus</span>Чим можу допомогти?</h1>
     </section>
-    <div id="mcards">
-      <button type="button" data-q="Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0" /><path d="M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197" /><circle cx="12" cy="8" r="2" /></svg></span><span class="tx"><b>Мапа медіа</b><small>Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа</small><small class="m">Критерії, щоб потрапити на Мапу</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
-      <button type="button" data-q="Що змінилося у свободі слова за 2026 рік і де найбільше порушень?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg></span><span class="tx"><b>Барометр</b><small>Що змінилося у свободі слова за 2026 рік і де найбільше порушень</small><small class="m">Що змінилося у свободі слова за 2026 рік</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
-      <button type="button" data-check="1"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></svg></span><span class="tx"><b>Перевір своє медіа</b><small>Чи відповідає ваше медіа стандартам прозорості та етики</small><small class="m">Чи відповідає медіа стандартам</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
-    </div>
     <div id="log" role="log" aria-live="polite"></div>
   </main>
 
@@ -128,11 +120,6 @@
     </div>
     <p id="hint" role="status" hidden></p>
     <button id="go" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg><span></span></button>
-    <div id="cards">
-      <button type="button" data-q="Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0" /><path d="M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197" /><circle cx="12" cy="8" r="2" /></svg></span><span class="tx"><b>Мапа медіа</b><small>Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа</small><small class="m">Критерії, щоб потрапити на Мапу</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
-      <button type="button" data-q="Що змінилося у свободі слова за 2026 рік і де найбільше порушень?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg></span><span class="tx"><b>Барометр</b><small>Що змінилося у свободі слова за 2026 рік і де найбільше порушень</small><small class="m">Що змінилося у свободі слова за 2026 рік</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
-      <button type="button" data-check="1"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></svg></span><span class="tx"><b>Перевір своє медіа</b><small>Чи відповідає ваше медіа стандартам прозорості та етики</small><small class="m">Чи відповідає медіа стандартам</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
-    </div>
     <div id="ex" hidden></div>
     <p id="note">Redagalus може помилятися<span class="lg">. Важливе перевіряйте за першоджерелом</span></p>
   </div>
@@ -140,39 +127,39 @@
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="icons.js?v=20261231h"></script>
-<script src="facts.js?v=20261231h"></script>
-<script src="kb.js?v=20261231h"></script>
-<script src="answers.js?v=20261231h"></script>
-<script src="questions.js?v=20261231h"></script>
-<script src="people.js?v=20261231h"></script>
-<script src="media.js?v=20261231h"></script>
-<script src="think.js?v=20261231h"></script>
-<script src="persona.js?v=20261231h"></script>
-<script src="talk.js?v=20261231h"></script>
-<script src="life.js?v=20261231h"></script>
-<script src="world.js?v=20261231h"></script>
-<script src="guess.js?v=20261231h"></script>
-<script src="talkback.js?v=20261231h"></script>
-<script src="imi.js?v=20261231h"></script>
-<script src="rights.js?v=20261231h"></script>
-<script src="team.js?v=20261231h"></script>
-<script src="thread.js?v=20261231h"></script>
-<script src="network.js?v=20261231h"></script>
-<script src="regdata.js?v=20261231h"></script>
-<script src="registry.js?v=20261231h"></script>
-<script src="intent.js?v=20261231h"></script>
-<script src="envelope.js?v=20261231h"></script>
-<script src="policy.js?v=20261231h"></script>
-<script src="self.js?v=20261231h"></script>
-<script src="engine.js?v=20261231h"></script>
-<script src="voice/voice.js?v=20261231h"></script>
-<script src="archive.js?v=20261231h"></script>
-<script src="find.js?v=20261231h"></script>
-<script src="proof.js?v=20261231h"></script>
-<script src="check.js?v=20261231h"></script>
-<script src="pipeline.js?v=20261231h"></script>
-<script src="chats.js?v=20261231h"></script>
+<script src="icons.js?v=20261231i"></script>
+<script src="facts.js?v=20261231i"></script>
+<script src="kb.js?v=20261231i"></script>
+<script src="answers.js?v=20261231i"></script>
+<script src="questions.js?v=20261231i"></script>
+<script src="people.js?v=20261231i"></script>
+<script src="media.js?v=20261231i"></script>
+<script src="think.js?v=20261231i"></script>
+<script src="persona.js?v=20261231i"></script>
+<script src="talk.js?v=20261231i"></script>
+<script src="life.js?v=20261231i"></script>
+<script src="world.js?v=20261231i"></script>
+<script src="guess.js?v=20261231i"></script>
+<script src="talkback.js?v=20261231i"></script>
+<script src="imi.js?v=20261231i"></script>
+<script src="rights.js?v=20261231i"></script>
+<script src="team.js?v=20261231i"></script>
+<script src="thread.js?v=20261231i"></script>
+<script src="network.js?v=20261231i"></script>
+<script src="regdata.js?v=20261231i"></script>
+<script src="registry.js?v=20261231i"></script>
+<script src="intent.js?v=20261231i"></script>
+<script src="envelope.js?v=20261231i"></script>
+<script src="policy.js?v=20261231i"></script>
+<script src="self.js?v=20261231i"></script>
+<script src="engine.js?v=20261231i"></script>
+<script src="voice/voice.js?v=20261231i"></script>
+<script src="archive.js?v=20261231i"></script>
+<script src="find.js?v=20261231i"></script>
+<script src="proof.js?v=20261231i"></script>
+<script src="check.js?v=20261231i"></script>
+<script src="pipeline.js?v=20261231i"></script>
+<script src="chats.js?v=20261231i"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -182,7 +169,8 @@ const rich = (e, txt) => { txt.split(TEL).forEach(p => { if (TEL.test(p)) { cons
 const ICON = icon('out');
 // значок сайту: знак ІМІ для imi.org.ua, глобус для решти
 const site = href => new URL(href).hostname.replace(/^www\./, '');
-const fav = href => { const v = el('span', /(^|\.)imi\.org\.ua$/.test(site(href)) ? 'imi' : 'globe'); v.setAttribute('aria-hidden', 'true'); if (v.className === 'imi') v.append(el('span', '', 'ІМІ')); else v.innerHTML = icon('globe'); return v; };
+const IMI_LOGO = '<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="511.197" height="511.197" rx="100.057" fill="#222"/><path d="M336.237 205.382H401.772V416.786H340.465V281.79L256.206 385.075H253.186L168.927 281.79V416.786H109.432V205.382H176.779L256.206 306.856L336.237 205.382Z" fill="#fff"/><circle cx="143.241" cy="128.221" r="33.8089" fill="#fff"/><circle cx="255.6" cy="128.221" r="33.8089" fill="#fff"/><circle cx="367.959" cy="128.221" r="33.8089" fill="#fff"/></svg>';
+const fav = href => { const v = el('span', /(^|\.)imi\.org\.ua$/.test(site(href)) ? 'imi' : 'globe'); v.setAttribute('aria-hidden', 'true'); if (v.className === 'imi') v.innerHTML = IMI_LOGO; else v.innerHTML = icon('globe'); return v; };
 // рядок джерела: знак, адреса і назва
 const srcRow = (href, t, tag) => { const l = el(tag || 'a', 'sh'); if (!tag) { l.href = href; l.target = '_blank'; l.rel = 'noopener'; } l.append(fav(href), el('b', '', site(href))); if (t) l.append(el('small', '', t)); return l; };
 const THEMES = { // теми під полем і запитання, які вони відкривають
@@ -409,7 +397,7 @@ function view(v, quiet) { if (B.classList.contains('check') && v) closeCheck(1);
   $('main').hidden = !!v; $('dock').hidden = !!v; $('hfoot').hidden = !!v; $('mode').querySelector('.mt').textContent = v === 'arch' ? 'Архів ІМІ' : 'Redagalus';
   ['hm', 'hs'].forEach(i => $(i).removeAttribute('aria-current')); if (v === 'arch') $('hm').setAttribute('aria-current', 'true'); if (v === 'saving') $('hs').setAttribute('aria-current', 'true');
   if (!quiet) addr(v ? Object.keys(VIEWS).find(k => VIEWS[k] === v) : here() || sharedNow, 1);
-  if (v === 'arch') Arch.show(); if (v === 'saving') Saved.paint(); if (v) { const s = $(v === 'saving' ? 'saved' : v); s.scrollTop = 0; } if (narrow() && v) side(false); }
+  if (v === 'arch') Arch.show(); if (v === 'saving') Saved.paint(); if (v) { const s = $(v === 'saving' ? 'saved' : v); s.scrollTop = 0; } if (narrow() && v) side(false); if (!v && !quiet && !B.classList.contains('chat')) quickSet(); }
 $('more').onclick = $('hab').onclick = () => view('about'); $('askb').onclick = () => { view(''); q.focus(); };
 document.querySelectorAll('#about .tags button').forEach(b => b.onclick = () => { view(''); send(ABOUT_Q[b.textContent] || b.textContent); });
 const ABOUT_Q = { 'Мапа рекомендованих медіа': 'Що таке Мапа рекомендованих медіа?', 'Білий список': 'Що таке Білий список?', 'Барометр свободи слова': 'Що таке Барометр свободи слова?', 'Злочини проти медіа': 'Скільки злочинів проти медіа скоїла росія?', 'Стандарти журналістики': 'Які є стандарти журналістики?', 'Юридичні питання': 'Як зв’язатися з юристами ІМІ?' };
@@ -503,13 +491,19 @@ function think(w, id, grave, end, lost, r) { // картка розширено�
   stopB.onclick = stop; step(); const mm = $('main'); mm.scrollTop = mm.scrollHeight;
 }
 // швидкі запитання під полем: по черзі, щоб не повторювалися щоразу однакові
-const QUICK = ['Мої медіа на Мапі', 'Яка мета ІМІ?', 'Хто зараз у Білому списку?', 'Які критерії Мапи?', 'Барометр за листопад 2026 року', 'Як зв’язатися з юристами ІМІ?'];
-const QASK = { 'Мої медіа на Мапі': 'Чи є моє медіа на Мапі рекомендованих медіа?' };
-(() => { const qb = $('quick').querySelector('.qb'); QUICK.forEach(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => send(QASK[t] || t); qb.append(b); });
-  // показуємо лише ті, що вміщаються повністю, решту ховаємо, а не обрізаємо
-  const fit = () => { const bs = [...qb.children]; bs.forEach(b => b.hidden = false); const w = qb.clientWidth; let sum = 0; bs.forEach(b => { sum += b.offsetWidth + 6; b.hidden = sum - 6 > w; }); };
-  new ResizeObserver(fit).observe(qb); fit(); })();
-document.querySelectorAll('#cards button,#mcards button').forEach(b => b.onclick = () => b.dataset.check ? openCheck() : send(b.dataset.q));
+/* Швидкі запитання: п'ять наборів по три, щоразу на головній наступний. Пара [напис, запитання], якщо вони різні */
+function quickSet() { const S = [
+    [['Що вміє Redagalus?', 'Що ти вмієш?'], 'Чим займається ІМІ?', 'Що таке джинса?'],
+    ['Розкажи про себе', 'Що таке Білий список?', 'Як подати запит?'],
+    ['Навіщо потрібен ІМІ?', 'Що таке SLAPP?', 'Дай пораду дня'],
+    [['Що вміє Redagalus?', 'Що ти вмієш?'], 'Хто очолює ІМІ?', 'Що таке Мапа?'],
+    ['Хто тебе створив?', 'Що таке Барометр?', 'На мене напали']], K = 'redagalus-quick', qb = $('quick').querySelector('.qb');
+  let n = quickSet.n ?? -1; try { n = +(localStorage.getItem(K) ?? -1); } catch {}
+  n = quickSet.n = (n + 1) % S.length || 0; try { localStorage.setItem(K, n); } catch {}
+  qb.replaceChildren(...S[n].map(x => { const [t, ask] = [].concat(x), b = el('button', '', t); b.type = 'button'; b.onclick = () => send(ask || t); return b; })); quickFit(); }
+// показуємо лише ті, що вміщаються повністю, решту ховаємо, а не обрізаємо
+function quickFit() { const qb = $('quick').querySelector('.qb'), bs = [...qb.children]; bs.forEach(b => b.hidden = false); if (innerWidth < 768) return; const w = qb.clientWidth; let sum = 0; bs.forEach(b => { sum += b.offsetWidth + 6; b.hidden = sum - 6 > w; }); }
+new ResizeObserver(quickFit).observe($('quick')); quickSet();
 const WAIT = ['Шукаю в матеріалах ІМІ', 'Гортаю сторінки', 'Дивлюся, що є', 'Хвильку, перевіряю'];
 // помічник перелітає з першого екрана на своє місце біля відповіді
 function fly(e, a) { const b = e.getBoundingClientRect(); if (!b.width) return; e.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 720, easing: 'cubic-bezier(.22,1,.3,1)' }); }
@@ -649,6 +643,6 @@ const boot = async d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
 </script>
-<script src="layout.js?v=20261231h"></script>
+<script src="layout.js?v=20261231i"></script>
 </body>
 </html>
