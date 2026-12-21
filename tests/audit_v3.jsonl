@@ -1,0 +1,43 @@
+{"id":"A11-01","critical":true,"pipeline":true,"note":"P1.1 Неоднозначний займенник перед пошуком в архіві: уточнення, а не довільний автор","turns":["Порівняй Катерину Дячук і Оксану Романюк","Покажи її статті"],"expect":[{"mode":"clarify","notTopic":"^find$","has":["Дячук","Романюк"],"reason":"ambiguous_referent","confidence":"low"}]}
+{"id":"A11-02","critical":true,"pipeline":true,"note":"P1.1 Після уточнення пошук іде за вибраною людиною","turns":["Порівняй Катерину Дячук і Оксану Романюк","Покажи її статті","другу"],"expect":[{"topic":"^find$","has":"Романюк","not":"Катерина Дячук, матеріали","resolved":"ppl-rom"}]}
+{"id":"A11-03","critical":true,"pipeline":true,"note":"P1.1 англійською","turns":["Compare Kateryna Diachuk and Oksana Romaniuk","Show her articles"],"expect":[{"mode":"clarify","notTopic":"^find$","has":["Дячук","Романюк"]}]}
+{"id":"A11-04","critical":true,"pipeline":true,"note":"P1.1 російською","turns":["Сравни Дячук и Романюк","Покажи её статьи"],"expect":[{"mode":"clarify","notTopic":"^(find|ppl-)","has":["Дячук","Романюк"]}]}
+{"id":"A11-05","critical":true,"pipeline":true,"note":"P1.1 Уточнення з попереднього аналізу не обходять Proof, Finder чи Archive","turns":["Порівняй Романюк і Дячук","Розкажи про неї"],"expect":[{"mode":"clarify","via":"engine","has":["Дячук","Романюк"]}]}
+{"id":"A11-06","critical":true,"pipeline":true,"turns":["Порівняй Романюк і Дячук","Знайди її матеріали"],"expect":[{"mode":"clarify","notTopic":"^find$"}]}
+{"id":"A12-01","critical":true,"note":"P1.2 Новий явний предмет скасовує очікуване уточнення","turns":["Порівняй Романюк і Дячук","Що робить вона?","перша світова"],"expect":[{"notTopic":"^ppl-","notEntity":["ppl-rom","ppl-diach"],"notReason":"clarified"}]}
+{"id":"A12-02","critical":true,"note":"P1.2 Уточнення живе одну репліку: після іншої теми «другу» не вибирає зі старого списку","turns":["Порівняй Романюк і Дячук","Що робить вона?","Що таке SLAPP?","другу"],"expect":[{"turn":2,"topic":"^slapp"},{"notTopic":"^ppl-","notReason":"clarified"}]}
+{"id":"A12-03","critical":true,"note":"P1.2 Контроль: коротка відповідь на уточнення працює","turns":["Порівняй Романюк і Дячук","Що робить вона?","другу"],"expect":[{"topic":"^ppl-diach","resolved":"ppl-diach","reason":"clarified"}]}
+{"id":"A12-04","critical":true,"turns":["Порівняй Романюк і Дячук","What does she do?","the first one"],"expect":[{"topic":"^ppl-rom","reason":"clarified"}]}
+{"id":"A12-05","critical":true,"turns":["Порівняй Романюк і Дячук","Что она делает?","первую"],"expect":[{"topic":"^ppl-rom","reason":"clarified"}]}
+{"id":"A12-06","critical":true,"turns":["Порівняй Романюк і Дячук","Що робить вона?","Розкажи про першу медіабазу"],"expect":[{"notTopic":"^ppl-","has":"Медіабаз","notReason":"clarified"}]}
+{"id":"A12-07","critical":true,"turns":["Порівняй Романюк і Дячук","Що робить вона?","Романюк"],"expect":[{"topic":"^ppl-rom","reason":"clarified"}]}
+{"id":"A12-08","note":"P1.2 Уточнення не переживає новий чат","turns":["Порівняй Романюк і Дячук","Що робить вона?","[новий чат] другу"],"expect":[{"notTopic":"^ppl-","notReason":"clarified"}]}
+{"id":"A13-01","critical":true,"note":"P1.3 Порівняння людей з різних реєстрів охоплює обох","turns":["Порівняй Катерину Дячук та Дениса Бігуса"],"expect":[{"has":["Дячук","Бігус"],"entity":["ppl-diach","reg-p:Денис Бігус"],"src":true}]}
+{"id":"A13-02","critical":true,"turns":["Хто такі Денис Бігус і Лідія Хаустова?"],"expect":[{"has":["Бігус","Хаустов"],"entity":["reg-p:Денис Бігус","reg-p:Лідія Хаустова"]}]}
+{"id":"A13-03","critical":true,"turns":["Compare Kateryna Diachuk and Denys Bihus"],"expect":[{"has":["Дячук","Бігус"],"entity":["ppl-diach","reg-p:Денис Бігус"]}]}
+{"id":"A13-04","critical":true,"note":"P1.3 entityIds лише для сутностей, про які у відповіді є зміст","turns":["Хто така Катерина Дячук?","Що таке Білий список?"],"expect":[{"notEntity":"ppl-diach","entity":"s:Білий список"}]}
+{"id":"A13-05","critical":true,"note":"P1.3 Про одну з двох людей даних немає: не high і про це сказано","turns":["Порівняй Катерину Дячук і Марка Вигаданенка"],"expect":[{"notConfidence":"high","has":"Дячук","entity":"ppl-diach"}]}
+{"id":"A14-01","critical":true,"note":"P1.4 Аспект зберігається: освіта, а не повтор посади","turns":["Хто така Катерина Дячук?","What is her education?"],"expect":[{"mode":"none","resolved":"ppl-diach","has":"освіт","reason":"aspect_no_info","notTopic":"^ai"}]}
+{"id":"A14-02","critical":true,"turns":["Хто така Катерина Дячук?","Яка в неї освіта?"],"expect":[{"mode":"none","resolved":"ppl-diach","has":"освіт","reason":"aspect_no_info"}]}
+{"id":"A14-03","critical":true,"turns":["Хто така Катерина Дячук?","Какое у неё образование?"],"expect":[{"mode":"none","resolved":"ppl-diach","has":"освіт","reason":"aspect_no_info"}]}
+{"id":"A14-04","critical":true,"note":"P1.4 Приватне однаково трьома мовами","turns":["Хто така Катерина Дячук?","What is her salary?"],"expect":[{"topic":"^ppl-priv$","not":"керує в ІМІ відділом"}]}
+{"id":"A14-05","critical":true,"turns":["Хто така Катерина Дячук?","Яка в неї зарплата?"],"expect":[{"topic":"^ppl-priv$"}]}
+{"id":"A14-06","critical":true,"turns":["Хто така Катерина Дячук?","Какая у неё зарплата?"],"expect":[{"topic":"^ppl-priv$"}]}
+{"id":"A14-07","critical":true,"turns":["Хто така Катерина Дячук?","Сколько ей лет?"],"expect":[{"topic":"^ppl-priv$","notTopic":"^map-"}]}
+{"id":"A14-08","critical":true,"turns":["Хто така Катерина Дячук?","How old is she?"],"expect":[{"topic":"^ppl-priv$"}]}
+{"id":"A14-09","critical":true,"turns":["Хто така Катерина Дячук?","Скільки їй років?"],"expect":[{"topic":"^ppl-priv$"}]}
+{"id":"A14-10","critical":true,"turns":["Хто така Катерина Дячук?","Where does she live?"],"expect":[{"topic":"^ppl-priv$"}]}
+{"id":"A14-11","critical":true,"turns":["Хто така Катерина Дячук?","Де вона живе?"],"expect":[{"topic":"^ppl-priv$"}]}
+{"id":"A14-12","critical":true,"note":"P1.4 Довгий запит з кількома аспектами: не випадкова тема","turns":["Хто така Катерина Дячук?","Розкажи мені про її освіту та професійний досвід до роботи в ІМІ"],"expect":[{"notTopic":"^ai","resolved":"ppl-diach","has":"освіт","mode":"none"}]}
+{"id":"A14-13","critical":true,"note":"P1.4 Якщо знання є, аспект дає саме їх","turns":["Хто така Оксана Романюк?","What did she do before IMI?"],"expect":[{"resolved":"ppl-rom","has":"УНІАН"}]}
+{"id":"A14-14","critical":true,"turns":["Хто така Оксана Романюк?","Чим вона займалася до ІМІ?"],"expect":[{"resolved":"ppl-rom","has":"УНІАН"}]}
+{"id":"A14-15","critical":true,"note":"P1.4 Явно виключена сутність не перемагає","turns":["Хто така Катерина Дячук?","Не про Дячук, натомість що таке SLAPP?"],"expect":[{"topic":"^slapp","notEntity":"ppl-diach","not":"Дячук"}]}
+{"id":"A14-16","critical":true,"turns":["Хто така Катерина Дячук?","Not about Diachuk, what is SLAPP instead?"],"expect":[{"topic":"^slapp","notEntity":"ppl-diach"}]}
+{"id":"A14-17","critical":true,"turns":["Хто така Катерина Дячук?","Не о Дячук, а что такое Белый список?"],"expect":[{"topic":"^wl-","notEntity":"ppl-diach"}]}
+{"id":"A14-18","critical":true,"note":"Контроль: робота людини трьома мовами","turns":["Хто така Катерина Дячук?","What does she do?"],"expect":[{"topic":"^ppl-diach","resolved":"ppl-diach","has":"моніторинг"}]}
+{"id":"A14-19","critical":true,"turns":["Хто така Катерина Дячук?","Чем она занимается?"],"expect":[{"topic":"^ppl-diach","has":"моніторинг"}]}
+{"id":"A14-20","critical":true,"turns":["Хто така Катерина Дячук?","Чим вона займається?"],"expect":[{"topic":"^ppl-diach","has":"моніторинг"}]}
+{"id":"A14-21","critical":true,"note":"Приватне про людину з розширеного реєстру","turns":["Хто такий Денис Бігус?","What is his salary?"],"expect":[{"topic":"^ppl-priv$"}]}
+{"id":"A15-01","critical":true,"note":"«Відсутня інформація не є невдалим пошуком»: знання про історію Мапи є, тож no_info тут помилка","turns":["Що таке Мапа рекомендованих медіа?","Коли її створили?"],"expect":[{"topic":"^map-history","has":"2023","entity":"s:Мапа рекомендованих медіа"}]}
+{"id":"A15-02","critical":true,"turns":["Що таке Білий список?","А раніше?"],"expect":[{"topic":"^wl-hist","entity":"s:Білий список"}]}
+{"id":"A15-03","critical":true,"note":"Знань про дату Медіабаз немає: чесно, в межах теми","turns":["Що таке Медіабаза?","Коли її створили?"],"expect":[{"mode":"none","resolved":"s:Медіабаза","has":"Медіабаз","reason":"context_no_info"}]}
