@@ -17,7 +17,7 @@ const Intent = (() => {
     { k: 'home', priv: 1, q: /((^| )(де|где) (\S+ )?(живе|живут|живет|мешкае|проживае|проживает)( |$)|домашн\S* адрес|адрес\S* (проживан|прописк)|(^| )(ии|иого|его|ее|нее) адрес|where (does|do) (she|he|they) live|home address|(^| )(живе|живет|мешкае)( |$))/ },
     { k: 'family', priv: 1, q: /((^| )(ии|еи|иого|его|ее|нее|неи|него) (чоловик|муж|дружин|жена|дитин|дити|дитеи|дети|детеи|симя|сими|семя|родин)\S*|(^| )дружин|(^| )(жена|муж)( |$)|замужн|одружен|(^| )женат|(^| )(дити|дитеи|дитина|дети|детеи)( |$)|(^| )(симя|сими|симеи|семя)( |$)|husband|(^| )wife( |$)|married|children|(^| )kids( |$)|(^| )family( |$)|spouse)/ },
     { k: 'health', priv: 1, q: /(здоровя|здорове|(^| )хвор(а|ии|ие|оба|обу|обою)?( |$)|болезн|болеет|health|(^| )sick( |$)|(^| )ill( |$)|диагноз)/ },
-    { k: 'education', q: /(освит|навчал|закинчи|образован|училас|учился|окончил|education|educated|studied|(^| )degree|universit|graduat|alma mater|диплом|(^| )вуз|(^| )виш( |$))/,
+    { k: 'education', q: /(освит|навчал|закинчи|образован|училас|учился|(^| )(вчилас\S*|вчився|вчивс\S*|навчався)( |$)|окончил|education|educated|studied|(^| )degree|universit|graduat|alma mater|диплом|(^| )вуз|(^| )виш( |$))/,
       ev: /(освит|закинчил|закинчив|навчал|випускниц|випускник|университет|академи|магистр|бакалавр|факультет|кандидат\S* наук)/, say: 'освіту' },
     { k: 'career', q: /((^| )до (роботи |работи |приходу |приходу в |работи в |роботи в )?(в |у )?ими( |$)|до того як|до этого|before (imi|joining|that)|раниш\S* (\S+ )?(працюва|робила|робив|займал)|(чим|чем) (\S+ )?(заимал|занимал)|(де|где) (\S+ )?(працювал|работал)|досвид|(^| )опит(е|у|ом)?( |$)|карер|career|previous (job|work|role)|work(ed)? before|(did|was) (she|he) (do|doing|work) before|(^| )experience)/,
       ev: /(починал|починав|працювал|працював|керувал|керував|координувал|координував|очолювал|очолював|(^| )була |(^| )був |до \d{4}|згодом)/, say: 'попередню роботу' },
@@ -51,11 +51,11 @@ const Intent = (() => {
   ];
   const NOTX = /\s(ти|ты|тебе|тебя|себе|you|yourself|я|мене|меня|me|неї|нее|неё|него|нього|них|ними|нею|ней|it|him|her|them|this|that|це|цю|цього|цей|ця|это|эту|этого|него|перш\S*|друг\S*|трет\S*|останн\S*|перв\S*|втор\S*|последн\S*|first|second|third|last|детальн\S*|докладн\S*|подробн\S*|більше|больше|more|ще|еще)\s/i;
   function about(t) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
-    for (const [re, k] of ABOUT) { const m = re.exec(t); if (!m) continue; const x = m[1].trim().replace(/^["«“„']+|["»”']+$/g, '').trim(), n = x.split(/\s+/).length;
+    for (const [re, k] of ABOUT) { const m = re.exec(t); if (!m) continue; const gn = /^(?:медіа|медиа|видання|издание|сайт|телеканал|канал|радіо|радио|газет[ау]|організаці[яю]|организаци[яю]|спілк[ау]|портал|outlet|newspaper|website|organi[sz]ation)\s+(?=[«"“„])/i.exec(m[1].trim()), x = m[1].trim().slice(gn ? gn[0].length : 0).replace(/^["«“„']+|["»”']+$/g, '').trim(), n = x.split(/\s+/).length;
       const proper = /[A-ZА-ЯІЇЄҐ]/.test(x) || /[a-z]/i.test(x) && !/[а-яіїєґ]/i.test(x);
       // займенники, порядкові слова й «детальніше» не предмет: їх розбирає пам'ять діалогу. «Розкажи про ...» лише для назв
       if (!x || n > 4 || NOTX.test(' ' + x.toLowerCase() + ' ') || k === 'tell' && !proper) return null;
-      return { x, k, greet: !!g, proper }; }
+      return { x, k, greet: !!g, proper, quoted: /^[«"“„]/.test(m[1].trim().slice(gn ? gn[0].length : 0)) }; }
     return null; }
   // імена (етап 2c): поширені особові імена, слова після Engine.fold. Варіанти одного імені різними мовами в одній групі
   // («Олена», «Елена», «Olena» після транслітерації). Потрібні, щоб «Олена Романюк» не стала Оксаною Романюк: прізвище збіглося, а ім'я інше.
@@ -232,10 +232,46 @@ const Intent = (() => {
     return res(P.some(p => p.type === 'story') ? 'story' : 'general'); }
   /* частини репліки без заперечених загроз і без «у безпеці»: «Мене не переслідують, просто хочу дізнатися про Медіабази» → «просто хочу дізнатися про Медіабази» */
   function withoutNegated(raw) { const L = segs(raw), keep = L.filter(x => !/^(negated|safe)$/.test(part(x).type)); return keep.length && keep.length < L.length ? keep.join(' ') : null; }
+  /* Відсилання до вже названого (етап 2t). Чисто мовний розбір репліки, без знання про сутності. Повертає null, коли репліка має власний предмет, або
+       how   demo   вказівна фраза з родовим словом: «ця людина», «это издание», «this organization»; type каже, якого типу ціль
+             pron   особовий займенник: g f, m, n, p
+             here   «це», «это», «it» без родового слова
+             zero   нульовий підмет: «А де працює?», «Чем занимается?», «Коли заснували?»
+       asp   аспекти запитання (work, role, does, who, more, created, boss, owner, site, map, type, why, money, imi, know)
+       rest  слова поза службовим словником. Для zero їх не може бути: якщо репліка має своє змістове слово, це нове запитання, а не продовження
+     Прізвищ, назв і окремих фраз тут немає: лише закритий словник службових слів, займенників, родових слів і аспектів трьома мовами */
+  const W = t => new Set(t.split(/\s+/).filter(Boolean).map(x => fold0(x)));
+  const REF = {
+    f: W('вона її неї нею їй ній она ее неё ней нею she her hers'), m: W('він його нього йому ним нім ньому он его него ему нем нём ним he him his'), n: W('воно оно'), p: W('вони їх них ними їм их их ними им они ним ихній їхній їхня їхнє they them their theirs'),
+    here: W('це цього цьому цим это этого этом этим этому it this that its'),
+    dem: '(ця|цю|ціеи|циеи|цеи|цього|цого|цому|цим|ции|ци|цих|це|ту|та|тиеи|тои|того|тому|тим|тих|те|ета|ету|етои|етот|етого|етом|етому|етим|ето|ети|етих|тот|той|том|this|that|these|those|the|самои|саму|самого|вказан\\S*|згадан\\S*|даннои|данои|даного)',
+    noun: [['person', '(людин\\S*|особ[аиоу]\\S*|особою|человек\\S*|журналист(а|у|ом|ка|ку|ки|ци|кою|кои|ке)?|експерт\\S*|медиаексперт\\S*|специалист\\S*|фахив\\S*|жинк\\S*|женщин\\S*|чоловик\\S*|мужчин\\S*|автор(а|у|ом|ка|ку|ки|ци|кою)?|посадов\\S*|person|man|woman|guy|lady|journalist|expert)'],
+      ['media', '(медиа|видан(ня|ню|ням|ни)|видання\\S*|издани\\S*|сми|зми|саит\\S*|телеканал\\S*|канал\\S*|радио\\S*|газет\\S*|редакци\\S*|портал\\S*|outlet|media|newspaper|channel|newsroom|publication|website|station)'],
+      ['organization', '(организаци\\S*|го|общественн\\S* организаци\\S*|фонд\\S*|спилк\\S*|спилц\\S*|институци\\S*|установ\\S*|обединенн\\S*|обеднан\\S*|асоциаци\\S*|ассоциаци\\S*|структур\\S*|organi[sz]ation|ngo|foundation|institution|group|association)'],
+      ['project', '(проект\\S*|проекту|инициатив\\S*|програм\\S*|программ\\S*|инструмент\\S*|project|initiative|programme|program|tool)'], ['idea', '(понятт\\S*|поняти\\S*|термин\\S*|явищ\\S*|явлени\\S*|слово|слова|concept|term|notion)']],
+    asp: [['work', /^(працю\S*|працев\S*|работа\S*|робот(а|и|и|у|ою)|works?|working|employed|job|трудит\S*|служит\S*)$/], ['edu', /^(вчи(в|л|т)\S*|учи(л|т)\S*|навча\S*|закинчи\S*|закончи\S*|осви(т|ч)\S*|образовани\S*|диплом\S*|вишив?|універ\S*|универ\S*|stud(y|ied|ies|ying)|educat\S*|graduat\S*|universit\S*|degree)$/], ['role', /^(посад\S*|должност\S*|рол(ь|и|ю)?|position|role|title|професи\S*|професси\S*)$/], ['does', /^(заима\S*|заним\S*|робит|роблят|делает|делают|do|doing|does|диялн\S*|деятелност\S*)$/],
+      ['more', /^(билше|болше|ще|еще|докладн\S*|детал\S*|подробн\S*|подробиц\S*|more|else|further|details?|видом\S*|известн\S*|known|розкаж\S*|расскаж\S*|раскаж\S*|роскаж\S*|розпов\S*|tell|information|info|информаци\S*|информаци\S*|опиши|describe|поясни|объясни|обясни|explain)$/],
+      ['created', /^(створ\S*|засн\S*|зяв\S*|появи\S*|созда\S*|основа\S*|запуст\S*|запущен\S*|започатк\S*|виник\S*|возник\S*|founded|created|launched|started|established|begin|began)$/], ['boss', /^(керу\S*|керив\S*|очол\S*|директор\S*|редактор\S*|головн\S*|главн\S*|руковод\S*|возглав\S*|шеф|boss|heads?|leads?|leader|runs?|chief|editor|director|charge|управля\S*|голова)$/],
+      ['owner', /^(власник\S*|владел\S*|належ\S*|принадлеж\S*|owners?|owns?|owned|засновник\S*|основател\S*|founders?)$/], ['site', /^(саит\S*|адрес\S*|посиланн\S*|ссилк\S*|контакт\S*|звяза\S*|связа\S*|website|site|link|contacts?|address|телефон|email|пошт\S*|почт\S*)$/],
+      ['type', /^(онлаин|телеканал|телебаченн\S*|радио|газета|тип\S*|регионалн\S*|мисцев\S*|местн\S*|загалнонационалн\S*|всеукраинск\S*|охопленн\S*|online|tv|radio|local|regional|national|kind|type|видання|издание|саит)$/], ['why', /^(навищо|нащо|зачем|why|потрибн\S*|потрибен|нужн\S*|нужен|need|needed|чому|почему|purpose)$/],
+      ['money', /^(финансу\S*|финансир\S*|грош\S*|денг\S*|донор\S*|спонсор\S*|funds?|funded|funding|money)$/], ['know', /^(знаеш|знаете|знаешь|know|чув|чула|чули|слишал\S*)$/], ['who', /^(хто|кто|who|whos)$/], ['links', /^(повяз\S*|связан\S*|стосунок|стосуетс\S*|видношенн\S*|отношени\S*|related|connected|спивпрац\S*|сотруднич\S*)$/], ['map', /^(мап\S*|карт\S*|map|список|списку|списке|list)$/]],
+    fill: W('а и й ну та но але но ще же ж ли чи би бы б або или что що шо хто кто кого чего чого де где куди звідки откуда коли когда як как яка який яке які яку якого якої какая какой какое какие какую чим чем чому про о об обо за в у на до з із зі с со по для від от из є есть був була було були был была было были бути the a an of on in at is are was were be been to for with by about and or so but what who where when how which whose did does do has have had i you we me us my can could would will please ' +
+      'будь ласка пожалуйста мені мне нам ти ты ви вы тебе тебя скажи скажіть скажите підкажи подскажи покажи поясни можеш можете можешь хочу хотів хотіла цікаво интересно розкажи розкажіть расскажи расскажите тоді тогда також теж тоже ще раз саме именно взагалі вообще зараз сейчас now тепер теперь там here there also too then ok ок дякую спасибо thanks все все всё щось что-то something anything перевірено трохи немного коротко briefly року рік роки году год year ним рівно уже вже already ж такий така таке такі такой такая такое такие слухай послушай привіт hi hello давай повернімося повернемось вернемся вернёмся back return назад знову снова again по-людськи одне одну один одна свій своя') };
+  const rDemo = REF.noun.map(([k, n]) => [k, new RegExp('(^| )' + REF.dem + ' (?:сам\\S* |ж |же )?' + n + '(?= |$)', 'g')]);
+  function ref(raw) { raw = String(raw || ''); const f = fold0(raw), ws0 = f.split(' ').filter(Boolean); if (!ws0.length || ws0.length > 14) return null;
+    let g = f, type = null, demo = ''; for (const [k, re] of rDemo) { const m = f.match(re); if (m) { type = k; demo = m[0].trim(); g = f.replace(re, ' '); break; } }
+    if (type && /^the /.test(demo) && ws0.length > 7) type = null; /* «the media …» у довгій англійській фразі буває загальним словом */
+    const ws = g.split(' ').filter(Boolean), pr = [], asp = [], rest = []; let here = false;
+    for (const w of ws) { if (w === 'ии' && /(^|[^А-Яа-яІЇЄҐіїєґA-Za-z])(ИИ|ІІ)(?![А-Яа-яІЇЄҐіїєґA-Za-z])/.test(raw)) { rest.push(w); continue; } /* «ИИ» це штучний інтелект, а не займенник */
+      const P = ['f', 'm', 'n', 'p'].filter(k => REF[k].has(w)); if (P.length) { pr.push(...P); continue; }
+      if (REF.here.has(w)) { here = true; continue; } const A = REF.asp.find(([, re]) => re.test(w)); if (A) { asp.push(A[0]); continue; } if (!REF.fill.has(w)) rest.push(w); }
+    const where = /(^| )(де|где|where)( |$)/.test(g), info = asp.filter(a => a !== 'who' && a !== 'more');
+    const how = type ? 'demo' : pr.length ? 'pron' : here ? 'here' : !rest.length && ws0.length <= 7 && (info.length || asp.includes('more') && /(видом|известн|known)/.test(g)) ? 'zero' : null;
+    return how ? { how, type, pr: [...new Set(pr)], asp: [...new Set(asp)], rest, where, demo, n: ws0.length } : null; }
   /* Повтор останньої видимої відповіді (етап 2s, день 2): «Повтори», «Повтори ще раз», «Повтори відповідь», «Повтори, будь ласка»,
      «Repeat that», «Повтори ещё раз». Лише сама команда: «Повтори статтю 345-1» з власним змістом командою не є */
   const RPW = '(?:ще|еще|ищ) раз|буд ласка|пожалуиста|please|видповид|ответ|that|it|again|the answer|your answer|this|мени|мне|me|ще|еще|останню видповид|последнии ответ|свою видповид|свои ответ|що ти сказав|что ты сказал|what you said';
   const REPEAT = new RegExp('^(?:(?:буд ласка|пожалуиста|please|можеш|можете|можешь|can you|could you|will you) )*(?:повтори|повторити|повторить|повторите|repeat)(?: (?:' + RPW + '))*$|^(?:say (?:that|it) again|скажи(?:ть|те)? (?:ще|еще) раз|ще раз|еще раз|one more time|come again)$');
   const repeat = raw => REPEAT.test(fold0(raw));
-  return { ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, withoutNegated, repeat };
+  return { ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, ref, withoutNegated, repeat };
 })();

@@ -39,6 +39,20 @@ const REG = (() => {
       if (!full && clashOf(ws, p)) continue; // «Микола Бігус» не Денис Бігус: ім'я поруч із прізвищем інше (етап 2c)
       out.push({ p, full }); }
     return need1 ? out.filter(x => x.full) : out; };
+  /* Ім'я латиницею: спільний ключ звучання для української назви й будь-якої поширеної транслітерації («Hlib Husiev», «Hlib Gusev», «Oleksii», «Oleksiy»).
+     Зіставляємо повне ім'я (ім'я й прізвище поруч, у будь-якому порядку) з усіма людьми каталогів і підставляємо українську форму, далі працює звичайний розбір */
+  const ROM = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z', и: 'i', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ю: 'iu', я: 'ia' };
+  const soundKey = w => [...w.toLowerCase().normalize('NFC')].map(c => c in ROM ? ROM[c] : /[а-яіїєґьъ’'ʼ]/.test(c) ? '' : c).join('').normalize('NFD').replace(/[^a-z]/g, '')
+    .replace(/shch|sch/g, 'S').replace(/zh/g, 'Z').replace(/kh/g, 'h').replace(/ts|tz/g, 'c').replace(/ch/g, 'C').replace(/sh/g, 'S').replace(/ph/g, 'f').replace(/w/g, 'v').replace(/x/g, 'ks').replace(/g/g, 'h').replace(/[yj]/g, 'i').replace(/(.)\1+/g, '$1').replace(/i+(?=[aeou])/g, '').replace(/i$/, '');
+  let LN = null; const latNames = () => { if (LN) return LN; LN = new Map(); const add = n => { const w = n.split(' ').map(soundKey); for (const k of w.length > 2 ? [[w[0], w[1]], [w[0], w[w.length - 1]], w] : [w]) { const a = k.join(' '); if (!LN.has(a)) LN.set(a, n); else if (LN.get(a) !== n) LN.set(a, ''); } };
+    for (const n of new Set([...PP.map(p => p.n), ...PEOPLE.map(p => p.person && p.person.n).filter(Boolean)])) add(n); return LN; };
+  const CAPL = /[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ʼ-]+(?: [A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ʼ-]+)+/g;
+  const latin = text => { text = String(text || ''); if (!/[A-Za-z]{3}/.test(text)) return text; prep(); const M = latNames();
+    return text.replace(CAPL, run => { const w = run.split(' '); for (const n of [3, 2]) for (let i = 0; i + n <= w.length; i++) { const L = w.slice(i, i + n), k = L.map(x => soundKey(x.replace(/['’]s$/, ''))), hit = M.get(k.join(' ')) || n === 2 && M.get(k[1] + ' ' + k[0]); if (hit) return [...w.slice(0, i), hit, ...w.slice(i + n)].join(' '); } return run; }); };
+  /* репліка називає організацію каталогу точною назвою чи скороченням і більше нічого («ЮНЕСКО», «Що таке Уряд Японії?», «What is CPJ?») */
+  const ONLY = /^(?:а |и |ну |привит |hello |hi )*(?:(?:що таке|що це таке|що це|что такое|что это|що за|что за|хто таки\S*|кто таки\S*|хто це|розкаж\S*(?: мени)?(?: билше)? про|расскаж\S*(?: мне)?(?: о| об| про)|tell me(?: more)? about|what is|whats|who is|who are|знаеш(?: про)?|ти знаеш(?: про)?) )?(?:the |таке )?/;
+  const GENERIC = /^(japan|сич|sense)$/; /* скорочення, що збігаються зі звичайним словом чи країною, самі по собі організації не називають */
+  const orgExact = text => { prep(); const f = F(String(text).replace(/[«»"“”.,?!]/g, ' ')).replace(/ +/g, ' ').trim(), x = f.replace(ONLY, '').trim(), o = !x || GENERIC.test(x) ? null : OR.find(z => z.keys.includes(x) || z.keys.includes(f)); return o && !/^Інститут масової/.test(o.n) && !(/^[а-яіїєґ\s]+$/.test(String(text).trim()) && x === 'мае сенс') ? { n: o.n, keys: o.keys } : null; };
   const clashOf = (ws, p) => typeof Intent !== 'undefined' && Intent.nameClash ? Intent.nameClash(ws.map(w => NICK[w] || w), ws.findIndex(w => surHit(w, p.sur)), NICK[p.first] || p.first) : null;
   // для Engine: люди з реєстру, чиє прізвище названо, і чи конфліктує ім'я поруч ({ n, k, g })
   const clashes = s => { prep(); s = lat(s); const ws = s.split(' '); return PP.filter(p => !p.known && ws.some(w => surHit(w, p.sur))).map(p => ({ n: p.n, k: ws.findIndex(w => surHit(w, p.sur)), sur: ws.find(w => surHit(w, p.sur)), g: firstHit(ws.filter(w => !surHit(w, p.sur)), p.first) ? null : clashOf(ws, p) })); };
@@ -254,6 +268,16 @@ const REG = (() => {
         if (L.every(x => !x.full) && same.length > 1) return card('reg-p', '', [`Людей з прізвищем ${same[0].n.split(' ').slice(-1)[0]} у моїх джерелах кілька, ${same.map(p => p.n).join(' і ')}. Кого саме ви маєте на увазі? Напишіть, будь ласка, ім’я.`], [], [], [], []);
         const full = L.find(x => x.full); if (full || L.length === 1) return personCard((full || L[0]).p, s); } }
       return null; },
+    /* картка за точною назвою з каталогу, без пошуку в тексті (етап 2t): продовження розмови вже знає свою сутність */
+    person(n) { prep(); const p = PP.find(x => x.n === n); return p ? personCard(p, '') : null; },
+    org(n, o = {}) { prep(); const x = OR.find(z => z.n === n) || OR.find(z => z.keys.includes(F(String(n).replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim())); if (!x) return null; if (o.head) return orgHead(x, ''); if (o.url) return { host: host(x.url), src: [src(x.n, x.url)], n: x.n }; return orgCard(x, 0, o.rel ? 1 : 0); },
+    media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
+    latin, orgExact,
+    namesake(n, s) { prep(); const p = PP.find(p => p.n === n); if (!p) return null; const r = p.rows.find(r => !r[6]) || p.rows[0], w = F(r[0] + ' ' + r[2]).split(/[^a-zа-я0-9]+/).filter(x => x.length > 4); return { n, hit: orgIn(s, r[0]) || s.split(' ').some(x => x.length > 4 && !p.all.some(y => x.startsWith(y.slice(0, 4))) && w.some(y => y.slice(0, 6) === x.slice(0, 6))), q: `${n}, ${orgShow(r[0]).replace(/^.*\(([^)]+)\)$/, '$1')}` }; },
+    /* яке медіа Мапи назване в тексті картки: найдовша назва в лапках (назви з внутрішніми лапками теж) */
+    mediaOf(t) { prep(); return MAP.filter(m => String(t).includes('«' + m.n + '»')).map(m => m.n).sort((a, b) => b.length - a.length)[0] || null; },
+    /* медіа Мапи, назване в лапках чи точною назвою: для пам'яті розмови */
+    mediaIn(s, text) { prep(); const q = [...String(text).matchAll(/[«"“]([^«»"“”]{1,60}(?:"[^«»]{1,40}")?)[»"”]/g), ...String(text).matchAll(/«([^«»]{1,40}«[^«»]{1,40}»[^«»]{0,20})»/g)].map(m => F(m[1].replace(/[«».,:!?’'"]/g, ' ')).replace(/ +/g, ' ').trim()); return [...new Set(MAP.filter(m => q.includes(m.f) || m.f === s).map(m => m.n))]; },
     // усі люди з реєстру, названі в тексті повним ім'ям (латиницею досить прізвища, якщо воно в реєстрі одне), крім тих, хто є в PEOPLE (їх знає engine). at: номер слова, щоб зберегти порядок згадок
     clashes,
     peopleIn(s) { prep(); const t = lat(s).split(' '), en = /[a-z]{3}/.test(s); return people(s).filter(x => !x.p.known && (x.full || en && (SUR[x.p.sur] || []).length === 1)).map(x => ({ n: x.p.n, at: Math.max(0, t.findIndex(w => surHit(w, x.p.sur))) })); },
