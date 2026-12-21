@@ -656,7 +656,7 @@ const Engine = (() => {
     return { ...say('clarify', p + ' Якщо йдеться про медіа чи журналістів, можу пошукати згадки в матеріалах ІМІ.', []), clarify: 1, brief: 1, next: ['Знайди «' + X + '»'], _x: X }; }
   // запит із кількох незалежних частин (етап 2c): спершу звичайна відповідь; якщо якась частина в ній не покрита (інша тема й жодної спільної сутності),
   // відповідаємо на кожну частину окремо й кажемо прямо, на яку відповіді немає. Така відповідь не може мати high (missingEntityIds)
-  function partsOf(t) { const L = typeof Intent.parts === 'function' ? Intent.parts(t) : []; if (L.length < 2) return [];
+  function partsOf(t) { const A = typeof Intent.also === 'function' && mem.ents.length ? Intent.also(t) : null; if (A) return A; const L = typeof Intent.parts === 'function' ? Intent.parts(t) : []; if (L.length < 2) return [];
     return L.every(q => { const f = fold(q); const ab = typeof Intent.about === 'function' ? Intent.about(q) : null; return textEnts(f).length || catalog(f).length || /[A-ZА-ЯІЇЄҐ]/.test(q.replace(/^\S+\s*/, '')) || ab && ab.k !== 'tell' && ab.x.split(/\s+/).length >= 2; }) ? L : []; } // кожна частина має власний предмет, також з малої літери («хто такий марко небовій»)
   const partOk = r => r && r.topic && !r.clarify && !r.none && !(r.chat && GENERIC.test(r.topic));
   // «Що таке X і як туди потрапити?»: відповідь про другу частину доповнюємо першим реченням визначення X, якщо його там немає
@@ -719,24 +719,24 @@ const Engine = (() => {
     const b = polish(go(t, ctx.x), said); score = 1; rival = 0; remember(said, b); note(said, b, []); return sign(b, 'match'); }
   function askParts(text, plan) { const said = String(text || ''), P = care || typeof Intent.inner === 'function' && Intent.inner(said) ? [] : partsOf(said); /* частина з посиланням на щойно названий предмет не є окремим запитанням */
     if (P.length < 2) { const D = care || typeof Intent.dep !== 'function' ? null : Intent.dep(said); return D ? askDep(text, plan, D) : askAbout(text, plan); }
-    const z0 = snapS(), a = askAbout(text, plan);
-    if (a.clarify || a.keep || a.grave || (a.ruleIds || []).some(r => r !== 'POL-QUOTE' && r !== 'POL-CONF')) return a;
-    const zA = snapS(), probe = P.map(q => { backS(z0); return askAbout(q); }), real = id => id !== 's:ІМІ';
+    const al = typeof Intent.also === 'function' && Intent.also(said), z0 = snapS(), a = askAbout(text, plan); /* al: дві цілі, друга займенником; кожна потребує власної відповіді, тож «покрито» тут не перевіряємо */
+    const ruled = r => r.grave || (r.ruleIds || []).some(x => x !== 'POL-QUOTE' && x !== 'POL-CONF'); if (ruled(a) || !al && (a.clarify || a.keep)) return a;
+    const zA = snapS(), known = new Map(), entOf = id => known.get(id) || entById(id), probe = P.map(q => { backS(z0); const r = askAbout(q); for (const id of r.resolvedEntityIds || []) if (entById(id)) known.set(id, entById(id)); return r; }), real = id => id !== 's:ІМІ';
     const body = fold([a.title, ...(a.blocks || []).map(b => [b.h, b.p, ...(b.list || []), ...((b.people || []).map(p => p.n))].filter(Boolean).join(' '))].join(' '));
-    const named = r => (r.entityIds || []).filter(real).map(entById).filter(e => e && e.n && e.kind !== 'topic').some(e => body.includes(fold(e.n))); // предмет частини названо в тексті відповіді (пара людей)
+    const named = r => (r.entityIds || []).filter(real).map(entOf).filter(e => e && e.n && e.kind !== 'topic').some(e => body.includes(fold(e.n))); // предмет частини названо в тексті відповіді (пара людей)
     const cov = r => partOk(r) && (r.topic === a.topic || (r.entityIds || []).filter(real).some(id => (a.entityIds || []).includes(id)) || named(r));
-    if (probe.every(cov)) { backS(zA); return a; }
+    if (al ? probe.some(ruled) : probe.every(cov)) { backS(zA); return a; }
     backS(z0); const ok = probe.filter(partOk), ORD = ['першу', 'другу', 'третю', 'четверту'];
     const miss = probe.map((r, i) => partOk(r) ? null : r && r._x ? { id: 'unknown:' + r._x, p: `Про «${r._x}» у моїх перевірених джерелах даних немає, а вигадувати не буду.` }
       : { id: 'part:' + P[i], p: `Про ${ORD[i] || 'цю'} частину запитання, «${P[i]}», у моїх перевірених джерелах даних немає, а вигадувати не буду.` });
     if (!ok.length) { backS(zA); return a; }
-    const head = r => r.title || ((r.entityIds || []).map(entById).find(e => e && e.kind === 'person') || {}).n || '';
+    const head = r => r.title || ((r.entityIds || []).map(entOf).find(e => e && e.kind === 'person') || {}).n || '';
     const blocks = []; probe.forEach((r, i) => { if (partOk(r)) { const B = (r.blocks || []).filter(b => b.p || b.list || b.h); blocks.push(...(blocks.length && head(r) && !(B[0] || {}).h ? [{ ...B[0], h: head(r) }, ...B.slice(1)] : B)); } else blocks.push({ p: miss[i].p }); });
     const U = k => [...new Set(ok.flatMap(r => r[k] || []))], recipes = ok.every(r => r.recipe && r.recipe.length) ? ok.flatMap(r => r.recipe) : null;
     const c = { ...ok[0], blocks, src: U('src'), next: [], offer: undefined, entityIds: U('entityIds'), resolvedEntityIds: U('resolvedEntityIds'), requestedEntityIds: U('requestedEntityIds'),
       missingEntityIds: miss.filter(Boolean).map(m => m.id), multiMiss: miss.some(Boolean), parts: P.map((q, i) => ({ q, ok: partOk(probe[i]), topic: probe[i] && probe[i].topic || null })), fixed: recipes ? 0 : 1, recipe: recipes || undefined, asked: said };
     delete c.envelope; delete c.offer; if (!recipes) delete c.recipe;
-    score = 1; rival = 0; remember(said, c); note(said, c, c.resolvedEntityIds.map(entById).filter(Boolean)); return sign(c, 'multi_part'); }
+    score = 1; rival = 0; remember(said, c); note(said, c, c.resolvedEntityIds.map(entOf).filter(Boolean)); return sign(c, 'multi_part'); }
   /* предмет і посилання на нього в одній репліці («Що таке X і хто нею керує?»): спершу звичайна відповідь на всю репліку. Якщо вона не про X, відповідаємо на першу
      частину, а другу прив'язуємо до X тим самим механізмом, що й наступну репліку. Аспект другої частини, про який у відповіді нічого немає, додаємо окремим абзацом */
   function askInner(text, plan, inr) { const said = String(text || ''), z0 = snapS(), a = ask2(text, plan);
@@ -776,7 +776,7 @@ const Engine = (() => {
     return { topic: 'self-' + ks[0], keep: 'self', title: '', len: 's', chat: 0, fixed: 1, brief: 1, polished: 1, blocks: [{ p: r.text, lead: 1 }], src: [], next: Self.next(ks), _self: r.ids, _ks: ks }; }
   // знімок стану для відкату (глибока копія; ad-hoc теми ctx лишаються посиланням)
   const snapS = () => ({ s: JSON.parse(JSON.stringify(stateOf())), ctx, cur, lastEnv, lastAns, ctxAt, carer, hunch, redo });
-  const backS = z => { restoreTo(z.s); ({ ctx, cur, lastEnv, lastAns, ctxAt, carer, hunch, redo } = z); };
+  const backS = z => { restoreTo(JSON.parse(JSON.stringify(z.s))); /* копія: до одного знімка повертаємося кілька разів, і частини запитання не мають бачити пам'ять одна одної */ ({ ctx, cur, lastEnv, lastAns, ctxAt, carer, hunch, redo } = z); };
   /* організація, названа точною назвою чи скороченням і більше нічим: сутність каталогу. Картка ORGS, якщо її назва є серед назв запису, інакше запис реєстру */
   let CARDN = null; /* медіа Білого списку (med-*) і відомі люди (w-*) за точною назвою картки */
   function orgNamed(text) { const o = typeof REG !== 'undefined' && REG.orgExact ? REG.orgExact(text) : null;

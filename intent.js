@@ -275,12 +275,16 @@ const Intent = (() => {
   function inner(raw) { const t = String(raw || '').trim().replace(/[?!.…]+$/, '').trim();
     for (const m of t.matchAll(JOIN)) { const L = t.slice(0, m.index).trim(), T = t.slice(m.index + m[0].length).trim(); if (!L || !T || (L.match(/[«“„]/g) || []).length !== (L.match(/[»”]/g) || []).length || (L.match(/"/g) || []).length % 2) continue;
       const w0 = fold0(T).split(' ')[0]; if (!/[?!.;…]/.test(m[0]) && !(REF.fill.has(w0) || ['f', 'm', 'n', 'p', 'here'].some(k => REF[k].has(w0)) || REF.asp.some(([, re]) => re.test(w0)))) continue; /* «Центр демократії та верховенства права»: сполучник усередині назви */
-      const r = ref(T); if (!r || r.how === 'here' && r.rest.length > 0) continue; const ab = about(L, 8); if (ab) return { ab, first: L, rest: T, ref: r }; }
+      const r = ref(T); if (!r || r.how === 'here' && r.rest.length > 0) continue; if (!r.asp.length && !r.rest.length) continue; /* «про Барометр і про неї»: друга ціль, а не посилання на першу (див. also) */
+      const ab = about(L, 8); if (ab) return { ab, first: L, rest: T, ref: r }; }
     return null; }
+  /* Дві цілі в одному проханні, друга займенником: «Розкажи про Барометр і про неї» → два прохання */
+  function also(raw) { const t = String(raw || '').trim().replace(/[?!.…]+$/, '').trim(), m = /^((?:розкажи|розкажіть|расскажи|раскажи|расскажите|tell\s+me)(?:\s+(?:мені|мне|ще|еще|ещё))*\s+(?:про|о|об|about))\s+(.+?)\s*(?:,\s*)?\s(?:а також|а также|і|й|та|и|and)\s+(?:(?:про|о|об|about)\s+)?([^,;]+)$/i.exec(t); if (!m) return null;
+    const r = ref(m[3]), x = ref(m[2]); return r && /^(pron|demo)$/.test(r.how) && !r.asp.length && !r.rest.length && !(x && !x.rest.length) ? [m[1] + ' ' + m[2], m[1] + ' ' + m[3]] : null; }
   /* Повтор останньої видимої відповіді (етап 2s, день 2): «Повтори», «Повтори ще раз», «Повтори відповідь», «Повтори, будь ласка»,
      «Repeat that», «Повтори ещё раз». Лише сама команда: «Повтори статтю 345-1» з власним змістом командою не є */
   const RPW = '(?:ще|еще|ищ) раз|буд ласка|пожалуиста|please|видповид|ответ|that|it|again|the answer|your answer|this|мени|мне|me|ще|еще|останню видповид|последнии ответ|свою видповид|свои ответ|що ти сказав|что ты сказал|what you said';
   const REPEAT = new RegExp('^(?:(?:буд ласка|пожалуиста|please|можеш|можете|можешь|can you|could you|will you) )*(?:повтори|повторити|повторить|повторите|repeat)(?: (?:' + RPW + '))*$|^(?:say (?:that|it) again|скажи(?:ть|те)? (?:ще|еще) раз|ще раз|еще раз|one more time|come again)$');
   const repeat = raw => REPEAT.test(fold0(raw));
-  return { ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, ref, inner, withoutNegated, repeat };
+  return { ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, ref, inner, also, withoutNegated, repeat };
 })();
