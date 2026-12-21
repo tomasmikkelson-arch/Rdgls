@@ -102,9 +102,9 @@ const Archive = (() => {
     const t = TOPICS.find(t => t.id === a.topic), q = terms(text).length > 1 ? text : (t && t.t) || text, near = a.blocks.map(b => b.p || (b.list || b.steps || []).join(' ') || '').join(' ');
     let l = await soon(search(q, { max: 2, near, strict: q === text ? .7 : .8, sure: q !== text }), 3500); if (!l.length) return a;
     // готова відповідь не про те, що спитали, а стаття саме про це: тоді головною стає стаття
-    const z = l[0], said = l.cov((a.title || '') + ' ' + near); if (q === text && !/^reg-/.test(a.topic || '') && (said < .6 || a.topic === 'clarif') && z.it >= .5 && z.h >= .6 && (a.topic === 'legal' || !SERIOUS.test(a.topic)) && !HELP.test(a.topic || '')) return answer(l, q, [], any(LEAD));
+    const z = l[0], said = l.cov((a.title || '') + ' ' + near); if (q === text && !/^reg-/.test(a.topic || '') && (said < .6 || a.topic === 'clarif') && z.it >= .5 && z.h >= .6 && (a.topic === 'legal' || !SERIOUS.test(a.topic)) && !HELP.test(a.topic || '') && !a.direct) return answer(l, q, [], any(LEAD));
     const fresh = /^(wl-|map-|diff|projects)/.test(a.topic) ? .6 : /^(baro|russia|freedom)/.test(a.topic) ? 1.1 : 0; const cov = l.cov; if (fresh) l = l.filter(z => age(z.d) < fresh); if (!l.length) return a;
-    const lead = a.blocks.findIndex(b => b.lead), top = q === text && l[0].h >= .7 && lead >= 0 && cov(a.blocks[lead].p) < .7 && !HELP.test(a.topic || ''); /* у практичній допомозі статті йдуть після порад */ // точніший уривок ставимо вище
+    const lead = a.blocks.findIndex(b => b.lead), top = q === text && l[0].h >= .7 && lead >= 0 && cov(a.blocks[lead].p) < .7 && !HELP.test(a.topic || '') && !(a.parts && a.parts.length > 1); /* у практичній допомозі й у складеній відповіді з кількох частин статті йдуть після порад, а не між частинами (етап 2s) */ // точніший уривок ставимо вище
     a.blocks.splice(top ? lead + 1 : a.blocks.length, 0, { h: HEAD }, ...l.map(cite)); if (top && a.blocks[lead + l.length + 2] && a.blocks[lead + l.length + 2].p) a.blocks.splice(lead + l.length + 2, 0, { h: 'Що ще варто знати' }); a.arch = { q, skip: l.map(z => z.id) }; return a;
   }
   // «покажи ще»: prev це попередня відповідь, у якій були уривки

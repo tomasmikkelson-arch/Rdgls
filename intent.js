@@ -111,5 +111,42 @@ const Intent = (() => {
   const WHATQ = /^(що таке|шо таке|что такое|what is|what's|what are|що це таке|что это такое)\s/i;
   function dep(t) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
     const L = t.split(SPLIT).map(x => x.trim()).filter(Boolean); return L.length === 2 && WHATQ.test(L[0]) && BACK.test(L[1]) && HEADQ.test(L[1]) ? L : null; }
-  return { ASPECTS, aspects, exclusion, lang, about, given, sameGiven, nameClash, parts, dep };
+  /* Безпековий намір (етап 2s). Не слово, а тип запиту: особиста загроза, загроза іншій людині, заперечення, цитата чи значення слова,
+     розповідь або пошук, інша небезпека (здоров'я, пожежа, обстріл), неоднозначна небезпека. Окремо невідкладність (now) і вид загрози (kind).
+     f: текст після Engine.fold (і/ї/й→и, без ь і апострофів); raw: сирий текст для лапок. Повертає null, якщо загрозливих слів немає */
+  const DV = { attack: /(^| )(напал\S*|нападают|нападаю\S*|напад\S*|бют|бьют|быют|избива\S*|побил\S*|били|attack\S*|assault\S*|beat\S*|hit)( |$)/,
+    follow: /(^| )(переслиду\S*|преслед\S*|стежат\S*|стежит\S*|следят|следит|following|follows|followed|stalk\S*|chasing|chased)( |$)|(^| )за (мною|мнои) (хтос\S* |хтось |кто то |ктото |якис\S* |какои\S* |незнаиом\S* |незнайом\S* |чолов\S* |мужчин\S* )?(иде|идет|ходит\S*|бижит\S*|бежит|гнаст\S*|гонит\S*|ихав|едет|иде машин\S*)( |$)|(^| )(someone|somebody|a man|a car) (is )?(behind me|after me)( |$)/,
+    threat: /(^| )(погрож\S*|погроз\S*|угрож\S*|угроз\S*|залякув\S*|запугив\S*|threat\S*|вбит\S*|убит\S*|убют|kill\S*)( |$)/,
+    danger: /(^| )(небезпец\S*|небезпек\S*|опасност\S*|опасно|danger\S*|unsafe)( |$)/ };
+  const DNEG = new Set('не ни нихто никто никого ниякои ниякого ниякии никакои никакого никакои никакии без nobody noone not no dont doesnt isnt arent never none'.split(' '));
+  const DQUOTE = /(що означае|что означает|означае слово|значення слова|значение слова|що таке слово|что такое слово|тлумачення|толкование|синоним|переклад слова|перевод слова|як перекласти|как перевести|what does .*mean|meaning of|define the word|definition of|the word )/;
+  const DSEARCH = /(^| )(знаиди|наиди|найди|покажи|пошукаи|поищи|search|find|show)( |$)|(розкажи|расскажи|расскажите|розкажить|tell me) (про|о|об|about) (випадк|случа|истори|cases|stories)/;
+  const DNOUN = /(^| )(статт\S*|стат(я|и|еи|ью)|материал\S*|истори\S*|випадк\S*|случа\S*|новин\S*|приклад\S*|articles?|stories|story|cases|news|examples?)( |$)/;
+  const DME = /(^| )(мене|мени|мною|меня|мне|мнои|me|i|im|я|нас|нам|нами|мого|моеи|мою|мои|моего|моеи|my)( |$)/;
+  const DADDR = /(^| )(розкажи|розкажить|скажи|скажить|поясни|поясните|поясніть|покажи|расскажи|расскажите|скажи|скажите|объясни|объясните|tell|show|explain to|give) (мени|мне|нам|me|us)( |$)/g; /* «розкажи мені» звертання до бота, а не потерпілий */
+  const DHELP = /(що (мени |нам )?(робити|зробити)|что (мне |нам )?(делать|сделать)|what (should|do|can) (i|we) do|what to do|help me|help us|допоможит|допоможи|помогите|помоги|куди (звертатис|звернутис|писати|дзвонити|бигти)|куда (обращат|обратит|звонит|бежат)|who (do|should|can) (i|we) (call|contact|tell)|кому (повидомити|звернутис|сообщит|писати|дзвонити|звонит))/;
+  const DNAMED = /(^| )(його|ии|ее|еи|него|неи|ним|him|her|колег\S*|colleague\S*|friend|друг\S*|друз\S*|подруг\S*|сестр\S*|брат\S*)( |$)/;
+  const DOTHER = /(^| )(колег\S*|журналист\S*|редактор\S*|оператор\S*|фотограф\S*|друг\S*|подруг\S*|його|ии|ее|еи|него|неи|ним|неи|him|her|colleague\S*|journalist\S*|reporter\S*|friend)( |$)/;
+  const DSRC = /(стало зле|мени зле|мне плохо|мени погано|погано|плохо|хвор\S*|болит\S*|болить|серце|сердце|температур\S*|непритомн|sick|unwell|heart|pain|пожеж\S*|пожар\S*|( |^)fire( |$)|затоп\S*|flood|обстрил\S*|обстрел\S*|shelling|ракет\S*|тривог\S*|воздушн\S*|вибух\S*|взрыв\S*)/;
+  const DNOW = /(просто зараз|прямо зараз|прямо сеичас|right now|(^| )(зараз|сеичас|now)( |$)|пид дверима|под дверью|биля (мого |моеи |моих )?(дому|квартир\S*|пидизд\S*|будинку)|у (моего )?(дома|подъезда)|outside my|мени страшно|мне страшно|im scared|i m scared|i am scared)/;
+  const DONLINE = /(соцмереж|соцсет|интернет|онлаин|online|телеграм|коментар|комментар|фейсбук|facebook|instagram|инстаграм|тикток|tiktok|в мережи|в сети|директ|direct|messages?|повидомлен|сообщени)/;
+  function danger(f, raw) { f = ' ' + String(f || '').trim() + ' '; const kinds = Object.keys(DV).filter(k => DV[k].test(f)); if (!kinds.length) return null;
+    const now = DNOW.test(f) && !/((^| )(у|в) (безпеци|безопасности)|is safe|are safe)/.test(f), kind = kinds.includes('attack') ? 'attack' : DONLINE.test(f) ? 'online' : 'threat', base = { now, kind };
+    if (DQUOTE.test(f) || /[«“"„'][^»”"']{0,30}(переслід|переслед|преслед|погрож|угрож|напа|threat|follow|attack|небезпе|опасн|danger)[^»”"']{0,30}[»”"']/i.test(String(raw || ''))) return { ...base, type: 'quote' };
+    const ws = f.trim().split(' '), hits = []; ws.forEach((w, i) => { if (Object.values(DV).some(r => r.test(' ' + w + ' '))) hits.push(i); });
+    const neg = i => ws.slice(Math.max(0, i - 3), i).some(w => DNEG.has(w));
+    if (hits.length && hits.every(neg)) return { ...base, type: 'negated' };
+    const fm = f.replace(DADDR, ' '), act = kinds.some(k => k !== 'danger'), me = DME.test(fm), other = DOTHER.test(f), help = DHELP.test(f), named = DNAMED.test(f);
+    if (DSRC.test(f) && !kinds.some(k => k === 'attack' || k === 'follow' || k === 'threat')) return { ...base, type: 'other_danger' };
+    if (DSEARCH.test(f) && !(me && now) || DNOUN.test(f) && !me) return { ...base, type: 'story' };
+    if (!act) return { ...base, type: me ? 'ambiguous' : 'story' };
+    const mine = /(^| )(мого|моеи|мою|мои|моего|моих|my|our|нашого|нашу|нашего|нашеи) (колег|друг|подруг|журналист|редактор|оператор|фотограф|сестр|брат|син|сина|доньк|дочк|colleague|friend|journalist|reporter)/.test(f);
+    if (me && !(mine && !/(^| )(мене|мени|меня|мне|me|i|im|я)( |$)/.test(f))) return { ...base, type: 'personal' };
+    if (mine || other && (named || now || help)) return { ...base, type: 'other' };
+    if (help || now) return { ...base, type: 'personal' }; /* загроза без названої цілі, але з проханням про допомогу («погрожують, що робити?»): людина питає про себе */
+    return { ...base, type: 'general' }; } /* загальне запитання про напад чи загрозу без потерпілого й без прохання допомогти («Хто напав на Україну?», «статистика нападів на журналістів»): маршрут не змінюється */
+  /* частини репліки без заперечених загроз: «Мене не переслідують, просто хочу дізнатися про Медіабази» → «просто хочу дізнатися про Медіабази» */
+  function withoutNegated(raw, fold) { const L = String(raw || '').split(/(?<=[.!?;])\s+|,\s*(?=(?:просто|але|а|но|just|but|i just|я просто|хочу|i want|расскажи|расскажите|розкажи|розкажіть|скажи|скажіть|tell)(?=\s|$))/i).map(x => x.trim()).filter(Boolean);
+    const keep = L.filter(x => { const d = danger(fold(x), x); return !d || d.type !== 'negated'; }); return keep.length && keep.length < L.length ? keep.join(' ') : null; }
+  return { ASPECTS, aspects, exclusion, lang, about, given, sameGiven, nameClash, parts, dep, danger, withoutNegated };
 })();
