@@ -50,11 +50,11 @@ const Intent = (() => {
     [/^(?:розкажи|расскажи|раскажи|tell\s+me)\s+(?:про|о|об|about)\s+(?:організацію|организацию|компанію|компанию|the\s+organi[sz]ation\s+)?(.+)$/i, 'tell'],
   ];
   const NOTX = /\s(ти|ты|тебе|тебя|себе|you|yourself|я|мене|меня|me|неї|нее|неё|него|нього|них|ними|нею|ней|it|him|her|them|this|that|це|цю|цього|цей|ця|это|эту|этого|него|перш\S*|друг\S*|трет\S*|останн\S*|перв\S*|втор\S*|последн\S*|first|second|third|last|детальн\S*|докладн\S*|подробн\S*|більше|больше|more|ще|еще)\s/i;
-  function about(t) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
+  function about(t, max) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
     for (const [re, k] of ABOUT) { const m = re.exec(t); if (!m) continue; const gn = /^(?:медіа|медиа|видання|издание|сайт|телеканал|канал|радіо|радио|газет[ау]|організаці[яю]|организаци[яю]|спілк[ау]|портал|outlet|newspaper|website|organi[sz]ation)\s+(?=[«"“„])/i.exec(m[1].trim()), x = m[1].trim().slice(gn ? gn[0].length : 0).replace(/^["«“„']+|["»”']+$/g, '').trim(), n = x.split(/\s+/).length;
       const proper = /[A-ZА-ЯІЇЄҐ]/.test(x) || /[a-z]/i.test(x) && !/[а-яіїєґ]/i.test(x);
       // займенники, порядкові слова й «детальніше» не предмет: їх розбирає пам'ять діалогу. «Розкажи про ...» лише для назв
-      if (!x || n > 4 || /^(а|і|й|и|ну|та|and|so|but)$/i.test(x) || NOTX.test(' ' + x.toLowerCase() + ' ') || k === 'tell' && !proper || k === 'who' && !proper && (r => r && r.asp.some(a => a !== 'who') && !r.rest.length)(ref(t))) return null; /* «хто це робить», «хто це веде»: дієслово, а не ім'я */
+      if (!x || n > (max || 4) || /^(а|і|й|и|ну|та|and|so|but)$/i.test(x) || NOTX.test(' ' + x.toLowerCase() + ' ') || k === 'tell' && !proper || k === 'who' && !proper && (r => r && r.asp.some(a => a !== 'who') && !r.rest.length)(ref(t))) return null; /* «хто це робить», «хто це веде»: дієслово, а не ім'я */
       return { x, k, greet: !!g, proper, quoted: /^[«"“„]/.test(m[1].trim().slice(gn ? gn[0].length : 0)) }; }
     return null; }
   // імена (етап 2c): поширені особові імена, слова після Engine.fold. Варіанти одного імені різними мовами в одній групі
@@ -244,7 +244,7 @@ const Intent = (() => {
   const REF = {
     f: W('вона її неї нею їй ній она ее неё ней нею she her hers'), m: W('він його нього йому ним нім ньому он его него ему нем нём ним he him his'), n: W('воно оно'), p: W('вони їх них ними їм их их ними им они ним ихній їхній їхня їхнє they them their theirs'),
     here: W('це цього цьому цим это этого этом этим этому it this that its'),
-    dem: '(ця|цю|ціеи|циеи|цеи|цього|цого|цому|цим|ции|ци|цих|це|ту|та|тиеи|тои|того|тому|тим|тих|те|ета|ету|етои|етот|етого|етом|етому|етим|ето|ети|етих|тот|той|том|this|that|these|those|the|самои|саму|самого|вказан\\S*|згадан\\S*|даннои|данои|даного)',
+    dem: '(ця|цю|циею|цею|цими|тиею|тою|тими|етими|етою|ціеи|циеи|цеи|цього|цого|цому|цим|ции|ци|цих|це|ту|та|тиеи|тои|того|тому|тим|тих|те|ета|ету|етои|етот|етого|етом|етому|етим|ето|ети|етих|тот|той|том|this|that|these|those|the|самои|саму|самого|вказан\\S*|згадан\\S*|даннои|данои|даного)',
     noun: [['person', '(людин\\S*|особ[аиоу]\\S*|особою|человек\\S*|журналист(а|у|ом|ка|ку|ки|ци|кою|кои|ке)?|експерт\\S*|медиаексперт\\S*|специалист\\S*|фахив\\S*|жинк\\S*|женщин\\S*|чоловик\\S*|мужчин\\S*|автор(а|у|ом|ка|ку|ки|ци|кою)?|посадов\\S*|person|man|woman|guy|lady|journalist|expert)'],
       ['media', '(медиа|видан(ня|ню|ням|ни)|видання\\S*|издани\\S*|сми|зми|саит\\S*|телеканал\\S*|канал\\S*|радио\\S*|газет\\S*|редакци\\S*|портал\\S*|outlet|media|newspaper|channel|newsroom|publication|website|station)'],
       ['organization', '(организаци\\S*|го|общественн\\S* организаци\\S*|фонд\\S*|спилк\\S*|спилц\\S*|институци\\S*|установ\\S*|обединенн\\S*|обеднан\\S*|асоциаци\\S*|ассоциаци\\S*|структур\\S*|organi[sz]ation|ngo|foundation|institution|group|association)'],
@@ -268,10 +268,19 @@ const Intent = (() => {
     const where = /(^| )(де|где|where)( |$)/.test(g), info = asp.filter(a => a !== 'who' && a !== 'more');
     const how = type ? 'demo' : pr.length ? 'pron' : here ? 'here' : !rest.length && ws0.length <= 7 && (info.length || asp.includes('more') && /(видом|известн|known)/.test(g)) ? 'zero' : null;
     return how ? { how, type, pr: [...new Set(pr)], asp: [...new Set(asp)], rest, where, demo, n: ws0.length } : null; }
+  /* Предмет і посилання на нього в одній репліці: «Що таке X і чим займається ця організація?», «Хто така X? Де вона працює?», «Who is X and what does she do?».
+     Перша частина сама називає предмет, друга лише відсилає до нього, тож минула розмова тут ні до чого.
+     Повертає { ab: предмет, first, rest, ref: розбір другої частини } або null */
+  const JOIN = /\s*[?!.;…]+\s+|\s*,\s+(?:(?:і|й|та|и|а|and)\s+)?|\s+(?:і|й|та|и|а|and)\s+/gi;
+  function inner(raw) { const t = String(raw || '').trim().replace(/[?!.…]+$/, '').trim();
+    for (const m of t.matchAll(JOIN)) { const L = t.slice(0, m.index).trim(), T = t.slice(m.index + m[0].length).trim(); if (!L || !T || (L.match(/[«“„]/g) || []).length !== (L.match(/[»”]/g) || []).length || (L.match(/"/g) || []).length % 2) continue;
+      const w0 = fold0(T).split(' ')[0]; if (!/[?!.;…]/.test(m[0]) && !(REF.fill.has(w0) || ['f', 'm', 'n', 'p', 'here'].some(k => REF[k].has(w0)) || REF.asp.some(([, re]) => re.test(w0)))) continue; /* «Центр демократії та верховенства права»: сполучник усередині назви */
+      const r = ref(T); if (!r || r.how === 'here' && r.rest.length > 0) continue; const ab = about(L, 8); if (ab) return { ab, first: L, rest: T, ref: r }; }
+    return null; }
   /* Повтор останньої видимої відповіді (етап 2s, день 2): «Повтори», «Повтори ще раз», «Повтори відповідь», «Повтори, будь ласка»,
      «Repeat that», «Повтори ещё раз». Лише сама команда: «Повтори статтю 345-1» з власним змістом командою не є */
   const RPW = '(?:ще|еще|ищ) раз|буд ласка|пожалуиста|please|видповид|ответ|that|it|again|the answer|your answer|this|мени|мне|me|ще|еще|останню видповид|последнии ответ|свою видповид|свои ответ|що ти сказав|что ты сказал|what you said';
   const REPEAT = new RegExp('^(?:(?:буд ласка|пожалуиста|please|можеш|можете|можешь|can you|could you|will you) )*(?:повтори|повторити|повторить|повторите|repeat)(?: (?:' + RPW + '))*$|^(?:say (?:that|it) again|скажи(?:ть|те)? (?:ще|еще) раз|ще раз|еще раз|one more time|come again)$');
   const repeat = raw => REPEAT.test(fold0(raw));
-  return { ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, ref, withoutNegated, repeat };
+  return { ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, ref, inner, withoutNegated, repeat };
 })();

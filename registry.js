@@ -16,9 +16,11 @@ const REG = (() => {
 
   /* ---------- підготовка (ледачо, бо Engine.fold з'являється пізніше) ---------- */
   let ready = 0, MAP, WL, PP, OR, SUR;
+  let IMIP = new Set();
   const prep = () => { if (ready) return; ready = 1;
     MAP = D.map.map(([id, n, t, sc]) => ({ id, n, t, sc, f: F(n.replace(/[«».,:!?’'"]/g, ' ')).replace(/ +/g, ' ').trim() }));
     WL = D.wl.map(n => ({ n, f: F(n.replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim() }));
+    IMIP = new Set(PEOPLE.filter(p => p.person && /ІМІ|мережі Медіабаз|Медіабази/.test((p.person.r || '') + ' ' + [].concat((p.o || [])[0] || '').join(' ')) || p.person && typeof WORK !== 'undefined' && WORK[p.id.slice(4)]).map(p => p.person.n)); /* працівники ІМІ, а не всі, хто має картку */
     const known = new Set(PEOPLE.map(p => p.person && p.person.n).filter(Boolean));
     PP = D.people.map(([n, rows]) => { const w = F(n).split(' '); return { n, rows, first: w[0], sur: w[w.length - 1], all: w, known: known.has(n) }; });
     SUR = {}; for (const p of PP) (SUR[p.sur] = SUR[p.sur] || []).push(p);
@@ -83,7 +85,7 @@ const REG = (() => {
   const roleLine = (r, n) => { const o = orgShow(r[0]); return `${lc(r[2])}${o && !r[2].includes(o.split(/[ /]/)[0]) ? ' (' + o + ')' : ''}${r[3] && !/Україна/.test(r[3]) && !r[2].includes(r[3]) && !o.includes(r[3]) ? ', ' + r[3] : ''}`; };
   function personCard(p, s) {
     if (SP[p.n]) return SP[p.n](p);
-    let rows = p.rows; const byOrg = rows.filter(r => orgIn(s, r[0])); if (byOrg.length) rows = byOrg;
+    let rows = p.rows; const byOrg = rows.filter(r => orgIn(s, r[0])), byRow = byOrg.length ? byOrg : rows.filter(r => rowIn(s, r[0])); if (byRow.length) rows = byRow;
     const cur = rows.filter(r => !r[6]), old = rows.filter(r => r[6]);
     const o = cur.length ? `${p.n} це ${roleLine(cur[0])}.` : `За сторінкою ${host(old[0][4])}, ${p.n} ${roleLine(old[0])}. Це історична роль, чинну посаду я окремо не перевіряв.`;
     const m = []; if (cur.length > 1) m.push('Також ' + cur.slice(1).map(r => roleLine(r)).join('; ') + '.');
@@ -91,7 +93,7 @@ const REG = (() => {
     const hs = [...new Set(rows.map(r => host(r[4])))]; m.push(`Дані з офіційних сторінок (${hs.join(', ')}), перевірено ${D.date}.`);
     const SAME = { 'Дмитро Баркар': 'Це та сама людина, що працює в ІМІ медіааналітиком.', 'Павло Лісниченко': 'Це та сама людина, що представляє ІМІ в Кіровоградській області й координує мережу Медіабаз.' };
     if (SAME[p.n] && byOrg.length && !byOrg.some(r => /ІМІ/.test(r[0]))) { const ss = [...new Set(rows.map(r => src((r[0] || host(r[4])) + ', ' + host(r[4]), r[4], r[5])))]; return card('reg-p', p.n, [o + ' ' + SAME[p.n]], m, [], ss, []); }
-    const twin = p.known && byOrg.length && !byOrg.some(r => /ІМІ/.test(r[0])) ? [`Зверніть увагу, в ІМІ працює людина з таким самим ім’ям. Що це та сама особа, джерела не стверджують, тому ролі я не поєдную.`] : [];
+    const twin = IMIP.has(p.n) && byOrg.length && !byOrg.some(r => /ІМІ/.test(r[0])) ? [`Зверніть увагу, в ІМІ працює людина з таким самим ім’ям. Що це та сама особа, джерела не стверджують, тому ролі я не поєдную.`] : [];
     return card('reg-p', p.n, [o], twin.length ? [twin[0], ...m] : m, [], [...new Set(rows.map(r => src((r[0] || host(r[4])) + ', ' + host(r[4]), r[4], r[5])))], []);
   }
   /* Чи названо в тексті саме цю організацію. Лише повна назва чи скорочення з запису, а не окреме слово: інакше «Foundation» зводило Thomson Foundation з MDF,
@@ -99,6 +101,9 @@ const REG = (() => {
   const partsOf = org => [...new Set([org, ...String(org).split(/[()\/]/), ...(/^[^ ]{7,}[- ]Україна$/i.test(org) ? [org.replace(/[- ]Україна$/i, '')] : [])].map(x => plainF(x).replace(/^го /, '')).filter(x => x.length > 2 || x === 'nv'))].filter(x => !/^(ими|медиабаза?|медиабази)$/.test(x));
   const orgIn = (s, org) => { const P = partsOf(org), t = ' ' + plainF(s) + ' '; if (P.some(k => new RegExp('(^| )' + stem(k) + '( |$)').test(t))) return true; const og = orgFind(plainF(s)); return !!og && og.o.keys.some(k => P.includes(k)); };
   /* чинні керівники за записами про людей: посада самої організації, а не відділу чи іншої установи */
+  /* людину вже названо повністю, тож організацію чи напрям її ролі досить впізнати за окремим словом («комісія «Честь професії»», «у сфері SMM»). Для пошуку самої організації цього замало, там діє orgIn */
+  const rowIn = (s, org) => { const k = F(org.replace(/[«»().,/]/g, ' ')).split(' ').filter(w => w.length > 2 && !/^(ими|медиабаз\S*|го|центр|прав|людини|за|та|для|media|медиа|ua|info|инфо|фонд|україни|украини|ukraine|ukrainian|international|в|у|и|з)$/.test(w)); return k.some(w => new RegExp('(^| )' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(s)); };
+  const FEMROLE = /(^|[\s,;])(\S*(ниця|авиця|иня|ерка|орка|істка|антка|ентка|ачка|тка)|посолка)(?=$|[\s,;])/i;
   const TOPROLE = /^(виконавч\S* директор\S*|директор(ка)?( з \d{4} року)?$|голова(?=$|,| орган| правл| нсжу| го( |$))|засновниц\S* та голова|генеральн\S* секретар|головн\S* редактор\S*|шеф-редактор\S*$|керівни\S* проєкту)/i;
   const headRows = keys => { const L = []; for (const p of PP) for (const r of p.rows) if (!r[6] && TOPROLE.test(r[2]) && partsOf(r[0]).some(k => keys.includes(k))) L.push([p, r]); return L; };
 
@@ -137,7 +142,7 @@ const REG = (() => {
     if (head.length && !/Заславськ/.test(lead)) m.push('Серед керівництва ' + head.slice(0, 3).map(([p, r]) => p.n + ', ' + lc(r[2])).join('; ') + '.');
     return card('reg-o', o.n, [lead], m, [], [src(o.n, o.url)], []);
   }
-  const HEADQ = /(^| )(хто|кто)? ?(очолю\S*|керуе|керив\S*|руковод\S*|директор\S*|голов[аиу]|главн\S*|возглав\S*|шеф)( |$)/;
+  const HEADQ = /(^| )(хто|кто)? ?(очолю\S*|керуе|керив\S*|руковод\S*|директор\S*|голов(а|и|у|ою)|главн\S*|возглав\S*|шеф)( |$)/;
   function orgHead(o, s) {
     const top = headRows(o.keys);
     const ex = top.filter(([, r]) => /виконавч/i.test(r[2]));
@@ -247,7 +252,7 @@ const REG = (() => {
   }
 
   return {
-    early(s) { if (s.split(' ').length > 30) return null; const L = people(s, 1).filter(x => !x.p.known || x.p.rows.some(r => !/ІМІ/.test(r[0]) && orgIn(s, r[0])) || lat(s) !== s);
+    early(s) { if (s.split(' ').length > 30) return null; const L = people(s, 1).filter(x => !x.p.known || x.p.rows.some(r => !/ІМІ/.test(r[0]) && rowIn(s, r[0])) || lat(s) !== s);
       if (!L.length) return null; const p = L.sort((a, b) => b.p.n.length - a.p.n.length)[0].p;
       if (/(^| )(гарн\S*|красив\S*|красун\S*|симпатичн\S*|вродлив\S*|секс\S*|як (вона |вин )?виглядае|как (она |он )?выглядит)( |$)/.test(s)) return { ...card('reg-p', '', [ABOUT_WORK.look[Math.random() * ABOUT_WORK.look.length | 0].replace('{n}', p.n)], [], [], [], []), part: 'none', who: 'Хто це ' + p.n + '?' };
       if (MONEY.test(s) || /(финансу|спонсор|донор|плат)/.test(s)) { const f = funding(s, s); if (f) return f; }
@@ -267,7 +272,8 @@ const REG = (() => {
       const og = orgFind(s), relq = /(звяз\S*|повяз\S*|связ\S*|спивпрац\S*|сотрудни\S*|партнер\S*)/.test(s), spec = og && /(network|international)/.test(og.k); if (og && !/Має Сенс/.test(og.o.n) && !(/^(Європейський Союз|ЮНЕСКО|Міністерство культури України|Уряд Японії)$/.test(og.o.n) && !relq && ws <= 4 && !/(^| )(ими|imi)( |$)/.test(s)) && !MAPQ.test(s) && !WLQ.test(s) && (relq || spec || !ORGS.some(o => o.re && new RegExp(o.re).test(s))) && !/^(институт мас\S* информ\S*|ими|imi)$/.test(og.k)) { if (HEADQ.test(s)) { const h = orgHead(og.o, s); if (h) return h; const c = ws <= 6 && orgCard(og.o, og.typo, relq); if (c) { c.o = ['Хто керує цією організацією, у моїх перевірених джерелах не сказано. ' + c.o[0]]; return c; } }
         if (ws <= 5 || /(що таке|что такое|хто так\S*|кто так\S*|розкажи|расскажи|звяз\S*|связ\S*|партнер\S*|спивпрац\S*|сотрудни\S*|повяз\S*|относ\S*|входят\S*|входит\S*|учасник\S*|член\S*|склад\S*|чим заим\S*|чем заним\S*)/.test(s) || og.typo) return orgCard(og.o, og.typo, relq); }
       if (/^(а |и )?(хто|кто|who) /.test(s)) { let best = null, n = 0; // «хто програмна директорка UMBA?»
-        for (const p of PP) for (const r of p.rows) { if (r[6] || /ІМІ/.test(r[0]) || !orgIn(s, r[0])) continue; const t = F(r[2]).split(/[ ,;()]+/).filter(w => w.length > 4 && !/^(медиа|україн|украин)/.test(w)).filter(w => s.includes(w.slice(0, 5))).length; if (t > n) { n = t; best = [p]; } else if (t && t === n && best && !best.includes(p)) best.push(p); }
+        const og1 = orgFind(plainF(s)), own = new Set((og1 ? og1.o.keys.join(' ') : '').split(' ').map(w => w.slice(0, 5))), sr = ' ' + plainF(s).split(' ').filter(w => !own.has(w.slice(0, 5))).join(' '); /* слова з назви організації («…за права людини») не є назвою посади («юристка з міжнародного права») */
+        for (const p of PP) for (const r of p.rows) { if (r[6] || /ІМІ/.test(r[0]) || !orgIn(s, r[0]) || !rowIn(s, r[0])) continue; const t = F(r[2]).split(/[ ,;()]+/).filter(w => w.length > 4 && !/^(медиа|україн|украин)/.test(w)).filter(w => sr.includes(' ' + w.slice(0, 5))).length; if (t > n) { n = t; best = [p]; } else if (t && t === n && best && !best.includes(p)) best.push(p); }
         if (best && best.length === 1 && n >= 1) return personCard(best[0], s); }
       if (ws <= 9 && !MAPQ.test(s)) { const L = people(s).filter(x => !x.p.known); if (L.length) { const sur = L[0].p.sur, same = (SUR[sur] || []);
         if (L.every(x => !x.full) && same.some(x => x.known)) return null; // прізвище людини з ІМІ: відповідає загальна картка
@@ -275,6 +281,8 @@ const REG = (() => {
         const full = L.find(x => x.full); if (full || L.length === 1) return personCard((full || L[0]).p, s); } }
       return null; },
     /* картка за точною назвою з каталогу, без пошуку в тексті (етап 2t): продовження розмови вже знає свою сутність */
+    /* рід за посадою в реєстрі («Керівниця», «Посолка»): ім'я на приголосний («Любов», «Севгіль») його не видає. Подвійні форми через скісну риску роду не кажуть */
+    gender(n) { prep(); const p = PP.find(x => x.n === n); return p && p.rows.some(r => !r[2].includes('/') && FEMROLE.test(r[2])) ? 'f' : null; },
     person(n) { prep(); const p = PP.find(x => x.n === n); return p ? personCard(p, '') : null; },
     org(n, o = {}) { prep(); const x = OR.find(z => z.n === n) || OR.find(z => z.keys.includes(F(String(n).replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim())); if (!x) return null; if (o.head) return orgHead(x, ''); if (o.url) return host(x.url) === 'imi.org.ua' && !/^Інститут масової/.test(x.n) ? null : { host: host(x.url), src: [src(x.n, x.url)], n: x.n }; return orgCard(x, 0, o.rel ? 1 : 0); },
     media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
