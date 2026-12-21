@@ -52,7 +52,8 @@ const REG = (() => {
   /* репліка називає організацію каталогу точною назвою чи скороченням і більше нічого («ЮНЕСКО», «Що таке Уряд Японії?», «What is CPJ?») */
   const ONLY = /^(?:а |и |ну |привит |hello |hi )*(?:(?:що таке|що це таке|що це|что такое|что это|що за|что за|хто таки\S*|кто таки\S*|хто це|розкаж\S*(?: мени)?(?: билше)? про|расскаж\S*(?: мне)?(?: о| об| про)|tell me(?: more)? about|what is|whats|who is|who are|знаеш(?: про)?|ти знаеш(?: про)?) )?(?:the |таке )?/;
   const GENERIC = /^(japan|сич|sense)$/; /* скорочення, що збігаються зі звичайним словом чи країною, самі по собі організації не називають */
-  const orgExact = text => { prep(); const f = F(String(text).replace(/[«»"“”.,?!]/g, ' ')).replace(/ +/g, ' ').trim(), x = f.replace(ONLY, '').trim(), o = !x || GENERIC.test(x) ? null : OR.find(z => z.keys.includes(x) || z.keys.includes(f)); return o && !/^Інститут масової/.test(o.n) && !(/^[а-яіїєґ\s]+$/.test(String(text).trim()) && x === 'мае сенс') ? { n: o.n, keys: o.keys } : null; };
+  const plainF = text => F(String(text).replace(/[«»"“”„.,?!]/g, ' ')).replace(/ +/g, ' ').trim(), only = text => plainF(text).replace(ONLY, '').trim(); /* репліка без вступу «що таке», «розкажи про» */
+  const orgExact = text => { prep(); const f = plainF(text), x = only(text), o = !x || GENERIC.test(x) ? null : OR.find(z => z.keys.includes(x) || z.keys.includes(f)); return o && !/^Інститут масової/.test(o.n) && !(/^[а-яіїєґ\s]+$/.test(String(text).trim()) && x === 'мае сенс') ? { n: o.n, keys: o.keys } : null; };
   const clashOf = (ws, p) => typeof Intent !== 'undefined' && Intent.nameClash ? Intent.nameClash(ws.map(w => NICK[w] || w), ws.findIndex(w => surHit(w, p.sur)), NICK[p.first] || p.first) : null;
   // для Engine: люди з реєстру, чиє прізвище названо, і чи конфліктує ім'я поруч ({ n, k, g })
   const clashes = s => { prep(); s = lat(s); const ws = s.split(' '); return PP.filter(p => !p.known && ws.some(w => surHit(w, p.sur))).map(p => ({ n: p.n, k: ws.findIndex(w => surHit(w, p.sur)), sur: ws.find(w => surHit(w, p.sur)), g: firstHit(ws.filter(w => !surHit(w, p.sur)), p.first) ? null : clashOf(ws, p) })); };
@@ -272,7 +273,7 @@ const REG = (() => {
     person(n) { prep(); const p = PP.find(x => x.n === n); return p ? personCard(p, '') : null; },
     org(n, o = {}) { prep(); const x = OR.find(z => z.n === n) || OR.find(z => z.keys.includes(F(String(n).replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim())); if (!x) return null; if (o.head) return orgHead(x, ''); if (o.url) return { host: host(x.url), src: [src(x.n, x.url)], n: x.n }; return orgCard(x, 0, o.rel ? 1 : 0); },
     media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
-    latin, orgExact,
+    latin, orgExact, only,
     mediaNamed(t) { prep(); const f = ' ' + F(String(t).replace(/[«»"“”.,()?!]/g, ' ')).replace(/ +/g, ' ') + ' '; return [...new Set(MAP.filter(m => m.f.length > 3 && f.includes(' ' + m.f + ' ') && String(t).includes(m.n)).map(m => m.n))]; },
     /* які організації каталогу названі в тексті запису (для «ця організація» після картки людини) */
     orgsIn(t) { prep(); const f = ' ' + F(String(t).replace(/[«»"“”.,()?!]/g, ' ')).replace(/ +/g, ' ') + ' '; return OR.filter(o => o.keys.some(k => k.length > 2 && !GENERIC.test(k) && new RegExp('(^| )' + stem(k) + '( |$)').test(f))).map(o => o.n); },

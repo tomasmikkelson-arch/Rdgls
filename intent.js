@@ -54,7 +54,7 @@ const Intent = (() => {
     for (const [re, k] of ABOUT) { const m = re.exec(t); if (!m) continue; const gn = /^(?:медіа|медиа|видання|издание|сайт|телеканал|канал|радіо|радио|газет[ау]|організаці[яю]|организаци[яю]|спілк[ау]|портал|outlet|newspaper|website|organi[sz]ation)\s+(?=[«"“„])/i.exec(m[1].trim()), x = m[1].trim().slice(gn ? gn[0].length : 0).replace(/^["«“„']+|["»”']+$/g, '').trim(), n = x.split(/\s+/).length;
       const proper = /[A-ZА-ЯІЇЄҐ]/.test(x) || /[a-z]/i.test(x) && !/[а-яіїєґ]/i.test(x);
       // займенники, порядкові слова й «детальніше» не предмет: їх розбирає пам'ять діалогу. «Розкажи про ...» лише для назв
-      if (!x || n > 4 || NOTX.test(' ' + x.toLowerCase() + ' ') || k === 'tell' && !proper || k === 'who' && !proper && (r => r && r.asp.some(a => a !== 'who') && !r.rest.length)(ref(t))) return null; /* «хто це робить», «хто це веде»: дієслово, а не ім'я */
+      if (!x || n > 4 || /^(а|і|й|и|ну|та|and|so|but)$/i.test(x) || NOTX.test(' ' + x.toLowerCase() + ' ') || k === 'tell' && !proper || k === 'who' && !proper && (r => r && r.asp.some(a => a !== 'who') && !r.rest.length)(ref(t))) return null; /* «хто це робить», «хто це веде»: дієслово, а не ім'я */
       return { x, k, greet: !!g, proper, quoted: /^[«"“„]/.test(m[1].trim().slice(gn ? gn[0].length : 0)) }; }
     return null; }
   // імена (етап 2c): поширені особові імена, слова після Engine.fold. Варіанти одного імені різними мовами в одній групі
