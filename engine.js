@@ -1069,6 +1069,13 @@ const Engine = (() => {
     const own = textEnts(t2.replace(/(^| )(ими|imi)(?= |$)/g, ' ')), rest = R.rest.filter(w => !/^(ими|imi)$/.test(w)); if (own.length || rest.length > (type ? 2 : 0) || !type && !R.asp.length) return null;
     return { bind: { e, ref: { ...R, rest } }, why: 'ordinal' }; }
   const unkAsk = u => { const d = ask1(`Про «${u.n}» у моїх перевірених джерелах нічого немає, тож розповісти більше не можу. Уточніть, будь ласка, кого чи що ви маєте на увазі, або я пошукаю згадки в матеріалах ІМІ.`, 'unknown_referent'); d.a.missingEntityIds = ['unknown:' + u.n]; d.a._x = u.n; d.unk = 1; return d; };
+  const NEAR = /^(ц|эт|ет|this|these)/;
+  /* установи людини як сутності: спершу структуроване поле реєстру, потім посада й перший абзац картки, далі решта картки */
+  function placesOf(e, type) { if (typeof REG === 'undefined') return []; const c = cardOf(e), W = REG.placesOf(e.n), IMI = { id: 's:ІМІ', n: 'ІМІ', g: 'i', kind: 'organization', q: 'Чим займається ІМІ?', top: 'about', sub: 1 };
+    if (W.length === 1) { const q = '«' + W[0] + '»', t = TOPICS.find(z => z.media === W[0]), m = REG.mediaIn(fold(q), q), o = orgNamed(W[0]), med = t ? mediaEnt(t.media, t.id) : m.length === 1 ? mediaEnt(m[0]) : null, r = type === 'media' ? med || o : o || med; if (r) return [r]; }
+    if (!c) return []; const t0 = ((c.person || {}).r || '') + ' ' + String((c.o || [])[0] || ''), O0 = REG.orgsIn(t0), M0 = type === 'media' ? REG.mediaNamed(t0) : [];
+    if (M0.length === 1) return [mediaEnt(M0[0])];
+    return (O0.length ? O0 : REG.orgsIn([...(c.o || []), ...(c.m || []).flat()].join(' '))).map(n => orgNamed(n) || IMI); }
   function bind(text, s) { const R = Intent.ref(text); if (!R || R.how !== 'pron' && R.rest.length > 2) return null; /* три й більше власних слів: самостійне запитання */
     const live = mem.ents.filter(e => !EXCL.has(e.id)), E = live.filter(e => e.kind !== 'topic').sort((a, b) => b.turn - a.turn), top = [...live].sort((a, b) => b.turn - a.turn)[0], U = mem.unk;
     /* власний предмет репліки: названа сутність. Мапа й ІМІ поруч із займенником бувають аспектом («воно є на Мапі?», «як вона пов'язана з ІМІ?») */
@@ -1086,10 +1093,9 @@ const Engine = (() => {
     if (!R.type && !G.length && top && top.kind === 'topic') return R.how === 'zero' && !R.rest.length && R.asp.some(a => /^(work|role)$/.test(a)) && /^w-/.test(top.top || '') ? ask1(WHO_Q, 'pronoun_unresolved') : null;
     if (R.how === 'here' && R.asp.length === 0 && R.rest.length && !(R.rest.length <= 2 && L[0] && L[0].turn === mem.turn && inCard(L[0], R.rest))) return null; /* «а це законно?»: зміст репліки у власному слові, а не в сутності */
     if (/^(zero|here)$/.test(R.how) && L.length && L[0].kind === 'person' && R.how === 'here' && R.asp.some(a => /^(created|why|map|type)$/.test(a))) return null;
-    /* «ця організація» після розмови про людину: організація з її перевіреного запису */
-    if (!L.length && /^(organization|media)$/.test(R.type || '') && E.length && E[0].kind === 'person' && typeof REG !== 'undefined') { const c = cardOf(E[0]), t0 = c ? ((c.person || {}).r || '') + ' ' + String((c.o || [])[0] || '') : '', O0 = c ? REG.orgsIn(t0) : [], W0 = REG.placesOf(E[0].n), W1 = W0.length === 1 ? REG.mediaIn(fold('«' + W0[0] + '»'), '«' + W0[0] + '»') : [], M0 = c && R.type === 'media' ? (W1.length ? W1 : REG.mediaNamed(t0)) : [];
-      const mt = R.type === 'media' && W0.length === 1 && TOPICS.find(t => t.media === W0[0]); if (mt) return { e: mediaEnt(mt.media, mt.id), ref: R }; if (M0.length === 1) return { e: mediaEnt(M0[0]), ref: R };
-      const O = (O0.length ? O0 : c ? REG.orgsIn([...(c.o || []), ...(c.m || []).flat()].join(' ')) : []).map(n => orgNamed(n) || { id: 's:ІМІ', n: 'ІМІ', g: 'i', kind: 'organization', q: 'Чим займається ІМІ?', top: 'about', sub: 1 });
+    /* «ця організація» після розмови про людину: організація з її перевіреного запису. Те саме, коли раніше була названа інша організація: «ця» вказує на щойно згадану,
+       а «та» повертає до ранішої */
+    if (/^(organization|media)$/.test(R.type || '') && E.length && E[0].kind === 'person' && (!L.length || !R.prev && E[0].turn === mem.turn && L[0].turn < E[0].turn && NEAR.test(R.demo))) { const O = placesOf(E[0], R.type);
       if (O.length === 1) return { e: O[0], ref: R }; if (O.length) return { ...ask1('Ви маєте на увазі ' + O.slice(0, 4).map(ACC).join(' чи ') + '?', 'ambiguous_referent', []) }; }
     /* займенник після поняття, яке знає лише тема бази («фактчекінг», «навіщо він потрібен?»): ціль сама тема */
     if (!L.length && !R.type && !person && top && top.kind === 'topic' && top.turn === mem.turn && R.asp.length) return { e: top, ref: R };
@@ -1173,7 +1179,7 @@ const Engine = (() => {
     /* прив'язка продовження (етап 2t). Вирази dialog() з власною відповіддю (аспекти, пари, вибір з уточнення) лишаються; невідому ціль перевіряємо першою.
        Пошук матеріалів («які її статті?») отримує назву цілі й іде звичайним шляхом */
     if (!cm && !care && !inr && !(pol && (pol.rule === 'POL-SECRET' || pol.risk === 'high')) && !(d && /^(entity_mismatch|clarified)$/.test(d.why || ''))) { const s1 = fold(base), bd = bind(base, s1);
-      const weak = !d || d.text && !/^(ordinal|known_entity|continuation)$/.test(d.why) || d.a && /^(pronoun_unresolved|continuation_unresolved|unknown_referent)$/.test(d.why) || d.why === 'context_no_info' && bd && bd.e && d.ids && d.ids[0] && d.ids[0].id !== bd.e.id || d.why === 'continuation' && bd && bd.e && (d.e ? d.e.id !== bd.e.id : !bd.e.sub); /* «хто нею керує?» після організації: ціль організація, а не людина того самого роду */
+      const weak = !d || d.text && !/^(ordinal|known_entity|continuation)$/.test(d.why) || d.a && /^(pronoun_unresolved|continuation_unresolved|unknown_referent)$/.test(d.why) || d.why === 'context_no_info' && bd && bd.e && d.ids && d.ids[0] && (d.ids[0].id !== bd.e.id || !bd.e.sub && bd.e.kind !== 'person') || d.why === 'continuation' && bd && bd.e && (d.e ? d.e.id !== bd.e.id : !bd.e.sub); /* «хто нею керує?» після організації: ціль організація, а не людина того самого роду */
       if (bd && Intent.ref(base).there && (d || bd.e && bd.e.sub)) { /* «як туди потрапити?» про Білий список чи Медіабази має власні відповіді */ }
       else if (bd && (bd.unk || weak)) { if (bd.a) d = bd; else if (ART.test(s1) || /(^| )(знаиди|наиди|пошукаи|поищи|find|search|новин\S*|новост\S*|news)( |$)/.test(s1)) d = d && d.text ? d : bd.e.kind === 'person' ? aboutEnt(bd.e, base, 'bound') : { text: 'Знайди матеріали про «' + bd.e.n + '»', why: 'bound' }; else d = { bind: bd, why: 'bound', was: d }; } }
     /* уже згадану організацію, медіа чи проєкт названо лише словом з назви («повернімось до центру», «а спілка?») */
