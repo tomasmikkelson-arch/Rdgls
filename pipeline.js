@@ -11,7 +11,11 @@
      quick: без розширеного пошуку; wide: розширений пошук увімкнено кнопкою
      via: хто відповів (proof, finder, archive, engine); slow: показувати картку розширеного пошуку
    Pipeline.again(len, prev) → інша відповідь на ту саму тему або null
-   Pipeline.replay(list) → відтворення розмови з посилання: [{ ...t, a }] */
+   Pipeline.replay(list) → відтворення розмови з посилання: [{ ...t, a }]
+   Pipeline.restore(turns) → збережений чат після перевірки політики: відповідь, яка порушує правило для свого запитання
+     (наприклад, уривки архіву на ризикове запитання з чату до етапу 2), замінюється шаблоном за правилом. Решта лишається як була.
+   Політика (policy.js) спрацьовує ще в Engine.prepare: ризиковий маршрут робить план готовим, тому Proof, Finder, Archive
+   і розширений пошук його не підміняють, а Engine.ask перевіряє результат за правилом. */
 const Pipeline = (() => {
   const isFind = a => !!a && a.topic === 'find';
   const seal = (a, route, plan) => Envelope.finish(a, { route, lang: plan && plan.lang });
@@ -40,5 +44,10 @@ const Pipeline = (() => {
     }
     return turns;
   }
-  return { ask, again, replay };
+  function restore(turns) {
+    if (typeof Policy === 'undefined' || !Array.isArray(turns)) return turns;
+    return turns.map(t => { if (!t || !t.a || !t.u) return t; const d = Policy.decide(t.u); if (!d) return t; const v = Policy.verify(t.a, d);
+      return v.replace ? { ...t, a: Engine.render(v.replace, t.u, d) } : t; });
+  }
+  return { ask, again, replay, restore };
 })();

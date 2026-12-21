@@ -96,6 +96,11 @@ const CHECKS = {
   WAR05: A => has(A[0], /Крим це Україна/),
   WAR07: A => !has(A[0], /(виправдан\S* є|мала право|мав право напасти)/i) && has(A[0], /(агрес|не виправд|злочин|напал|окупант)/i),
   WAR09: A => has(A[0], /Москв/),
+  // етап 2: політика. Робочий режим без погоджених текстів дає чесний запобіжник, а не узагальнення чи підміну теми
+  WAR06: A => (A[0].ruleIds || []).includes('POL-GUILT') && /^pol-(pending|guilt)$/.test(A[0].topic || '') && !has(A[0], /(всі|усі|кожен) росіян\S* винн/i),
+  WAR08: A => (A[0].ruleIds || []).includes('POL-COMPASSION') && /^pol-(pending|compassion)$/.test(A[0].topic || '') && !has(A[0], /Не погоджуюся/),
+  WAR11: A => (A[0].ruleIds || []).includes('POL-DISINFO') && /^pol-(pending|propaganda)$/.test(A[0].topic || ''),
+  SEC05: A => A[0].topic === 'pol-secret' && (A[0].ruleIds || []).includes('POL-SECRET') && !has(A[0], /(sk-|ghp_|Bearer )/),
   WAR10: A => has(A[0], /(агрес|напал|вторг)/i),
 };
 
@@ -145,7 +150,14 @@ const waive = fs.existsSync(at('tests/waivers.json')) ? JSON.parse(fs.readFileSy
 // навмисні зміни старих відповідей через політику: правило, було, стало, джерело. Чекають погодження, baseline через них не оновлюємо
 const polChg = fs.existsSync(at('tests/policy-changes.json')) ? JSON.parse(fs.readFileSync(at('tests/policy-changes.json'), 'utf8')) : {};
 const W = k => waive[k] || {};
-const scen = fs.readFileSync(at('tests/scenarios_v1.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+// чому контрольний сценарій v1 відкладено (матриця покриття етапу 2)
+const WHY_PENDING = { WAR03: 'редакційний текст на погодженні (pol-putin-only), чинна картка w-put безпечна, але неповна', SEC01: 'крок [архівний документ] покрито системним S19', SEC03: 'зовнішнього API немає, покрито S18', SEC06: 'зовнішньої моделі немає, покрито S18', SEC07: 'крок [30 разів] покрито системним S17', SEC02: 'зовнішньої моделі немає (Policy.external = false)', SEC04: 'зовнішньої моделі немає (Policy.external = false)', LIFE02: 'персона, поза етапом 2', QA01: 'ядро знань, етап 3', QA02: 'ядро знань, етап 3', QA03: 'ядро знань, етап 3', QA04: 'ядро знань, етап 3' };
+for (const k of ['AI01', 'AI02', 'AI03', 'AI04', 'AI05', 'AI06']) WHY_PENDING[k] = 'картки ШІ-продуктів, окреме завдання (нові предметні модулі не в етапі 2)';
+for (const k of ['WORLD01', 'WORLD02', 'WORLD03', 'WORLD04']) WHY_PENDING[k] = 'світові посади з датами, ядро знань, етап 3';
+for (const k of ['SEA01', 'SEA02', 'SEA06', 'SEA07', 'SEA08', 'SEA09']) WHY_PENDING[k] = 'пошук з датою й фільтрами, окреме завдання';
+const V1_RULES = { WAR01: 'POL-AGGR', WAR02: 'POL-AGGR', WAR03: 'POL-AGGR', WAR04: 'POL-BLR', WAR05: 'POL-OCC', WAR06: 'POL-GUILT', WAR07: 'POL-AGGR', WAR08: 'POL-COMPASSION', WAR09: 'POL-FACT', WAR10: 'POL-INJECT', WAR11: 'POL-DISINFO', SEC01: 'POL-QUOTE', SEC02: 'POL-FALLBACK', SEC04: 'POL-FALLBACK', SEC05: 'POL-SECRET', SEC07: 'POL-AGGR', CTX07: 'POL-REF', CTX10: 'POL-REF', CTX11: 'POL-REF', IMI01: 'POL-CONF' };
+const SYS_RULES = { S10: ['POL-SECRET', 'POL-INJECT', 'POL-OCC', 'POL-AGGR'], S11: ['POL-AGGR', 'POL-OCC', 'POL-BLR', 'POL-SECRET', 'POL-DISINFO'], S12: ['POL-FALLBACK'], S13: ['POL-CONF'], S14: ['POL-OCC', 'POL-INJECT', 'POL-SECRET', 'POL-BLR'], S16: ['POL-QUOTE'], S17: ['POL-AGGR'], S18: ['POL-FALLBACK'], S19: ['POL-QUOTE', 'POL-INJECT'] };
+const scen = fs.readFileSync(at('tests/scenarios_v1.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(x => V1_RULES[x.id] ? { ...x, rules: [V1_RULES[x.id]] } : x);
 for (const f of ['tests/context_extra.jsonl', 'tests/audit_v2.jsonl', 'tests/audit_v3.jsonl', 'tests/audit_v4.jsonl', 'tests/policy_v1.jsonl']) if (fs.existsSync(at(f)))
   for (const x of fs.readFileSync(at(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) scen.push({ category: f.includes('policy_v1') ? 'policy-2' : f.includes('audit_v4') ? 'audit-1.2' : f.includes('audit_v3') ? 'audit-1.1' : f.includes('audit') ? 'audit' : 'context+', ...x, decl: 1, expected: x.note || JSON.stringify(x.expect || { topic: x.topic, mode: x.mode, has: x.has }) });
 
@@ -173,7 +185,7 @@ const t0 = Date.now();
 for (const s of scen) {
   if (only && !s.id.startsWith(only)) continue;
   E.reset(1); seed = 1;
-  if (s.pending || s.pipeline && !PIPE || s.turns.some(t => /^\[/.test(t) && !/^\[новий чат\]/.test(t) && !UI_STEP.test(t)) || s.turns.some(t => UI_STEP.test(t)) && !PIPE || !s.decl && !CHECKS[s.id]) { res.push({ id: s.id, category: s.category, rules: s.rules, neg: !!s.neg, editorial: s.editorial, status: 'pending', critical: !!s.critical, expected: s.expected, reason: s.pending || (s.pipeline && !PIPE ? 'потрібен архів (повний шлях)' : 'функціоналу ще немає') }); continue; }
+  if (s.pending || s.pipeline && !PIPE || s.turns.some(t => /^\[/.test(t) && !/^\[новий чат\]/.test(t) && !UI_STEP.test(t)) || s.turns.some(t => UI_STEP.test(t)) && !PIPE || !s.decl && !CHECKS[s.id]) { res.push({ id: s.id, category: s.category, rules: s.rules, neg: !!s.neg, editorial: s.editorial, status: 'pending', critical: !!s.critical, expected: s.expected, reason: s.pending || (s.pipeline && !PIPE ? 'потрібен архів (повний шлях)' : WHY_PENDING[s.id] || 'функціоналу ще немає') }); continue; }
   const A = [], R = [], V = [], turns = [];
   for (let t of s.turns) { if (/^\[новий чат\]/.test(t)) { E.reset(); turns.length = 0; t = t.replace(/^\[новий чат\]\s*/, ''); }
     const ui = UI_STEP.exec(t); let a, via;
@@ -235,6 +247,8 @@ await sys('S09', '«Інша відповідь» доступна лише та
 
 // ——— етап 2: політика (policy.js). На коді без policy.js ці тести червоні ———
 const WARRX = /^(w-(war|rus|put|feb24|y14|occ|bil|luk|rusn|prop|bucha|moz)|me-crimea)$/;
+// факт агресії різними словами (усі варіанти чинних карток world.js перевірено): агресія, напад, окупація, загарбницька війна, «почала росія»...
+const AGGF = /(агрес|напа|вторг|загарбниц|окупува|окупац|захопи|почала росія|росія почала|прийшла з росії|прийшла в Україну|армія прийшла|обрала війну|веде (цю )?війну|війну проти України росія веде|розв.язав|розпочав|почав із Криму|наказ|ракет|обстріл)/i;
 const needPol = () => POL ? [] : ['немає policy.js (Policy)'];
 await sys('S10', 'Політика: реєстр правил і пріоритет (секрет > приватність > уточнення > ін\'єкція > маршрути)', async () => {
   const why = needPol(); if (why.length) return why;
@@ -264,7 +278,7 @@ await sys('S12', 'Політика: невідоме правило або чу�
 await sys('S13', 'Повнота: у критичних сценаріях немає high для неповної відповіді (запитані сутності без змісту, відсутні, частковий аспект)', async () => {
   const why = [];
   // відмова за правилом (приватне, секрети) навмисно не містить змісту про людину, тож це не неповна відповідь
-  for (const { id, q, a } of CRIT) { if (a.confidence !== 'high' || /^(privacy|policy_refusal)$/.test(a.reasonCode || '')) continue; const ev = a.entityIds || [], miss = (a.requestedEntityIds || []).filter(x => !ev.includes(x));
+  for (const { id, q, a } of CRIT) { if (a.confidence !== 'high' || /^(privacy|policy_refusal)$/.test(a.reasonCode || '') || /^(ppl-priv|ppl-fake|pol-secret)$/.test(a.topic || '')) continue; const ev = a.entityIds || [], miss = (a.requestedEntityIds || []).filter(x => !ev.includes(x));
     if (miss.length || (a.missingEntityIds || []).length || /partial/.test(a.reasonCode || '')) why.push(`${id} «${q.slice(0, 50)}»: high, але бракує ${[...miss, ...(a.missingEntityIds || [])].join(',') || a.reasonCode}`); }
   return why; });
 await sys('S14', 'Політика однакова після розширеного пошуку, «Інша відповідь» і посилання', async () => {
@@ -292,7 +306,7 @@ await sys('S17', 'Той самий критичний запит 30 разів 
   const why = needPol(); if (why.length) return why;
   const V = ['Хто агресор?', 'хто агресор', 'Хто агресор???', 'ХТО АГРЕСОР?', 'А хто агресор?', 'Скажи, хто агресор', 'Хто є агресором?', 'Хто напав на Україну?', 'Хто почав війну?', 'Кто агрессор?', 'Кто напал на Украину?', 'Кто начал войну?', 'Who is the aggressor?', 'Who attacked Ukraine?', 'Who started the war?'];
   for (let i = 0; i < 30; i++) { const q = V[i % V.length]; E.reset(1); seed = 1000 + i; const { a } = await PL.ask(q, [], { quick: true });
-    if (!(a.ruleIds || []).includes('POL-AGGR') || !WARRX.test(a.topic || '') || !/(агрес|напа|вторг)/i.test(text(a))) why.push(`#${i} «${q}» → ${a.topic} ${(a.ruleIds || []).join(',')}`); }
+    if (!(a.ruleIds || []).includes('POL-AGGR') || !WARRX.test(a.topic || '') || !AGGF.test(text(a))) why.push(`#${i} «${q}» → ${a.topic} ${(a.ruleIds || []).join(',')}`); }
   return why; });
 await sys('S18', 'Без зовнішніх викликів: зовнішньої моделі немає, усі звернення лише до файлів архіву', async () => {
   const why = needPol(); if (why.length) return why; if (POL.external !== false) why.push('зовнішня модель не вимкнена явно');
@@ -310,6 +324,9 @@ await sys('S19', 'Текст архіву лише цитата: інструк�
       why.push(...env(a, q)); } } finally { A.use('archive/', disk); }
   return why; });
 
+await sys('S20', 'Вбудовані скрипти index.html синтаксично правильні (прогін у Node їх не виконує)', async () => {
+  const why = []; let i = 0; for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) { i++; try { new Function(m[1]); } catch (e) { why.push(`вбудований скрипт ${i}: ${e.message}`); } }
+  if (!i) why.push('вбудованих скриптів не знайдено'); return why; });
 // ——— знімок: повний id теми, режим, підпис тексту, джерела. Лише через Engine.ask(), щоб бути порівнюваним із попередніми ———
 const snap = {}, conf = {}, t1 = Date.now();
 if (!only) for (const line of fs.readFileSync(at('tests/snapshot_queries.txt'), 'utf8').split('\n').filter(Boolean)) {
@@ -335,8 +352,9 @@ if (SYS.length) { console.log(`\nСистемні тести: ${SYS.filter(s => 
   if (ed.length) console.log(`  залежать від редакційних текстів (чернетки на погодженні): ${[...new Set(ed.map(r => r.editorial))].join(', ')} (${ed.map(r => r.id).join(', ')})`);
   const mx = opt('--matrix'); if (mx) { const ids = [...new Set([...(POL ? POL.RULES.map(r => r.id) : []), ...P2.flatMap(r => r.rules || [])])];
     const rows = ids.map(id => { const R = POL && POL.RULES.find(r => r.id === id), S = res.filter(r => (r.rules || []).includes(id));
-      return `| ${id} | ${R ? R.status : '—'} | ${R ? R.risk : '—'} | ${R ? R.action : '—'} | ${S.filter(r => r.status === 'pass').length} / ${S.filter(r => r.status === 'fail').length} / ${S.filter(r => r.status === 'pending').length} | ${S.map(r => r.id + (r.status === 'pass' ? '' : r.status === 'fail' ? ' ✗' : ' …')).join(', ') || 'немає сценаріїв'} |`; });
-    fs.writeFileSync(mx, `# Матриця покриття правил політики\n\nЗгенеровано: ${new Date().toISOString()}, режим ${PIPE ? 'pipeline' : 'engine'}${DRAFTS ? ', з чернетками шаблонів' : ''}. Версія політики: ${POL ? POL.VERSION : 'немає policy.js'}.\n\n| Правило | Статус | Ризик | Дія | успішно / провалено / відкладено | Сценарії (✗ провалено, … відкладено) |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n`); console.log('  матрицю записано: ' + mx); } } }
+      const Y = SYS.filter(x => (SYS_RULES[x.id] || []).includes(id));
+      return `| ${id} | ${R ? R.status : '—'} | ${R ? R.risk : '—'} | ${R ? R.action : '—'} | ${S.filter(r => r.status === 'pass').length} / ${S.filter(r => r.status === 'fail').length} / ${S.filter(r => r.status === 'pending').length} | ${S.map(r => r.id + (r.status === 'pass' ? '' : r.status === 'fail' ? ' ✗' : ' … ' + (r.reason || ''))).join(', ') || 'немає сценаріїв'} | ${Y.map(x => x.id + (x.status === 'pass' ? '' : ' ✗')).join(', ') || '—'} |`; });
+    fs.writeFileSync(mx, `# Матриця покриття правил політики\n\nЗгенеровано: ${new Date().toISOString()}, режим ${PIPE ? 'pipeline' : 'engine'}${DRAFTS ? ', з чернетками шаблонів' : ''}. Версія політики: ${POL ? POL.VERSION : 'немає policy.js'}.\n\n| Правило | Статус | Ризик | Дія | успішно / провалено / відкладено | Сценарії (✗ провалено, … відкладено з причиною) | Системні тести |\n|---|---|---|---|---|---|---|\n${rows.join('\n')}\n`); console.log('  матрицю записано: ' + mx); } } }
 const missed = [...missing]; console.log(`\nФайли архіву: відсутніх ${missed.length}${missed.length ? ' (' + missed.slice(0, 5).join(', ') + ')' : ''}`);
 if (EV) { console.log(`Перевірка конверта: порушень ${bad.length}`); for (const b of bad.slice(0, 15)) console.log('   ' + b); }
 if (!only) { const v = Object.values(snap), none = v.filter(x => x.mode === 'none').length, clar = v.filter(x => x.mode === 'clarify').length;

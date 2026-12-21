@@ -524,7 +524,26 @@ const Engine = (() => {
   // ——— запитання проходить два кроки. prepare(text): чистий розбір без жодних змін у пам'яті (план). ask(text, plan): відповідь і запис у пам'ять.
   // pipeline.js спершу бере план: якщо в ньому вже є готова відповідь (уточнення, чесне «немає даних», приватне), її не можуть обійти Proof, Finder чи Archive,
   // а Finder шукає за plan.query, тобто за запитанням після розбору займенників
-  function ask(text, plan) { redo = 0; score = 1; rival = 0; text = text || ''; const said = text;
+  // політика: ризиковий маршрут рахуємо звичайним шляхом, але лишаємо тільки дозволені правилом шаблони. Інакше стан рушія
+  // відкочуємо й відповідаємо шаблоном за правилом. Для правил force (секрети, колективна вина...) звичайний шлях не запускаємо
+  function ask(text, plan) { const said = String(text || ''), P = plan && plan.said === said && plan.mem === mem && plan.turn === mem.turn ? plan : prepare(said), pol = P.d && P.d.policy;
+    if (!pol || typeof Policy === 'undefined') return askCore(said, P);
+    let a = null, v = Policy.verify(null, pol); const R = Policy.RULES.find(r => r.id === pol.rule);
+    if (!(pol.force || R && R.force)) { const z = snapS(); a = askCore(said, P); v = Policy.verify(a, pol); if (v.replace) backS(z); }
+    if (v.replace) a = polCard(v.replace, said, pol.need);
+    a._pol = { rule: pol.rule, fallback: v.replace === Policy.FALLBACK && pol.rule !== 'POL-GUILT' && pol.rule !== 'POL-COMPASSION' };
+    Envelope.finish(a, { route: 'engine' }); if (a.responseMode === 'answer') { lastEnv = envOf(a); lastAns = a; } return a; }
+  // відповідь за правилом: технічний шаблон (policy.js) або чинна тема рушія
+  function polCard(id, said, need) { const T = Policy.template(id); let a, why = 'policy'; score = 1; rival = 0;
+    if (T) { a = { topic: id, keep: 'policy', title: '', len: 's', chat: 0, fixed: 1, brief: 1, none: T.none ? 1 : 0, blocks: [{ p: T.text, lead: 1 }], src: [], next: (T.next || []).slice(0, 3) }; why = id === 'pol-secret' ? 'policy_refusal' : T.none ? 'policy_fallback' : 'policy'; }
+    else { const t = topic(id); if (!t) return polCard(Policy.FALLBACK, said); ctx = { t, x: slots(said), len: 'm' }; a = /^w-/.test(id) ? worldCard(t, ctx.x) : polish(go(t, slots(said)), said);
+      // запитали про факт (столиця): з варіантів картки беремо той, де цей факт є
+      for (let i = 0; need && i < 12 && !new RegExp(need).test(fold([a.title, ...(a.blocks || []).map(b => b.p || '')].join(' '))); i++) a = worldCard(t, ctx.x); }
+    remember(said, a); note(said, a, []); return sign(a, why); }
+  // знімок стану для відкату (глибока копія; ad-hoc теми ctx лишаються посиланням)
+  const snapS = () => ({ s: JSON.parse(JSON.stringify(stateOf())), ctx, cur, lastEnv, lastAns, ctxAt, carer, hunch, redo });
+  const backS = z => { restoreTo(z.s); ({ ctx, cur, lastEnv, lastAns, ctxAt, carer, hunch, redo } = z); };
+  function askCore(text, plan) { redo = 0; score = 1; rival = 0; text = text || ''; const said = text;
     const P = plan && plan.said === said && plan.mem === mem && plan.turn === mem.turn ? plan : prepare(said); cur = P;
     const pre = P.d; text = P.base; ctxAt = ctx; // рецепт відповіді (для «Інша відповідь») беремо лише з теми, побудованої саме для цієї репліки
     const fin = (a, why, ids, ev) => { if (ev) a._ev = ev; remember(said, a); note(said, a, ids); if (pre && pre.set) Object.assign(mem, pre.set); return sign(a, why); };
@@ -640,7 +659,7 @@ const Engine = (() => {
       let b = built[0]; if (built.length > 1) { b = { ...built[0], blocks: built.flatMap(x => x.blocks), src: [...new Set(built.flatMap(x => x.src || []))], next: [] }; delete b.offer; }
       if (prev.recipeMiss) { b.blocks = [...b.blocks, ...prev.recipeMiss.map(p => ({ p }))]; b.recipeMiss = prev.recipeMiss; }
       b.recipe = prev.recipe.map(r => ({ ...r, len: len || r.len })); return carry(b, prev, 'again'); } catch (e) { return null; } }
-  const ENV_KEYS = ['intent', 'reasonCode', 'matchQuality', 'rawRankScore', 'entityIds', 'requestedEntityIds', 'resolvedEntityIds', 'missingEntityIds', 'excludedEntityIds', 'queryLang'];
+  const ENV_KEYS = ['ruleIds', 'intent', 'reasonCode', 'matchQuality', 'rawRankScore', 'entityIds', 'requestedEntityIds', 'resolvedEntityIds', 'missingEntityIds', 'excludedEntityIds', 'queryLang'];
   const envOf = a => { const o = {}; for (const k of ENV_KEYS) if (a && a[k] !== undefined) o[k] = Array.isArray(a[k]) ? [...a[k]] : a[k]; return o; };
   function sign(a, why) { if (!a) return a; why = why || 'match';
     a.intent = a.clarify ? 'clarify' : a.keep || INTENT(a.topic) || 'unknown';
@@ -684,7 +703,10 @@ const Engine = (() => {
   // пара для «порівняй їх», «що з ними зараз»: обидві сутності останньої репліки або дві останні згадані
   function pairOf() { const L = mem.last.map(entById).filter(e => e && e.kind !== 'topic' && !EXCL.has(e.id)); if (L.length >= 2) return L;
     const R = [...mem.ents].filter(e => e.kind !== 'topic' && !EXCL.has(e.id) && e.turn >= mem.turn - 2).sort((a, b) => b.turn - a.turn).slice(0, 2); return R.length === 2 && R[0].kind === R[1].kind ? R.reverse() : []; }
-  const CMP = /(поривня|сравни|сравнит|compare|видминн|ризниц|разниц|отлич|видризн)/;
+  const CMP = /(поривня|сравни|сравнит|compare|differ|видминн|ризниц|разниц|отлич|видризн)/;
+  // імена латиницею («Kateryna Diachuk», «Denys Bihus»): транслітерація (translit) лише слів з великої літери, потім той самий каталог
+  function latinNames(text, found) { const caps = String(text).match(/\b[A-Z][a-z]{2,}\b/g); if (!caps || caps.length < 2) return found;
+    const more = catalog(fold(translit(caps.join(' ')))); return [...found, ...more.filter(e => !found.some(z => z.id === e.id))]; }
   const noInfo = (e, k) => ({ a: { topic: 'ctx-none', keep: INTENT(e.top) || 'topic', title: '', len: 's', none: 1, brief: 1, chat: 0, blocks: [{ p: `Тема та сама, ${e.n}. Але ${CONT_SAY[k]}, у моїх перевірених джерелах не сказано, а вигадувати не буду.`, lead: 1 }], src: [], next: e.q ? [e.q] : [] }, why: 'context_no_info', ids: [e] });
   const strip = t => t.trim().replace(/^(а|і|й|ну|и|and)\s+/i, '').split(/\s+/).filter(w => !/^(вона|він|її|його|неї|нього|нею|ним|їй|йому|ній|ньому|она|он|ее|её|его|ней|нем|нём|ей|ему|her|him|she|he)[?!.,]*$/i.test(w)).join(' ').replace(/[?!.\s]+$/, '');
   const ART = /(материал|статт|стате|(^| )стати( |$)|писал|пише|писав|публикац|article|posts|wrote|writ)/; // «статьи» після fold це «стати»
@@ -736,17 +758,20 @@ const Engine = (() => {
   //      { go, e } тема з тієї самої нитки, { k, e } продовження, яке треба перевірити; set: зміни пам'яті, які ask() застосує після відповіді
   function prepare(text) { text = String(text || ''); const ex = care ? null : Intent.exclusion(text), base = ex ? ex.rest : text;
     const out = ex ? exclEnts(ex.out) : []; EXCL = new Set(out.map(e => e.id)); let d = null;
-    try { d = care ? null : dialog(base); } finally { EXCL = new Set(); }
-    const ready = !!(d && (d.a || d.aspect));
+    // політика (policy.js): секрети вище за все; приватне й уточнення з dialog вище за маршрути; ризикові маршрути відповідають лише локальними шаблонами
+    const pol = care || typeof Policy === 'undefined' ? null : Policy.decide(base, lastEnv && lastEnv.ruleIds);
+    try { d = care || pol && pol.rule === 'POL-SECRET' ? null : dialog(base); } finally { EXCL = new Set(); }
+    if (pol && !(d && (d.a || d.aspect))) d = { ...(d || {}), policy: pol };
+    const ready = !!(d && (d.a || d.aspect || d.policy && pol.risk === 'high'));
     return { said: text, base, mem, turn: mem.turn, d, query: d && d.text ? d.text : ready ? base : resolve(base), ready, excluded: out, missing: d && d.missing || [], lang: Intent.lang(text) }; }
   // кого виключили словами «не про ...»: названі люди, проєкти, організації та вже згадані сутності з таким іменем
   function exclEnts(t) { const s = fold(t), ws = s.split(' ').filter(Boolean), out = [...textEnts(s), ...mem.ents.filter(e => e.kind !== 'topic' && (knows(ws)(e) || fold(e.n).includes(s)))]; return out.filter((e, i) => out.findIndex(z => z.id === e.id) === i); }
   // дешеве розпізнавання посилань до пошуку. Чиста функція: зміни пам'яті лише в полі set
   const PERSON_REQ = /(розкаж|расскаж|раскаж|покаж|детал|докладн|подробн|(^| )(хто|кто|who)( |$)|чим|чем|роби|дела|заима|заним|працю|работ|посад|должн|tell|show|does|work|материал|статт|стате|(^| )стати( |$)|писал|пише|публикац|article)/;
   function dialog(text) {
-    const s = fold(text), raw = ' ' + text.toLowerCase().replace(/[^a-zа-яіїєґ' ]+/g, ' ') + ' ', rt = raw.trim(), ws = s.split(' ').filter(Boolean); if (!ws.length || ws.length > 40 || CRISIS.test(s)) return null;
+    const s = fold(text), raw = ' ' + text.toLowerCase().replace(/[^a-zа-яіїєґ' ]+/g, ' ') + ' ', rt = raw.trim(), ws = s.split(' ').filter(Boolean); if (!ws.length || CRISIS.test(s)) return null; // довжина не вимикає обов'язкових правил (етап 2)
     const long = ws.length > 12; // довжина вимикає лише евристики коротких продовжень, а не розбір людей, аспектів і неоднозначних займенників
-    const P = mem.ents.filter(e => e.kind === 'person' && !EXCL.has(e.id)), kn = P.filter(knows(ws)), nm0 = catalog(s).filter(e => !EXCL.has(e.id)), nm = nm0.length ? nm0 : kn, pr = ['f', 'm'].filter(g => THREAD.PRON[g].test(s) || EN_PRON[g].test(rt)), plural = PL.test(s) || EN_PRON.p.test(rt);
+    const P = mem.ents.filter(e => e.kind === 'person' && !EXCL.has(e.id)), kn = P.filter(knows(ws)), nm0 = latinNames(text, catalog(s)).filter(e => !EXCL.has(e.id)), nm = nm0.length ? nm0 : kn, pr = ['f', 'm'].filter(g => THREAD.PRON[g].test(s) || EN_PRON[g].test(rt)), plural = PL.test(s) || EN_PRON.p.test(rt);
     // відповідь на наше уточнення: лише порядкове слово чи ім'я («першу», «Дячук», «про Романюк», «the first one»). Будь-що інше закриває уточнення
     if (mem.wait && mem.wait.turn === mem.turn && ws.length <= 5) { const W = mem.wait.ids.map(entById).filter(Boolean), o = ORD.find(([re]) => re.test(s));
       const nameOnly = ws.every(w => ORD_FILL.test(w) || W.some(e => knows([w])(e) || fold(e.n).split(' ').some(n => n.length > 3 && w.startsWith(n.slice(0, Math.max(4, n.length - 2))))));
@@ -768,9 +793,9 @@ const Engine = (() => {
     if (ks.length) { const person = e => e && e.kind === 'person';
       if (nm0.length) { const T = nm0.filter(person); if (T.length && !plain(T)) return { aspect: ks, ents: T, missing: miss, why: 'aspect' }; }
       else if (plural) { const T = pairOf().filter(person); if (T.length >= 2) return { aspect: ks, ents: T, why: 'plural' }; }
-      else if (prA.length) { if (lastFit.length >= 2 && realPr) return amb(); const e = current(prA); if (person(e)) return { aspect: ks, ents: [e], why: 'aspect' }; }
+      else if (prA.length) { if (lastFit.length >= 2 && realPr) return amb(); const e = current(prA); if (person(e)) return { aspect: ks, ents: [e], why: 'aspect' }; if (realPr && !P.length) return ask1(WHO_Q, 'unknown_referent'); }
       else if (kn.length === 1 && !long && !plain(kn)) return { aspect: ks, ents: kn, why: 'aspect' }; }
-    if (!long && (nm.length >= 2 || nm0.length && miss.length) && !pr.length) return { multi: nm, soft: 1, missing: miss };
+    if ((!long || CMP.test(s)) && (nm.length >= 2 || nm0.length && miss.length) && !pr.length) return { multi: nm, soft: 1, missing: miss }; // явне порівняння («різниця між X та Y») і в довгому запиті
     // «порівняй їх», «що з ними зараз»: дві останні сутності
     if (plural && !nm0.length && !long && ws.length <= 8) { const L = pairOf(), top = current([]);
       if (L.length >= 2 && !(top && /^(p|i)$/.test(top.g) && !L.includes(top))) { if (CMP.test(s)) return { multi: L, soft: 1, pairQ: 'Порівняй ' + L.map(e => e.n).join(' і '), why: 'plural' };
@@ -779,7 +804,7 @@ const Engine = (() => {
     // порядковий номер: «розкажи про першу», але не «про першу світову війну» чи «останні новини ІМІ». Перелік лише з останніх реплік одного класу
     const o = !nm.length && ws.length <= 7 && ORD.find(([re]) => re.test(s));
     if (o && bareOrd(s)) { const fem = /(перш(у|а|ои|ая|ую|ою)|друг(у|а|ои|ая|ую|ою)|трет(ю|я|ою)|останн(ю|я|ои|ою)|перв(ую|ая|ои)|втор(ую|ая|ои)|последн(юю|яя|еи))( |$)/.test(s), mas = /(перш|друг|трет|останн|перв|втор|последн)(ого|ии|ым|им|ому|его|ему)( |$)/.test(s);
-      const live = e => e.turn > (mem.cut || 0) && !EXCL.has(e.id), lp = P.filter(live), base0 = lp.length ? lp : mem.ents.filter(e => e.kind !== 'topic' && live(e)), L = base0.filter(e => !fem && !mas || fitsG(e, [fem ? 'f' : 'm'])); if (!L.length) return { ...ask1(WHO_Q, 'ordinal_unresolved') };
+      const live = e => e.turn > (mem.cut || 0) && !EXCL.has(e.id), lp = P.filter(live), base0 = lp.length ? lp : mem.ents.filter(e => e.kind !== 'topic' && live(e)), L = base0.every(e => e.kind !== 'person') ? base0 : base0.filter(e => !fem && !mas || fitsG(e, [fem ? 'f' : 'm'])); // для продуктів рід порядкового слова не важить if (!L.length) return { ...ask1(WHO_Q, 'ordinal_unresolved') };
       const e = L[o[1] < 0 ? L.length - 1 : o[1]]; if (!e) return { ...ask1(WHO_Q, 'ordinal_unresolved') };
       const more = /(детал|докладн|подробн|билше|болше|(^| )(ще|еще)( |$)|more)/.test(s); return { text: more ? e.n + ' детальніше' : e.q || e.n, why: 'ordinal' }; }
     // короткі продовження без нового предмета: працюємо з поточною сутністю. Спершу шукаємо відповідь у знаннях про неї, і лише коли їх немає, кажемо про це в межах теми
@@ -1116,5 +1141,8 @@ const Engine = (() => {
       Object.assign(b, { intent: INTENT(b.topic) || 'topic', reasonCode: 'deep_guess', matchQuality: 'similar', rawRankScore: a.rawRankScore || 0, resolvedEntityIds: es, entityIds: es, requestedEntityIds: es, missingEntityIds: [], excludedEntityIds: [], queryLang: a.queryLang });
       return Envelope.finish(b, { route: 'deep' }); }
     return carry(b, env, 'deep'); }
-  return { feats, fold, resolve, refer, prepare, hear, rate: a => !a ? a : a.envelope ? Envelope.finish(a) : sign(a, 'search'), orgName, crisis: t => CRISIS.test(fold(t)), deep: deepE, unsure, family, idx, ask, again: againE, suggest, search, slots, tone: () => tone, reset(all) { if (all) { bags = {}; for (const k in last) delete last[k]; } mem = fresh(); cur = null; lastEnv = null; lastAns = null; ctx = null; offer = null; guest = null; desk = null; asked = false; care = carer = 0; past = []; heard = []; adv = []; folk = {}; tone = 'friendly'; }, state: () => ({ told: heard, adv, id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, desk, asked, care, past, folk, mem }), memory: () => mem, restore(s) { mem = s && s.mem || fresh(); cur = null; lastEnv = null; lastAns = null; if (mem.cut === undefined) { mem.cut = 0; mem.cls = null; } mem.ents = (mem.ents || []).map(e => e.kind ? e : { ...e, kind: 'person', q: ENT(e.id) ? ENT(e.id).w : e.n, top: e.id }); folk = s && s.folk || {}; tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; desk = s && s.desk || null; asked = s && s.asked || false; care = s && s.care || 0; past = s && s.past || []; heard = s && s.told || []; adv = s && s.adv || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; } };
+  const stateOf = () => ({ told: heard, adv, id: ctx && ctx.t.id, x: ctx && ctx.x, len: ctx && ctx.len, tone, offer, guest, desk, asked, care, past, folk, mem });
+  function restoreTo(s) { mem = s && s.mem || fresh(); cur = null; lastEnv = null; lastAns = null; if (mem.cut === undefined) { mem.cut = 0; mem.cls = null; } mem.ents = (mem.ents || []).map(e => e.kind ? e : { ...e, kind: 'person', q: ENT(e.id) ? ENT(e.id).w : e.n, top: e.id }); folk = s && s.folk || {}; tone = s && s.tone || 'friendly'; offer = s && s.offer || null; guest = s && s.guest || null; desk = s && s.desk || null; asked = s && s.asked || false; care = s && s.care || 0; past = s && s.past || []; heard = s && s.told || []; adv = s && s.adv || []; ctx = s && topic(s.id) ? { t: topic(s.id), x: s.x, len: s.len } : null; }
+  return { feats, fold, resolve, refer, prepare, hear, rate: a => !a ? a : a.envelope ? Envelope.finish(a) : sign(a, 'search'), orgName, crisis: t => CRISIS.test(fold(t)), deep: deepE, unsure, family, idx, ask, again: againE, suggest, search, slots, tone: () => tone, reset(all) { if (all) { bags = {}; for (const k in last) delete last[k]; } mem = fresh(); cur = null; lastEnv = null; lastAns = null; ctx = null; offer = null; guest = null; desk = null; asked = false; care = carer = 0; past = []; heard = []; adv = []; folk = {}; tone = 'friendly'; }, state: stateOf, memory: () => mem, restore: restoreTo,
+    render(id, said, pol) { const z = snapS(); try { const a = polCard(id, said); a._pol = { rule: pol && pol.rule || 'POL-FALLBACK' }; return Envelope.finish(a, { route: 'restore' }); } finally { backS(z); } } };
 })();

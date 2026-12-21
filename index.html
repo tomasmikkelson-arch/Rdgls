@@ -12,11 +12,11 @@
 <meta property="og:title" content="Redagalus">
 <meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts.css?v=20261225b">
+<link rel="stylesheet" href="fonts.css?v=20261226a">
 <script>if (/^#(chat-|check|r=)/.test(location.hash)) { document.documentElement.classList.add('wait'); setTimeout(() => document.documentElement.classList.remove('wait'), 4000); } // чат відкриваємо одразу, без миготіння головної</script>
 <style>.wait body{visibility:hidden}</style>
 
-<link rel="stylesheet" href="ui.css?v=20261225b">
+<link rel="stylesheet" href="ui.css?v=20261226a">
 </head>
 <body>
 
@@ -140,36 +140,37 @@
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="icons.js?v=20261225b"></script>
-<script src="kb.js?v=20261225b"></script>
-<script src="answers.js?v=20261225b"></script>
-<script src="questions.js?v=20261225b"></script>
-<script src="people.js?v=20261225b"></script>
-<script src="media.js?v=20261225b"></script>
-<script src="think.js?v=20261225b"></script>
-<script src="persona.js?v=20261225b"></script>
-<script src="talk.js?v=20261225b"></script>
-<script src="life.js?v=20261225b"></script>
-<script src="world.js?v=20261225b"></script>
-<script src="guess.js?v=20261225b"></script>
-<script src="talkback.js?v=20261225b"></script>
-<script src="imi.js?v=20261225b"></script>
-<script src="rights.js?v=20261225b"></script>
-<script src="team.js?v=20261225b"></script>
-<script src="thread.js?v=20261225b"></script>
-<script src="network.js?v=20261225b"></script>
-<script src="regdata.js?v=20261225b"></script>
-<script src="registry.js?v=20261225b"></script>
-<script src="intent.js?v=20261225b"></script>
-<script src="envelope.js?v=20261225b"></script>
-<script src="engine.js?v=20261225b"></script>
-<script src="voice/voice.js?v=20261225b"></script>
-<script src="archive.js?v=20261225b"></script>
-<script src="find.js?v=20261225b"></script>
-<script src="proof.js?v=20261225b"></script>
-<script src="check.js?v=20261225b"></script>
-<script src="pipeline.js?v=20261225b"></script>
-<script src="chats.js?v=20261225b"></script>
+<script src="icons.js?v=20261226a"></script>
+<script src="kb.js?v=20261226a"></script>
+<script src="answers.js?v=20261226a"></script>
+<script src="questions.js?v=20261226a"></script>
+<script src="people.js?v=20261226a"></script>
+<script src="media.js?v=20261226a"></script>
+<script src="think.js?v=20261226a"></script>
+<script src="persona.js?v=20261226a"></script>
+<script src="talk.js?v=20261226a"></script>
+<script src="life.js?v=20261226a"></script>
+<script src="world.js?v=20261226a"></script>
+<script src="guess.js?v=20261226a"></script>
+<script src="talkback.js?v=20261226a"></script>
+<script src="imi.js?v=20261226a"></script>
+<script src="rights.js?v=20261226a"></script>
+<script src="team.js?v=20261226a"></script>
+<script src="thread.js?v=20261226a"></script>
+<script src="network.js?v=20261226a"></script>
+<script src="regdata.js?v=20261226a"></script>
+<script src="registry.js?v=20261226a"></script>
+<script src="intent.js?v=20261226a"></script>
+<script src="envelope.js?v=20261226a"></script>
+<script src="policy.js?v=20261226a"></script>
+<script src="engine.js?v=20261226a"></script>
+<script src="voice/voice.js?v=20261226a"></script>
+<script src="archive.js?v=20261226a"></script>
+<script src="find.js?v=20261226a"></script>
+<script src="proof.js?v=20261226a"></script>
+<script src="check.js?v=20261226a"></script>
+<script src="pipeline.js?v=20261226a"></script>
+<script src="chats.js?v=20261226a"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -312,7 +313,7 @@ async function route() { if (busy) return setTimeout(route, 250); const h = loca
   if (!id) return turns.length ? fresh() : undefined; if (chat && chat.id === id[1] && turns.length) return;
   if (Chats.load(id[1])) return openChat(id[1]); addr('', 1); fresh(); toast('Цей чат зберігається в іншому браузері або його видалили'); }
 function openChat(id) { if (busy) return; const c = Chats.load(id); if (!c) { Chats.drop(id); addr('', 1); panel(); return toast('Цей чат не вдалося відкрити'); }
-  stopMic(); if (B.classList.contains('check')) closeCheck(1); turns = c.turns; chat = { id: c.id, title: c.title, named: c.named }; Engine.restore(c.ctx); tab(id); addr('#chat-' + id); paint(); panel(); narrow() && side(false); }
+  stopMic(); if (B.classList.contains('check')) closeCheck(1); turns = c.turns; chat = { id: c.id, title: c.title, named: c.named }; Engine.restore(c.ctx); turns = Pipeline.restore(turns); /* політика перевіряє й збережені відповіді */ tab(id); addr('#chat-' + id); paint(); panel(); narrow() && side(false); }
 function fresh() { if (busy) return; turns = []; chat = null; tab(''); sharedNow = ''; addr(''); log.textContent = ''; Engine.reset(); stopMic(); if (B.classList.contains('check')) closeCheck(1); B.classList.remove('chat', 'nosrc'); view(''); tabs.querySelector('[aria-expanded=true]')?.click(); panel(); title(); narrow() && side(false); if (!touch) q.focus(); }
 // від 1200 px панель стоїть поруч, вужче виїжджає поверх. Горизонтальний планшет теж тримає її поруч
 const WIDE = matchMedia('(min-width:1200px),((min-width:1024px) and (orientation:landscape) and (pointer:coarse))');
@@ -638,7 +639,7 @@ function result() {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ turns: turns.map(({ el: _, ...t }) => t), chat, ctx: Engine.state(), draft: q.value, ck, open: B.classList.contains('check') }));
 const boot = async d => {
-  if (d?.turns?.length && !turns.length) { turns = d.turns; chat = d.chat || null; Engine.restore(d.ctx); paint(); }
+  if (d?.turns?.length && !turns.length) { turns = d.turns; chat = d.chat || null; Engine.restore(d.ctx); turns = Pipeline.restore(turns); paint(); }
   // у артефакті адреса сторінки не зберігається, там відкритий чат пам'ятає вкладка
   if (window.claude && !location.hash && !turns.length && tab() && Chats.load(tab())) openChat(tab()); else if (location.hash) await route();
   if (!narrow() && sideSet() === '0') side(false, 1); $('hb').setAttribute('aria-expanded', open()); panel(); title();
@@ -646,6 +647,6 @@ const boot = async d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
 </script>
-<script src="layout.js?v=20261225b"></script>
+<script src="layout.js?v=20261226a"></script>
 </body>
 </html>
