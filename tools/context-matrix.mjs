@@ -19,6 +19,7 @@
 //   clarify_ok  уточнення там, де ціль справді неоднозначна чи невідома
 //   subst       ПІДМІНА: відповідь про іншу сутність
 //   lost        ВТРАТА: ціль однозначна, а відповідь без неї (зокрема зайве «про кого саме?»)
+//   false       НЕПРАВДА: керівником чи сайтом названо чуже (звіряємо із записами людей і адресами в каталозі)
 //   fact        сутність правильна, але відповіді бракує факту, який є в каталозі
 import fs from 'fs';
 import os from 'os';
@@ -50,7 +51,9 @@ const latin = n => n.split(/([\s-]+)/).map(w => { const l = w.toLowerCase().repl
 const russ = n => n.replace(/і/g, 'и').replace(/І/g, 'И').replace(/ї/g, 'и').replace(/є/g, 'е').replace(/Є/g, 'Е').replace(/’/g, 'ъ').replace(/ськ/g, 'ск').replace(/цьк/g, 'цк');
 const words = s => norm(s).split(' ').filter(w => w.length > 3 && !/^(представни\S*|регионал\S*|координатор\S*|украин\S*|област\S*|медиабаз\S*|центр|директор\S*|голова|головн\S*)$/.test(w)).map(w => w.slice(0, Math.max(4, w.length - 3)));
 const people = [], seen = new Map();
-for (const [n, rows] of REGDATA.people) { const e = { type: 'person', n, ids: ['reg-p:' + n], g: fem(n) ? 'f' : 'm', facts: [...new Set(rows.flatMap(r => [...words(r[0]), ...words(r[2])]).concat(rows.some(r => /ІМІ/.test(r[0])) ? ['ими', 'масово', 'медиабаз', 'регионал', 'координ'] : []))] }; people.push(e); seen.set(n, e); }
+/* рід людини: спершу за посадою в реєстрі («Керівниця»), бо ім'я на приголосний («Любов», «Севгіль», «Жасмін») його не видає; подвійні форми через скісну рису роду не кажуть */
+const roleG = rows => rows.some(r => !r[2].includes('/') && /(^|[\s,;])(\S*(ниця|авиця|иня|ерка|орка|істка|антка|ентка|ачка|тка)|посолка)(?=$|[\s,;])/i.test(r[2])) ? 'f' : '';
+for (const [n, rows] of REGDATA.people) { const e = { type: 'person', n, ids: ['reg-p:' + n], g: roleG(rows) || (fem(n) ? 'f' : 'm'), facts: [...new Set(rows.flatMap(r => [...words(r[0]), ...words(r[2])]).concat(rows.some(r => /ІМІ/.test(r[0])) ? ['ими', 'масово', 'медиабаз', 'регионал', 'координ'] : []))] }; people.push(e); seen.set(n, e); }
 for (const p of PEOPLE) if (p.person) { const e = seen.get(p.person.n), f = [...words(p.person.r || ''), ...words(p.w || '')]; if (e) { e.ids.push(p.id); e.facts.push(...f); } else people.push({ type: 'person', n: p.person.n, ids: [p.id], g: fem(p.person.n) ? 'f' : 'm', facts: f }); }
 const media = [...new Map(REGDATA.map.map(([id, n, t, sc]) => [n, { type: 'media', n, ids: ['media:' + n], g: 'x', facts: [{ o: 'онлаин', t: 'телеба', r: 'радио', i: 'розслид' }[t]], cards: 0 }])).values()];
 for (const m of media) m.cards = REGDATA.map.filter(x => x[1] === m.n).length;
@@ -74,23 +77,33 @@ const ALL = [...people, ...orgs, ...media, ...PROJECTS], NAMES = ALL.map(e => ({
 /* ————— оцінка відповіді ————— */
 const text = a => a ? [a.title || '', ...(a.blocks || []).map(b => [b.h, b.p, b.person && b.person.n + ' ' + b.person.r, ...(b.list || []), b.found && b.found.t].filter(Boolean).join(' ')), a.offer || ''].join(' ').replace(/\s+/g, ' ') : '';
 const real = id => id && !/^(topic|unknown|part):/.test(id);
-const names = (e, t) => { const s = ' ' + norm(t) + ' '; return [e.n, ...(e.al || [])].some(n => { const w = norm(n).split(' ').filter(x => x.length > 1), k = e.type === 'person' ? w.slice(-1) : w.slice(0, 1); if (!w.length || w[0].length < 3) return String(t).replace(/\s+/g, ' ').includes(String(n).replace(/\s+/g, ' '));  return k.length && k.every(x => s.includes(' ' + x.slice(0, Math.max(3, x.length - 2)))); }); };
+const names = (e, t) => { const s = ' ' + norm(t) + ' '; return [e.n, ...(e.al || [])].some(n => { const w = norm(n).split(' ').filter(x => x.length > 1), k = /^(person|public)$/.test(e.type) ? w.slice(-1) : w.slice(0, 1); if (!w.length || w[0].length < 3) return String(t).replace(/\s+/g, ' ').includes(String(n).replace(/\s+/g, ' '));  return k.length && k.every(x => s.includes(' ' + x.slice(0, Math.max(3, x.length - 2)))); }); };
+/* Перевірка змісту за каталогом: керівником названо людину, чий запис справді про цю організацію, а сайтом адресу самої організації, а не джерела */
+const orgParts = s => [s, ...String(s).split(/[()\/]/)].map(x => norm(x).replace(/^го /, '')).filter(x => x.length > 1);
+const ROLE = new Map(); for (const [n, rows] of REGDATA.people) ROLE.set(n, rows.filter(r => !r[6]).flatMap(r => orgParts(r[0]))); for (const p of PEOPLE) if (p.person) ROLE.set(p.person.n, [...(ROLE.get(p.person.n) || []), norm(p.person.r) + ' ' + norm((p.o || []).join(' '))]);
+function wrong(e, a, t, k) {
+  if (/boss|created|owner|site/.test(k) && /imi\.org\.ua/.test(t) && !(e.ids || []).includes('s:ІМІ') && /сторінка imi/.test(t)) return true;
+  if (!/boss|pron-org/.test(k) || !/^(organization|org2|media|wlist)$/.test(e.type)) return false;
+  const mine = [e.n, ...(e.al || [])].map(x => norm(x).replace(/^го /, '')); const lead = ((a.blocks || []).find(b => b.lead) || {}).p || '', who = people.filter(p => t.includes(p.n) && (lead.includes(p.n) || (a.blocks || []).some(b => b.person && b.person.n === p.n)));
+  return who.length > 0 && !who.some(p => (ROLE.get(p.n) || []).some(r => mine.some(m => r === m || m.split(' ').every(w => r.includes(w.slice(0, Math.max(3, w.length - 3))))))); }
 /* want: { e } правильна сутність; { ask: 1 } правильне лише уточнення чи чесне «не знаю»; fact: відповідь мусить містити факт каталогу; aspect: 1 аспекту може не бути */
 function judge(a, want) {
   const ids = [...new Set([...(a.resolvedEntityIds || []), ...(a.entityIds || [])])].filter(real), t = text(a), empty = !!(a.none || a.clarify), miss = (a.missingEntityIds || []).length > 0;
   if (want.ask) return empty && !ids.length || empty && miss ? 'clarify_ok' : a.clarify && ids.length > 1 ? 'clarify_ok' : ids.length ? 'subst' : a.chat ? 'lost' : empty ? 'clarify_ok' : 'subst';
-  const e = want.e, own = ids.some(i => e.ids.includes(i)), alien = ids.filter(i => !e.ids.includes(i));
+  want = { ...want, k: want.k || '' }; const e = want.e, own = ids.some(i => e.ids.includes(i)), alien = ids.filter(i => !e.ids.includes(i));
   if (!own && want.amb && a.clarify && names(e, t)) return 'clarify_ok'; /* рід займенника пасує людині, а новіша сутність організація: доречні й відповідь про організацію, і уточнення з її назвою */
   if (!own) return a.clarify || a.none ? (alien.length ? 'subst' : 'lost') : a.chat && !alien.length ? 'lost' : 'subst';
   if (want.only && alien.length && !names(e, t)) return 'subst';
+  if (want.not && ids.some(i => want.not.ids.includes(i))) return 'subst'; /* у відповідь про названу людину домішали людину з минулих ходів */
   if (a.clarify) return 'lost';
   if (a.topic === 'ppl-priv') return want.aspect ? 'unknown' : 'fact'; /* затверджена відмова про приватне імені не називає, ціль видно з конверта */
   if (t.trim().length < 12) return 'error'; /* порожня відповідь */
   if (!names(e, t)) return 'nameless';
   if (a.none) return want.aspect ? 'unknown' : 'fact';
+  if (wrong(e, a, t, want.k)) return 'false';
   if (want.fact && e.facts.length && !e.facts.some(f => (' ' + norm(t)).includes(f))) return 'fact';
   return 'bound'; }
-const GOOD = /^(first|bound|unknown|clarify_ok)$/, CRIT = /^(subst|lost)$/;
+const GOOD = /^(first|bound|unknown|clarify_ok)$/, CRIT = /^(subst|lost|false)$/;
 
 /* ————— шаблони продовжень ————— */
 const pr = { f: { acc: 'її', about: 'неї', nom: 'вона', dat: 'їй', ru: 'ней', rn: 'она', en: 'her', es: 'she', ins: 'нею' }, m: { acc: 'його', about: 'нього', nom: 'він', dat: 'йому', ru: 'нём', rn: 'он', en: 'him', es: 'he', ins: 'ним' } };
@@ -121,7 +134,7 @@ F.wlist = F.media; F.org2 = F.organization; F.public = F.person; intro.wlist = [
 const D = []; const add = (type, id, turns, o) => D.push({ type, id, turns, ...(o || {}) });
 for (const [type, L] of [['person', people], ['organization', orgs], ['media', media], ['project', PROJECTS], ['wlist', wlist], ['org2', orgs2], ['public', publicP]]) L.forEach((e, i) => {
   intro[type].forEach(([lang, f], j) => add(type, `${type}/${e.n}/first${j}`, [{ u: f(e), want: { e }, k: 'first', lang }]));
-  const K = F[type](/^(person|public)$/.test(type) ? e.g : e), use = type === 'media' ? K.filter((_, j) => (j + i) % 3 === 0 || j < 2) : K; /* 317 медіа × третина продовжень + два головні; разом кожне продовження має понад 100 перевірок */
+  const K = (type === 'org2' ? L0 => L0.map(x => x[0] === 'imi' ? [...x.slice(0, 3), { aspect: 1 }] : x) : L0 => L0)(F[type](/^(person|public)$/.test(type) ? e.g : e)), use = type === 'media' ? K.filter((_, j) => (j + i) % 3 === 0 || j < 2) : K; /* 317 медіа × третина продовжень + два головні; разом кожне продовження має понад 100 перевірок */
   const I = intro[type]; use.forEach(([k, lang, u, w], j) => { const q = I[type === 'media' ? 1 : lang === 'uk' ? (i + j) % 2 : 1][1](e); add(type, `${type}/${e.n}/${k}-${lang}`, [{ u: q, want: { e }, k: 'first', lang: 'uk' }, { u, want: { e, ...w }, k, lang }]); }); });
 
 /* ланцюжки 3–10 реплік. Сутності беремо по колу, тож кожна людина, організація й медіа бувають у них щонайменше раз */
@@ -147,6 +160,16 @@ people.forEach((e, i) => { const sur = e.n.split(' ').slice(-1)[0], fn = pick(FN
   if (i % 3 === 0) add('unknown', `unknown/full/${e.n}`, [say.p(e), { u: `${e.g === 'f' ? 'Хто така' : 'Хто такий'} ${fn} ${e.g === 'f' ? 'Верхолазенко' : 'Перетятьковський'}?`, want: { ask: 1 }, k: 'unknown', lang: 'uk' }, { u: `Чим ${p.nom} займається?`, want: { ask: 1 }, k: 'unknown-pron', lang: 'uk' }, step(`А ${e.n}?`, e, {}, 'explicit-back')]); });
 orgs.slice(0, 40).forEach((e, i) => add('unknown', `unknown/org/${e.n}`, [say.o(e), { u: `Що таке «Вигадана спілка ${i + 11}»?`, want: { ask: 1 }, k: 'unknown', lang: 'uk' }, { u: 'Чим займається ця організація?', want: { ask: 1 }, k: 'unknown-demo', lang: 'uk' }]));
 media.filter((_, i) => i % 8 === 0).forEach((e, i) => add('unknown', `unknown/media/${e.n}`, [say.m(e), { u: `Що таке видання «Надхмарний листок ${i + 11}»?`, want: { ask: 1 }, k: 'unknown', lang: 'uk' }, { u: 'Розкажи більше про це медіа', want: { ask: 1 }, k: 'unknown-demo', lang: 'uk' }]));
+/* предмет названо в тій самій репліці, а далі йде займенник чи вказівна фраза: вони про нього, а не про сутність з попередніх ходів */
+people.forEach((e, i) => { const p = pr[e.g], S = e.g === 'f' ? Pf : Pm, j = S.indexOf(e), q = pick(S, j + 7); if (q === e) return; const f = e.g === 'f';
+  const L = [['uk', `${f ? 'Хто така' : 'Хто такий'} ${e.n} і де ${p.nom} працює?`], ['uk', `${f ? 'Хто така' : 'Хто такий'} ${e.n}? Чим ${p.nom} займається?`], ['ru', `${f ? 'Кто такая' : 'Кто такой'} ${russ(e.n)} и где ${p.rn} работает?`], ['en', `Who is ${latin(e.n)} and what does ${p.es} do?`], ['uk', `Розкажи про ${e.n}, що відомо про цю людину?`]];
+  [L[i % 5], L[(i + 2) % 5]].forEach(([lang, u], k) => add('inner', `inner/person${k}/${e.n}`, [say.p(q), { u, want: { e, not: q }, k: 'inner', lang }, step('А де працює?', e, { fact: 1, not: q }, 'after-inner')]));
+  if (i % 3 === 0) add('inner', `inner/unknown/${e.n}`, [say.p(e), { u: `${f ? 'Хто така' : 'Хто такий'} ${pick(FN[e.g], i)} ${f ? 'Верхолазенко' : 'Перетятьковський'} і де ${p.nom} працює?`, want: { ask: 1 }, k: 'inner-unknown', lang: 'uk' }]); });
+orgs.forEach((e, i) => { const q = pick(orgs, i + 5), en = (e.al || []).find(x => /^[A-Za-z]/.test(x) && !/^(Japan|Sense)$/.test(x)) || e.n;
+  [['uk', `Що таке ${e.n} і чим займається ця організація?`, {}], ['uk', `Що таке ${e.n}? Хто керує цією організацією?`, { aspect: 1 }], ['ru', `Что такое ${e.n} и чем занимается эта организация?`, {}], ['en', `What is ${en} and what does this organization do?`, {}]].forEach(([lang, u, w], k) => add('inner', `inner/org${k}/${e.n}`, [say.o(q), { u, want: { e, ...w }, k: 'inner', lang }])); });
+media.forEach((e, i) => { const q = pick(media, i + 11), L = [['uk', `Що таке «${e.n}» і чи є воно на Мапі?`, {}], ['uk', `Що таке «${e.n}»? Хто власник цього видання?`, { aspect: 1 }], ['ru', `Что такое «${e.n}» и что известно об этом издании?`, {}], ['en', `What is «${e.n}» and what is known about this outlet?`, {}]], [lang, u, w] = L[i % 4]; add('inner', `inner/media/${e.n}`, [say.m(q), { u, want: { e, ...w }, k: 'inner', lang }]); });
+PROJECTS.forEach((e, i) => { const q = pick(PROJECTS, i + 1); add('inner', `inner/project/${e.n}`, [{ u: `Що таке ${q.n}?`, want: { e: q }, k: 'first', lang: 'uk' }, { u: `Що таке ${e.n} і навіщо це потрібно?`, want: { e, aspect: 1 }, k: 'inner', lang: 'uk' }]);
+  add('inner', `inner/project-person/${e.n}`, [say.p(pick(Pf, i)), { u: `Що таке ${e.n} і хто це створив?`, want: { e, aspect: 1 }, k: 'inner', lang: 'uk' }]); });
 /* стан розмови: новий чат забуває, збережений пам'ятає; порожній чат не вигадує цілі */
 ALL.filter((_, i) => i % 9 === 0).forEach(e => { const f = e.type === 'person' ? `Розкажи про ${pr[e.g].about}` : e.type === 'media' ? 'Розкажи більше про це медіа' : e.type === 'organization' ? 'Чим займається ця організація?' : 'Розкажи більше про цей проєкт', q = intro[e.type][1][1](e);
   add('state', `state/new/${e.n}`, [{ u: q, want: { e }, k: 'first', lang: 'uk' }, { cmd: 'new' }, { u: f, want: { ask: 1 }, k: 'new-chat', lang: 'uk' }]);
@@ -162,7 +185,7 @@ for (let i = D.length - 1; i >= 0; i--) if (D[i].turns.some(t => t.u && HN.some(
 /* ————— прогін ————— */
 const only = opt('--type'), T = only ? D.filter(d => only.split(',').includes(d.type)) : D;
 const slim = a => ({ topic: a && a.topic || null, ids: (a && a.resolvedEntityIds || []).filter(real), t: text(a).slice(0, 140) });
-function verdict(d, i, t, a) { let v; try { v = judge(a, t.want); } catch (e) { v = 'error'; } return { id: d.id + '#' + i, type: d.type, k: t.k, lang: t.lang, u: d.turns.slice(0, i + 1).filter(x => x.u).map(x => x.u).join(' || '), v: v === 'bound' && t.k === 'first' ? 'first' : v, a: slim(a) }; }
+function verdict(d, i, t, a) { let v; try { v = judge(a, { ...t.want, k: t.k }); } catch (e) { v = 'error'; } return { id: d.id + '#' + i, type: d.type, k: t.k, lang: t.lang, u: d.turns.slice(0, i + 1).filter(x => x.u).map(x => x.u).join(' || '), v: v === 'bound' && t.k === 'first' ? 'first' : v, a: slim(a) }; }
 async function run(d, full) { const R = []; seed = 1; E.reset(); let turns = [];
   for (let i = 0; i < d.turns.length; i++) { const t = d.turns[i];
     if (t.cmd === 'new') { E.reset(); turns = []; continue; }
@@ -181,7 +204,7 @@ const ord = new Map(T.map((d, i) => [d.id, i])), key = r => ord.get(r.id.replace
 const res = allOut.filter(r => !r.id.startsWith('P:')), full = allOut.filter(r => r.id.startsWith('P:'));
 
 const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '—';
-function table(L, by) { const g = [...new Set(L.map(by))]; const V = ['first', 'bound', 'unknown', 'clarify_ok', 'subst', 'lost', 'fact', 'nameless', 'error'];
+function table(L, by) { const g = [...new Set(L.map(by))]; const V = ['first', 'bound', 'unknown', 'clarify_ok', 'subst', 'lost', 'fact', 'false', 'nameless', 'error'];
   console.log('  ' + 'група'.padEnd(22) + 'усього'.padStart(8) + V.map(v => v.padStart(11)).join('') + '  правильно'); for (const x of [...g, null]) { const Z = x === null ? L : L.filter(r => by(r) === x); console.log('  ' + String(x === null ? 'РАЗОМ' : x).padEnd(22) + String(Z.length).padStart(8) + V.map(v => String(Z.filter(r => r.v === v).length || '·').padStart(11)).join('') + '  ' + pct(Z.filter(r => GOOD.test(r.v)).length, Z.length)); } }
 console.log(`Каталог: людей ${people.length} (реєстр ${REGDATA.people.length}, people.js ${PEOPLE.length}, без повторів; тезки поза матрицею: ${NAMESAKE.join(', ')}), організацій ${orgs.length}, медіа ${media.length} назв з ${REGDATA.map.length} карток, проєктів і понять ${PROJECTS.length}, медіа Білого списку ${wlist.length}, організацій поза реєстром ${orgs2.length}, відомих людей ${publicP.length}`);
 console.log(`Діалогів ${T.length}, перевірених реплік ${res.length}, ${((Date.now() - t0) / 1000).toFixed(0)} с\n`);
@@ -190,8 +213,8 @@ console.log('\nПродовження за типом'); table(res.filter(r => r
 console.log('\nПродовження за мовою'); table(res.filter(r => r.k !== 'first'), r => r.lang);
 if (flag('--kinds')) { console.log('\nЗа видом продовження'); table(res.filter(r => r.k !== 'first'), r => r.type + ' ' + r.k + (r.lang === 'uk' ? '' : '-' + r.lang)); }
 if (full.length) { console.log('\nПовний шлях (Pipeline: звичайний, швидкий і розширений по черзі), вибірка'); table(full, r => r.type); }
-const allR = [...res, ...full], crit = allR.filter(r => CRIT.test(r.v)); console.log(`\nКритичні (підміна чи втрата цілі): ${crit.length} з ${allR.length}`);
-const show = +(opt('--show') || 0); if (show) for (const v of ['subst', 'lost', 'fact', 'nameless', 'error']) { const L = allR.filter(r => r.v === v); if (!L.length) continue; console.log(`\n${v}: ${L.length}`); const st = Math.max(1, Math.floor(L.length / show)); for (let i = 0; i < L.length && i < st * show; i += st) console.log(`  ${L[i].type} ${L[i].k} | ${L[i].u} → ${L[i].a.topic} [${L[i].a.ids.join(', ')}] ${L[i].a.t.slice(0, 90)}`); }
+const allR = [...res, ...full], crit = allR.filter(r => CRIT.test(r.v)); console.log(`\nКритичні (підміна, втрата цілі чи чужий факт): ${crit.length} з ${allR.length}`);
+const show = +(opt('--show') || 0); if (show) for (const v of ['subst', 'lost', 'fact', 'false', 'nameless', 'error']) { const L = allR.filter(r => r.v === v); if (!L.length) continue; console.log(`\n${v}: ${L.length}`); const st = Math.max(1, Math.floor(L.length / show)); for (let i = 0; i < L.length && i < st * show; i += st) console.log(`  ${L[i].type} ${L[i].k} | ${L[i].u} → ${L[i].a.topic} [${L[i].a.ids.join(', ')}] ${L[i].a.t.slice(0, 90)}`); }
 const GEN = 2; /* версія набору діалогів: зі зміною шаблонів збільшити, бо старий зріз тоді не можна порівняти поелементно */
 const save = opt('--save'), out = { date: new Date().toISOString().slice(0, 10), counts: { people: people.length, orgs: orgs.length, media: media.length, projects: PROJECTS.length, dialogs: T.length, checks: allR.length }, gen: GEN, bad: Object.fromEntries(allR.filter(r => !GOOD.test(r.v)).map(r => [r.id, r.v])), good: Object.fromEntries(['first', 'bound', 'unknown', 'clarify_ok'].map(v => [v, allR.filter(r => r.v === v).length])), pipeline: NP };
 if (save) fs.writeFileSync(at('tests/results/matrix-' + save + '.json'), JSON.stringify(out) + '\n');
