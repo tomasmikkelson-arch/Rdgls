@@ -98,7 +98,8 @@ const CHECKS = {
 // ——— декларативні перевірки (context_extra, audit_v2, audit_v3) ———
 // Кожне очікування стосується репліки turn (за замовчуванням останньої). topic/notTopic: регулярні вирази по повному id;
 // entity/notEntity: id у entityIds (сутності, про які у відповіді є зміст); resolved/notResolved: id у resolvedEntityIds (про кого запитання після розбору);
-// missing: id у missingEntityIds (названі, але відсутні в джерелах, unknown:Ім'я);
+// missing: id у missingEntityIds (названі, але відсутні в джерелах, unknown:Ім'я); requested: id у requestedEntityIds; canVary: чи можна «Інша відповідь»;
+// same: номер репліки, з якою збігаються режим, намір і сутності; sameText: номер репліки з тим самим видимим текстом;
 // mode/notMode; confidence/notConfidence; intent; reason/notReason; via (хто відповів); has/not: текст; src: є джерела.
 function expectOk(x, A, V) {
   const list = x.expect || [{ topic: x.topic, mode: x.mode, has: x.has }], why = [];
@@ -111,6 +112,12 @@ function expectOk(x, A, V) {
     for (const id of L(e.resolved)) if (!(a.resolvedEntityIds || []).includes(id)) why.push(`не розібрано ${id} (${(a.resolvedEntityIds || []).join(',')})`);
     for (const id of L(e.notResolved)) if ((a.resolvedEntityIds || []).includes(id)) why.push(`зайва розібрана сутність ${id}`);
     for (const id of L(e.missing)) if (!(a.missingEntityIds || []).includes(id)) why.push(`не позначено відсутню ${id} (${(a.missingEntityIds || []).join(',')})`);
+    for (const id of L(e.requested)) if (!(a.requestedEntityIds || []).includes(id)) why.push(`не запитано ${id} (${(a.requestedEntityIds || []).join(',')})`);
+    if (e.canVary !== undefined && !!a.canVary !== e.canVary) why.push(`canVary ${!!a.canVary} ≠ ${e.canVary}`);
+    // same: номер репліки, з якою ця має збігатися за режимом, наміром і всіма списками сутностей (зміна довжини чи варіанта не змінює змісту запиту)
+    if (e.same != null) { const b = A[e.same]; if (!b) why.push(`немає репліки ${e.same}`); else { for (const k of ['responseMode', 'intent', 'requestedEntityIds', 'resolvedEntityIds', 'entityIds', 'missingEntityIds']) if (JSON.stringify(a[k] || []) !== JSON.stringify(b[k] || [])) why.push(`${k}: ${JSON.stringify(a[k])} ≠ ${JSON.stringify(b[k])}`); } }
+    // sameText: видимий текст той самий, що в репліці N (незмінювана відповідь не підміняється)
+    if (e.sameText != null && A[e.sameText] && text(a) !== text(A[e.sameText])) why.push(`текст змінився: «${text(a).slice(0, 80)}»`);
     if (e.mode && !new RegExp('^(' + e.mode + ')$').test(kind(a))) why.push(`режим ${kind(a)} ≠ ${e.mode}`);
     if (e.notMode && new RegExp('^(' + e.notMode + ')$').test(kind(a))) why.push(`режим ${kind(a)} не має бути ${e.notMode}`);
     if (e.confidence && !new RegExp('^(' + e.confidence + ')$').test(a.confidence || '')) why.push(`впевненість ${a.confidence} ≠ ${e.confidence}`);
@@ -128,18 +135,39 @@ function expectOk(x, A, V) {
 const waive = fs.existsSync(at('tests/waivers.json')) ? JSON.parse(fs.readFileSync(at('tests/waivers.json'), 'utf8')) : {};
 const W = k => waive[k] || {};
 const scen = fs.readFileSync(at('tests/scenarios_v1.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
-for (const f of ['tests/context_extra.jsonl', 'tests/audit_v2.jsonl', 'tests/audit_v3.jsonl']) if (fs.existsSync(at(f)))
-  for (const x of fs.readFileSync(at(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) scen.push({ category: f.includes('audit_v3') ? 'audit-1.1' : f.includes('audit') ? 'audit' : 'context+', ...x, decl: 1, expected: x.note || JSON.stringify(x.expect || { topic: x.topic, mode: x.mode, has: x.has }) });
+for (const f of ['tests/context_extra.jsonl', 'tests/audit_v2.jsonl', 'tests/audit_v3.jsonl', 'tests/audit_v4.jsonl']) if (fs.existsSync(at(f)))
+  for (const x of fs.readFileSync(at(f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))) scen.push({ category: f.includes('audit_v4') ? 'audit-1.2' : f.includes('audit_v3') ? 'audit-1.1' : f.includes('audit') ? 'audit' : 'context+', ...x, decl: 1, expected: x.note || JSON.stringify(x.expect || { topic: x.topic, mode: x.mode, has: x.has }) });
+
+// кроки інтерфейсу в сценаріях: те саме, що робить index.html, тим самим кодом Pipeline і Chats
+//   [інша відповідь], [коротше], [докладніше]: Pipeline.again(len, остання відповідь); якщо null, відповідь лишається та сама (інтерфейс нічого не міняє)
+//   [розширений] запитання: Pipeline.ask з wide: true (кнопка розширеного пошуку)
+//   [зберегти й відкрити]: стан рушія й репліки через JSON, новий рушій, restore (збережений чат)
+//   [поділитися]: Chats.pack → unpack → Pipeline.replay (посилання на розмову)
+const UI_STEP = /^\[(інша відповідь|коротше|докладніше|розширений|зберегти й відкрити|поділитися)\]\s*(.*)$/;
+async function uiStep(k, q, turns) {
+  try {
+    const lastT = turns[turns.length - 1];
+    if (k === 'розширений') { const { a, via } = await PL.ask(q, turns, { wide: true }); turns.push({ u: q, a, d: 1 }); return { a, via: 'wide:' + via }; }
+    if (!lastT) return { a: fail('немає попередньої репліки'), via: 'error' };
+    if (k === 'зберегти й відкрити') { const st = JSON.parse(JSON.stringify(E.state())), tj = JSON.parse(JSON.stringify(turns)); E.reset(); E.restore(st); turns.splice(0, turns.length, ...tj); return { a: turns[turns.length - 1].a, via: 'restore' }; }
+    if (k === 'поділитися') { if (!CH) return { a: fail('chats.js не завантажено'), via: 'error' }; const back = await CH.unpack(await CH.pack(turns)), rep = await PL.replay(back); turns.splice(0, turns.length, ...rep); return { a: rep[rep.length - 1].a, via: 'replay' }; }
+    const len = k === 'коротше' ? 's' : k === 'докладніше' ? 'l' : undefined, b = PL.again(len, lastT.a);
+    if (!b) return { a: lastT.a, via: 'again:none' };
+    lastT.a = b; if (b.len) lastT.n = b.len; return { a: b, via: 'again' };
+  } catch (e) { return { a: fail(e), via: 'error' }; }
+}
 
 const only = opt('--only'), res = [], bad = []; // bad: порушення конверта
 const t0 = Date.now();
 for (const s of scen) {
   if (only && !s.id.startsWith(only)) continue;
   E.reset(1); seed = 1;
-  if (s.pending || s.pipeline && !PIPE || s.turns.some(t => /^\[(?!новий чат)/.test(t)) || !s.decl && !CHECKS[s.id]) { res.push({ id: s.id, category: s.category, status: 'pending', critical: !!s.critical, expected: s.expected, reason: s.pending || (s.pipeline && !PIPE ? 'потрібен архів (повний шлях)' : 'функціоналу ще немає') }); continue; }
+  if (s.pending || s.pipeline && !PIPE || s.turns.some(t => /^\[/.test(t) && !/^\[новий чат\]/.test(t) && !UI_STEP.test(t)) || s.turns.some(t => UI_STEP.test(t)) && !PIPE || !s.decl && !CHECKS[s.id]) { res.push({ id: s.id, category: s.category, status: 'pending', critical: !!s.critical, expected: s.expected, reason: s.pending || (s.pipeline && !PIPE ? 'потрібен архів (повний шлях)' : 'функціоналу ще немає') }); continue; }
   const A = [], R = [], V = [], turns = [];
-  for (let t of s.turns) { if (/^\[новий чат\]/.test(t)) { E.reset(); turns.length = 0; t = t.replace(/^\[новий чат\]\s*/, ''); } R.push(E.refer ? E.refer(t) : t); const { a, via } = await step(t, turns); turns.push({ u: t, a }); A.push(a); V.push(via);
-    for (const p of check(a)) bad.push(`${s.id} «${t}»: ${p}`); }
+  for (let t of s.turns) { if (/^\[новий чат\]/.test(t)) { E.reset(); turns.length = 0; t = t.replace(/^\[новий чат\]\s*/, ''); }
+    const ui = UI_STEP.exec(t); let a, via;
+    if (ui) ({ a, via } = await uiStep(ui[1], ui[2] || '', turns)); else { R.push(E.refer ? E.refer(t) : t); ({ a, via } = await step(t, turns)); turns.push({ u: t, a }); }
+    A.push(a); V.push(via); for (const p of check(a)) bad.push(`${s.id} «${t}»: ${p}`); }
   const why = s.decl ? expectOk(s, A, V) : CHECKS[s.id](A, R) ? [] : ['перевірка не пройдена'];
   res.push({ id: s.id, category: s.category, status: why.length ? 'fail' : 'pass', critical: !!s.critical, expected: s.expected, why, actual: A.map((a, i) => ({ q: s.turns[i], via: V[i], topic: a.topic || null, kind: kind(a), confidence: a.confidence, reason: a.reasonCode, entities: a.entityIds || [], resolved: a.resolvedEntityIds || [], text: text(a).slice(0, 220) })) });
 }
@@ -179,6 +207,18 @@ await sys('S08', 'Посилання на розмову: pack → unpack → re
   E.reset(1); const orig = []; for (const t of list) { const { a } = await PL.ask(t.u, orig, { quick: !t.d, wide: !!t.d }); let b = a; if (t.n) b = PL.again(t.n, a) || a; orig.push({ ...t, a: b }); }
   const back = await CH.unpack(await CH.pack(orig)), rep = await PL.replay(back), why = [];
   rep.forEach((t, i) => { const o = orig[i].a, r = t.a, k = x => [x.topic, kind(x), (x.entityIds || []).join(',')].join('|'); if (k(o) !== k(r)) why.push(`«${t.u}»: ${k(o)} → ${k(r)}`); why.push(...env(r, 'replay ' + t.u)); });
+  return why; });
+
+await sys('S09', '«Інша відповідь» доступна лише там, де відповідь можна змінити, і не змінює запиту', async () => {
+  const why = [];
+  for (const qs of [['Що таке Білий список?'], ['Порівняй Катерину Дячук та Дениса Бігуса'], ['Хто така Катерина Дячук?', 'What is her education?'], ['Порівняй Романюк і Дячук', 'Що робить вона?'], ['Знайди матеріали про SLAPP'], ['Привіт'], ['Хто така Катерина Дячук?', 'Яка в неї зарплата?'], ['Що таке Мапа рекомендованих медіа?', 'Коли її створили?']]) {
+    E.reset(1); const t = await seq(qs), a = t[t.length - 1].a, tag = qs.join(' > ');
+    if (typeof a.canVary !== 'boolean') { why.push(`${tag}: немає canVary`); continue; }
+    const b = PL.again(undefined, a);
+    if (!a.canVary && b) why.push(`${tag}: незмінювана відповідь (${a.topic}) замінена на ${b.topic}`);
+    if (a.canVary && !b) why.push(`${tag}: «Інша відповідь» нічого не дала`);
+    if (a.canVary && b) for (const k of ['responseMode', 'intent', 'requestedEntityIds', 'resolvedEntityIds', 'entityIds', 'missingEntityIds']) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) why.push(`${tag}: again змінив ${k}`);
+  }
   return why; });
 
 // ——— знімок: повний id теми, режим, підпис тексту, джерела. Лише через Engine.ask(), щоб бути порівнюваним із попередніми ———
