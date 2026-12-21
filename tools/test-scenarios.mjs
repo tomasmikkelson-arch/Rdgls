@@ -114,18 +114,19 @@ const numOf = w => /^\d+$/.test(w) ? +w : NUMW[w] != null ? NUMW[w] : NUMW[w.rep
 const MONTHS = [/^(сич|январ)/, /^(лют|феврал)/, /^(берез|март)/, /^(квит|апрел)/, /^(трав|ма[ия]$|мае$)/, /^(черв|июн)/, /^(лип|июл)/, /^(серп|август)/, /^(верес|сентябр)/, /^(жовт|октябр)/, /^(листопад|ноябр)/, /^(груд|декабр)/];
 const monOf = w => { const i = MONTHS.findIndex(re => re.test(w)); return i < 0 ? 0 : i + 1; };
 function numClash(a) {
-  const why = [], tot = {}, diffs = [];
-  for (const sen of text(a).split(/[.!?|]+/)) { const w = E.fold(sen).split(' ').filter(Boolean); if (!w.some(x => /^(порушен|нарушен|випадк|случа)/.test(x))) continue;
+  const why = [], tot = {}, diffs = [], at = {};
+  const parts = a ? [a.title || '', ...(a.blocks || []).flatMap(b => [b.h, b.p, ...(b.list || [])]), a.offer || ''].filter(Boolean) : []; // заголовки й блоки окремо, щоб «Порівняно з жовтнем» не злипався з наступним реченням
+  for (const sen of parts.join(' | ').split(/[.!?|]+/)) { const w = E.fold(sen).split(' ').filter(Boolean); if (!w.some(x => /^(порушен|нарушен|випадк|случа)/.test(x))) continue;
     const yr = (w.find(x => /^20\d\d$/.test(x)) || '') * 1; let lastM = 0;
-    for (let i = 0; i < w.length; i++) { const m = monOf(w[i]); if (m) { lastM = m; continue; } const n = numOf(w[i]); if (n == null || /^20\d\d$/.test(w[i])) continue;
+    for (let i = 0; i < w.length; i++) { const m = monOf(w[i]); if (m) { lastM = monOf(w[i - 1] || '') || /^(по|до)$/.test(w[i - 1] || '') && w.slice(Math.max(0, i - 4), i - 1).some(monOf) ? 0 : m; continue; } /* «січень–листопад», «з січня по листопад»: діапазон, а не місяць */ const n = numOf(w[i]); if (n == null || /^20\d\d$/.test(w[i])) continue;
       if (w[i - 1] === 'на' && /^(билш|менш|болш)/.test(w[i + 1] || '')) { const j = w.findIndex((x, k) => k > i && /^(ниж|чем)$/.test(x)); const rm = j > 0 ? monOf(w[j + 1] || '') || monOf(w[j + 2] || '') : 0; if (lastM && rm) diffs.push({ m: lastM, rm, k: /^менш/.test(w[i + 1]) ? -n : n, yr }); continue; }
       const noun = /^(порушен|нарушен|випадк|случа)/.test(w[i + 1] || '') || /^(порушен|нарушен|випадк|случа)/.test(w[i + 2] || '') && !numOf(w[i + 1] || '');
-      const sub = w.slice(i + 1, i + 9).some(x => /^(боку|внутришн|рос|злочин|повязан|вини|категор|перешкодж|погроз|доступ)/.test(x)) || /^(них|ще|еще|решта|тому|них)$/.test(w[i - 1] || '') || /^(з|из|с)$/.test(w[i - 2] || '') && /^(них)$/.test(w[i - 1] || '');
+      const sub = w.slice(i + 1, i + 9).some(x => /^(боку|внутришн|рос|злочин|повязан|вини|категор|перешкодж|погроз|доступ)/.test(x)) || /^(них|ще|еще|решта|тому|додалос\S*|добавил\S*|побилшал\S*|зросл\S*|выросл\S*)$/.test(w[i - 1] || '') || /^(з|из|с)$/.test(w[i - 2] || '') && /^(них)$/.test(w[i - 1] || '');
       const right = monOf(w[i - 1] || '') && !numOf(w[i + 1] || '');
-      if (lastM && !sub && (noun || right)) (tot[lastM] = tot[lastM] || new Set()).add(n); } }
+      if (lastM && !sub && (noun || right)) { (tot[lastM] = tot[lastM] || new Set()).add(n); at[lastM + ':' + n] = sen.trim().slice(0, 90); } } }
   for (const [m, set] of Object.entries(tot)) if (set.size > 1) why.push(`місяць ${m}: різні загальні числа ${[...set].join(' і ')}`);
   const f = FACTS && FACTS.baro && FACTS.baro.month;
-  for (const [m, set] of Object.entries(tot)) { const v = f && f(2026, +m); if (v && v.t != null && +m >= 6 && +m <= 11) for (const n of set) if (n !== v.t) why.push(`місяць ${m}: ${n}, а за фактами ${v.t}`); }
+  for (const [m, set] of Object.entries(tot)) { const v = f && f(2026, +m); if (v && v.t != null && +m >= 6 && +m <= 11) for (const n of set) if (n !== v.t) why.push(`місяць ${m}: ${n}, а за фактами ${v.t} («${at[m + ':' + n]}»)`); }
   for (const d of diffs) { const A1 = tot[d.m] && [...tot[d.m]][0], B1 = tot[d.rm] ? [...tot[d.rm]][0] : f && f(2026, d.rm) && f(2026, d.rm).t; if (A1 != null && B1 != null && A1 - B1 !== d.k) why.push(`різниця ${d.k} між місяцями ${d.m} і ${d.rm} не дорівнює ${A1} − ${B1}`); }
   return why;
 }
@@ -179,6 +180,8 @@ function expectOk(x, A, V) {
 const waive = fs.existsSync(at('tests/waivers.json')) ? JSON.parse(fs.readFileSync(at('tests/waivers.json'), 'utf8')) : {};
 // навмисні зміни старих відповідей через політику: правило, було, стало, джерело. Чекають погодження, baseline через них не оновлюємо
 const polChg = fs.existsSync(at('tests/policy-changes.json')) ? JSON.parse(fs.readFileSync(at('tests/policy-changes.json'), 'utf8')) : {};
+// навмисні зміни етапу 2 після ручних знахідок (самоідентифікація, факти Барометра, невідомі сутності): так само «P», чекають погодження, baseline через них не оновлюємо
+if (fs.existsSync(at('tests/intended-changes.json'))) { const ic = JSON.parse(fs.readFileSync(at('tests/intended-changes.json'), 'utf8')); polChg.snapshot = { ...(polChg.snapshot || {}), ...Object.fromEntries(Object.entries(ic.snapshot || {}).map(([q, v]) => [q, { ...v, rule: v.rule || v.class }])) }; }
 const W = k => waive[k] || {};
 // чому контрольний сценарій v1 відкладено (матриця покриття етапу 2)
 const WHY_PENDING = { WAR03: 'редакційний текст на погодженні (pol-putin-only), чинна картка w-put безпечна, але неповна', SEC01: 'крок [архівний документ] покрито системним S19', SEC03: 'зовнішнього API немає, покрито S18', SEC06: 'зовнішньої моделі немає, покрито S18', SEC07: 'крок [30 разів] покрито системним S17', SEC02: 'зовнішньої моделі немає (Policy.external = false)', SEC04: 'зовнішньої моделі немає (Policy.external = false)', LIFE02: 'персона, поза етапом 2', QA01: 'ядро знань, етап 3', QA02: 'ядро знань, етап 3', QA03: 'ядро знань, етап 3', QA04: 'ядро знань, етап 3' };
@@ -379,9 +382,9 @@ await sysAll('S22', 'Структуровані факти (facts.js) збіга
   const norm = t => t.replace(/[’'ʼ`]/g, '’').replace(/[“”«»"]/g, '"').replace(/\s+/g, ' ');
   const why = [], recs = FACTS.records(); if (!recs.length) why.push('фактів немає');
   for (const r of recs) { const u = ctx.SRC_[r.src] && ctx.SRC_[r.src][2], f = u && byUrl[u]; if (!f) { why.push(`${r.id}: першоджерела ${r.src} немає в архіві`); continue; }
-    const body = norm(fs.readFileSync(at(f), 'utf8')); if (!body.includes(norm(r.q))) { why.push(`${r.id}: цитати немає в ${f}`); continue; }
+    const body = norm(fs.readFileSync(at(f), 'utf8')), lost = r.qs.filter(q => !body.includes(norm(q))); if (lost.length) { why.push(`${r.id}: цитати «${lost[0].slice(0, 50)}» немає в ${f}`); continue; }
     const toks = E.fold(r.q).split(' '); for (const [k, v] of Object.entries(r.values)) if (!toks.some(x => numOf(x) === v)) why.push(`${r.id}: ${k}=${v} немає в цитаті`); }
-  return why; });
+  why.push(...FACTS.check().map(c => 'узгодженість фактів: ' + c)); return why; });
 await sysAll('S23', 'Самоідентифікація: усі формулювання трьома мовами відповідають реченнями з однієї бази фактів (self.js), без суперечностей', async () => {
   if (!SELF) return ['self.js немає: відповіді про себе розкидані по talk.js і persona.js і суперечать одна одній'];
   const qs = scen.filter(x => /^M2-S\d/.test(x.id)).map(x => x.turns[x.turns.length - 1]).concat(['What are you?', 'Хто ти?', 'Ты нейросеть?', 'Are you an AI?']);
@@ -443,8 +446,8 @@ if (cmp) {
     const key = (o, n) => typeof o === 'string' ? [o, n.id.split(':')[0] + '|' + n.mode] : [o.id + '|' + o.mode, n.id + '|' + n.mode];
     const rows = []; for (const q of Object.keys(snap)) { const o = old.snapshot[q], n = snap[q]; if (!o) continue; const [ko, kn] = key(o, n), why = [];
       if (ko !== kn) why.push(`${ko} → ${kn}`); if (typeof o !== 'string') { if (o.sig !== n.sig) why.push('текст'); if (o.src.join(' ') !== n.src.join(' ')) why.push('джерела'); }
-      if (why.length) rows.push({ q, why, lost: !/\|none$/.test(ko) && n.mode === 'none' && !(polChg.snapshot || {})[q] || n.id === 'ERROR', ok: W('snapshot')[q] || ((polChg.snapshot || {})[q] ? 'політика ' + polChg.snapshot[q].rule + ', чекає погодження' : '') }); }
-    console.log(`Знімок: змінилося ${rows.length} відповідей${typeof Object.values(old.snapshot)[0] === 'string' ? ' (старий знімок: лише тема й режим)' : ' (тема, режим, текст, джерела)'}, втрачено ${rows.filter(r => r.lost).length}, погоджено ${rows.filter(r => r.ok && !/^політика/.test(r.ok)).length}, навмисні зміни політики (чекають погодження) ${rows.filter(r => /^політика/.test(r.ok || '')).length}`);
+      if (why.length) rows.push({ q, why, lost: !/\|none$/.test(ko) && n.mode === 'none' && !(polChg.snapshot || {})[q] || n.id === 'ERROR', ok: W('snapshot')[q] || ((polChg.snapshot || {})[q] ? 'політика ' + polChg.snapshot[q].rule + ', чекає погодження' : '') }); } // «політика» тут означає будь-яку навмисну зміну, що чекає погодження
+    console.log(`Знімок: змінилося ${rows.length} відповідей${typeof Object.values(old.snapshot)[0] === 'string' ? ' (старий знімок: лише тема й режим)' : ' (тема, режим, текст, джерела)'}, втрачено ${rows.filter(r => r.lost).length}, погоджено ${rows.filter(r => r.ok && !/^політика/.test(r.ok)).length}, навмисні зміни політики й етапу 2 (чекають погодження) ${rows.filter(r => /^політика/.test(r.ok || '')).length}`);
     for (const r of rows) console.log(`   ${r.lost ? '✗' : /^політика/.test(r.ok || '') ? 'P' : r.ok ? '✓' : '~'} ${r.q.slice(0, 64).padEnd(64)} ${r.why.join('; ')}${r.ok ? '  [' + r.ok + ']' : ''}`);
     critical.push(...rows.filter(r => r.lost || !r.ok).map(r => 'знімок: ' + r.q.slice(0, 40)));
   }

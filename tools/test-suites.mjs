@@ -1,7 +1,8 @@
 // Прогін великих наборів запитань (CSV з колонкою «запитання», роздільник «;»).
 // Набори лежать у приватному репозиторії, тому шлях до них і до знімка передаємо явно:
 //   node tools/test-suites.mjs ../imi-web-parser/redagalus/tests/*.csv --save /шлях/before.json
-//   node tools/test-suites.mjs ../imi-web-parser/redagalus/tests/*.csv --compare /шлях/before.json [--waivers /шлях/waivers-suites.json]
+//   node tools/test-suites.mjs ../imi-web-parser/redagalus/tests/*.csv --compare /шлях/before.json [--waivers /шлях/waivers-suites.json] [--intended /шлях/intended-suites.json]
+// --intended: навмисні зміни, що ще чекають погодження (позначка P). Вони не валять прогін, але й не вважаються погодженими
 // Кожне запитання ставиться в новому чаті. Знімок: повний id теми, режим, підпис тексту, джерела.
 // Код завершення 1, якщо відповідь зникла, змінилася тема чи режим, або (з --strict) текст чи джерела, і в tests/waivers.json (розділ suites) немає погодженої причини.
 import fs from 'fs';
@@ -26,6 +27,7 @@ const sig = s => { let h = 2166136261; for (const c of s.toLowerCase().replace(/
 const srcs = a => [...new Set((a.src || []).map(k => ctx.SRC_[k] ? ctx.SRC_[k][2] : k))].sort();
 const wf = opt('--waivers'); // погодження для приватних наборів лежать поруч із ними, не тут
 const waive = (() => { try { return JSON.parse(fs.readFileSync(wf || at('tests/waivers.json'), 'utf8')).suites || {}; } catch { return {}; } })();
+const intended = (() => { const f = opt('--intended'); try { return f ? JSON.parse(fs.readFileSync(f, 'utf8')).suites || {} : {}; } catch { return {}; } })();
 const snap = {};
 for (const f of csvs) {
   const lines = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean), head = row(lines[0]), qi = head.indexOf('запитання');
@@ -39,9 +41,9 @@ if (cmp) { const old = JSON.parse(fs.readFileSync(cmp, 'utf8')), flat = typeof O
   // старий формат: "тема|режим" з префіксом теми
   const ko = o => typeof o === 'string' ? o : o.id + '|' + o.mode, kn = v => flat ? v.id.split(':')[0] + '|' + v.mode : v.id + '|' + v.mode, rows = [];
   for (const q of Object.keys(snap)) { const o = old[q], v = snap[q]; if (!o) continue; const why = []; if (ko(o) !== kn(v)) why.push(`${ko(o)} → ${kn(v)}`); if (!flat && o.sig !== v.sig) why.push('текст'); if (!flat && o.src.join(' ') !== v.src.join(' ')) why.push('джерела');
-    if (why.length) rows.push({ q, why, lost: !/\|none$/.test(ko(o)) && v.mode === 'none' || v.id === 'ERROR', route: ko(o) !== kn(v), ok: waive[q] }); }
-  console.log(`Порівняно зі знімком${flat ? ' (старий формат: тема й режим)' : ''}: змінилося ${rows.length}, втрачено відповідей ${rows.filter(r => r.lost).length}, погоджено ${rows.filter(r => r.ok).length}`);
-  for (const r of rows) console.log(`  ${r.lost ? '✗' : r.ok ? '✓' : '~'} ${r.q.slice(0, 80).padEnd(80)} ${r.why.join('; ')}${r.ok ? '  [' + r.ok + ']' : ''}`);
-  if (rows.some(r => !r.ok && (r.lost || r.route || args.includes('--strict')))) code = 1; }
+    if (why.length) rows.push({ q, why, lost: !/\|none$/.test(ko(o)) && v.mode === 'none' || v.id === 'ERROR', route: ko(o) !== kn(v), ok: waive[q], pend: !waive[q] && intended[q] }); }
+  console.log(`Порівняно зі знімком${flat ? ' (старий формат: тема й режим)' : ''}: змінилося ${rows.length}, втрачено відповідей ${rows.filter(r => r.lost).length}, погоджено ${rows.filter(r => r.ok).length}, навмисні зміни (чекають погодження) ${rows.filter(r => r.pend).length}`);
+  for (const r of rows) console.log(`  ${r.lost ? '✗' : r.ok ? '✓' : r.pend ? 'P' : '~'} ${r.q.slice(0, 80).padEnd(80)} ${r.why.join('; ')}${r.ok ? '  [' + r.ok + ']' : r.pend ? '  [чекає погодження: ' + r.pend + ']' : ''}`);
+  if (rows.some(r => !r.ok && !(r.pend && !r.lost) && (r.lost || r.route || args.includes('--strict')))) code = 1; }
 const save = opt('--save'); if (save) { fs.writeFileSync(save, JSON.stringify(snap, null, 1)); console.log('Збережено ' + save); }
 process.exit(code);

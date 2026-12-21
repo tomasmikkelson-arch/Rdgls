@@ -23,6 +23,12 @@ const SRC = {
   b2608:   ['Барометр свободи слова за серпень 2026 року', '03.09.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-serpen-2026-roku'],
   b2607:   ['Барометр свободи слова за липень 2026 року', '04.08.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-lypen-2026-roku'],
   b2606:   ['Барометр свободи слова за червень 2026 року', '02.07.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-cherven-2026-roku'],
+  b2605:   ['Барометр свободи слова за травень 2026 року', '05.06.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-traven-2026-roku'],
+  b2604:   ['Барометр свободи слова за квітень 2026 року', '06.05.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-kviten-2026-roku'],
+  b2603:   ['Барометр свободи слова за березень 2026 року', '06.04.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-berezen-2026-roku'],
+  b2602:   ['Барометр свободи слова за лютий 2026 року', '05.03.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-lyutyj-2026-roku'],
+  b2601:   ['Барометр свободи слова за січень 2026 року', '16.02.2026', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-sichen-2026-roku'],
+  b26m8:   ['За вісім місяців 2026 року порушень свободи слова вже більше, ніж за весь 2025-й', '03.09.2026', 'https://imi.org.ua/news/za-visim-misyatsiv-2026-roku-porushen-svobody-slova-vzhe-bilshe-nizh-za-ves-2025-j-imi'],
   b2512:   ['Барометр свободи слова за грудень 2025 року', 'щомісячний випуск', 'https://imi.org.ua/monitorings/barometr-svobody-slova-za-gruden-2025-roku'],
   y2025:   ['Підсумки стану свободи слова у 2025 році', 'річний звіт ІМІ', 'https://imi.org.ua/monitorings/pidsumky-stanu-svobody-slova-v-ukrayini-u-2025-rotsi-130-porushen-bilshist-z-yakyh-vchynyla-rf'],
   y2023:   ['150 порушень свободи слова у 2023 році', 'річний звіт ІМІ', 'https://imi.org.ua/monitorings/150-porushen-svobody-slova-zafiksuvav-imi-v-ukrayini-v-2023-rotsi-majzhe-polovynu-vchynyla-rosiya-i58397'],
@@ -60,24 +66,10 @@ const SRC = {
 
 const DATA = {
   // Барометр: t усього, ru вчинила РФ, ua решта, ph фізична агресія, ob перешкоджання
-  years: {
-    2019: { t: 243, ph: 172, ob: 99, src: ['y2019', 'baro'] },
-    2020: { t: 229, ph: 171, ob: 125, src: ['y2021', 'baro'] },
-    2021: { t: 197, ph: 145, ob: 99, src: ['y2021', 'baro'] },
-    2022: { t: 567, ru: 470, ua: 97, src: ['y2022', 'baro'] },
-    2023: { t: 150, ru: 67, ua: 83, src: ['y2023', 'baro'] },
-    2024: { t: 268, ru: 155, ua: 113, src: ['y2025', 'baro'] },
-    2025: { t: 130, ru: 67, ua: 63, src: ['y2025', 'baro'] },
-  },
-  months: {
-    '2026-11': { n: 'листопад 2026 року', loc: 'листопаді 2026 року', t: 21, ru: 6, ua: 15, src: ['b2611', 'b2610'] },
-    '2026-10': { n: 'жовтень 2026 року', loc: 'жовтні 2026 року', t: 15, ru: 4, ua: 11, src: ['b2610', 'baro'] },
-    '2026-9': { n: 'вересень 2026 року', src: ['b2609', 'baro'] },
-    '2026-8': { n: 'серпень 2026 року', src: ['b2608', 'baro'] },
-    '2026-7': { n: 'липень 2026 року', src: ['b2607', 'baro'] },
-    '2026-6': { n: 'червень 2026 року', src: ['b2606', 'baro'] },
-    '2025-12': { n: 'грудень 2025 року', loc: 'грудні 2025 року', t: 8, ru: 0, ua: 8, src: ['b2512', 'baro'] },
-  },
+  // числа Барометра беремо з facts.js (дослівні цитати першоджерел), тут лише формат для рушія
+  years: Object.fromEntries([2019, 2020, 2021, 2022, 2023, 2024, 2025].map(y => [y, Facts.baro.year(y)]).filter(([, v]) => v).map(([y, v]) => [y, { t: v.t, ru: v.ru, ua: v.ua, ph: v.ph, ob: v.ob, src: [v.src, 'baro'] }])),
+  months: Object.fromEntries(Facts.baro.months().map(([y, m]) => { const v = Facts.baro.month(y, m); return [y + '-' + m, { n: v.n, loc: v.loc, t: v.t, ru: v.ru, ua: v.ua, src: [v.src, 'baro'], status: v.status }]; })),
+
   // Білий список, перше півріччя 2026: назва і як її можуть написати
   white: [
     ['Суспільне Новини', 'суспильн|суспилк|общественн'], ['Еспресо', 'еспресо|espreso'], ['Бабель', 'бабел|babel'],

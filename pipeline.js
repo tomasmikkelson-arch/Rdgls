@@ -10,6 +10,8 @@
      turns: попередні репліки [{ u, a }], як їх зберігає інтерфейс
      quick: без розширеного пошуку; wide: розширений пошук увімкнено кнопкою
      via: хто відповів (proof, finder, archive, engine); slow: показувати картку розширеного пошуку
+   Продовження текстом («подумай ще», «детальніше», «поясни простіше»): Engine.prepare розпізнає окремий намір expand/search/shorten.
+     Відповідь будується з попередньої (рецепт, сутності, джерела), а пошук іде за попереднім запитанням plan.query, не за словами команди.
    Pipeline.again(len, prev) → інша відповідь на ту саму тему або null
    Pipeline.replay(list) → відтворення розмови з посилання: [{ ...t, a }]
    Pipeline.restore(turns) → збережений чат після перевірки політики: відповідь, яка порушує правило для свого запитання
@@ -22,7 +24,11 @@ const Pipeline = (() => {
   const graveOf = a => !!a.grave || SERIOUS.test(a.topic || '');
   async function ask(text, turns, opts = {}) {
     turns = turns || []; const last = turns[turns.length - 1], prev = last && last.a, plan = Engine.prepare(text);
-    if (plan.ready) { const a = Engine.ask(text, plan); return { a: seal(a, 'engine', plan), via: 'engine', slow: false, grave: graveOf(a) }; } // уточнення чи «немає даних»: без пошуку
+    const ex = plan.d && plan.d.expand;
+    if (plan.ready) { const a = Engine.ask(text, plan);
+      // «подумай ще», «пошукай краще», «tell me more»: довша версія попередньої відповіді й розширений пошук за її запитанням, а не за словами команди
+      if (ex && ex !== 'shorten' && !opts.quick && !a.clarify && !a.none && !a.keep) { /* a.keep: відповідь про бота чи за правилом, архів її не доповнює */ const q0 = plan.d.q || a.asked || text, r = Engine.rate(await Archive.enrich(q0, Engine.deep(q0, a))); return { a: seal(r, 'deep', plan), via: 'engine+deep', slow: false, grave: graveOf(r) }; }
+      return { a: seal(a, 'engine', plan), via: 'engine', slow: false, grave: graveOf(a) }; } // уточнення чи «немає даних»: без пошуку
     const got = await Proof.reply(text, turns) || await Finder.reply(prev && prev.find ? text : plan.query, prev);
     if (got) return { a: seal(Engine.hear(text, got, 0, plan), isFind(got) ? 'finder' : 'proof', plan), via: isFind(got) ? 'finder' : 'proof' };
     if (Archive.wants(text, prev)) return { a: seal(Engine.hear(text, await Archive.more(prev), 0, plan), 'archive', plan), via: 'archive' };
