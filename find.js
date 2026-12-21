@@ -159,5 +159,5 @@ const Finder = (() => {
       return p ? await Promise.race([run(p), new Promise(r => setTimeout(() => r(null), 9000))]) : null;
     } catch { return null; }
   }
-  return { reply, parse, run, find };
+  return { reply, parse, run, find, about, tidy };
 })();
