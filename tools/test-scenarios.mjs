@@ -51,7 +51,7 @@ async function step(q, turns) {
 }
 // стабільний підпис тексту: зміни в тексті відповіді видно навіть тоді, коли тема та сама
 const sig = s => { let h = 2166136261; for (const c of s.toLowerCase().replace(/\s+/g, ' ').trim()) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(36); };
-const srcs = a => [...new Set([...(a.src || []).map(k => (ctx.SRC_[k] ? ctx.SRC_[k][2] : k)), ...(a.blocks || []).filter(b => b.found).map(b => b.found.u)].filter(Boolean))].sort();
+const srcs = (a, S = ctx.SRC_) => [...new Set([...(a.src || []).map(k => (S[k] ? S[k][2] : k)), ...(a.blocks || []).filter(b => b.found).map(b => b.found.u)].filter(Boolean))].sort();
 
 // ——— перевірки контрольних сценаріїв v1 (функції) ———
 const has = (a, re) => re.test(text(a));
@@ -362,11 +362,17 @@ await sys('S20', 'Вбудовані скрипти index.html синтакси�
   if (!i) why.push('вбудованих скриптів не знайдено'); return why; });
 // ——— знімок: повний id теми, режим, підпис тексту, джерела. Лише через Engine.ask(), щоб бути порівнюваним із попередніми ———
 const snap = {}, conf = {}, t1 = Date.now();
+// знімок рахуємо в окремому, щойно завантаженому контексті (етап 2c): сотні сценаріїв перед ним через Pipeline, Archive і Finder
+// не повинні впливати на його тексти. Раніше одна відповідь («стандарти імі») залежала від того, які сценарії йшли перед знімком
+let SNAP_C = ctx; const SNAP_E = (() => { if (flag('--shared-snapshot')) return E; const st2 = {}, c2 = vm.createContext({ console, Math: M, Date, setTimeout, clearTimeout, TextEncoder, TextDecoder, CompressionStream, DecompressionStream, Blob, Response, btoa, atob, document: { querySelector: () => null }, localStorage: { getItem: k => st2[k] ?? null, setItem: (k, v) => { st2[k] = String(v); }, removeItem: k => { delete st2[k]; }, key: i => Object.keys(st2)[i] ?? null, get length() { return Object.keys(st2).length; } } });
+  vm.runInContext(load.map(f => fs.readFileSync(at(f), 'utf8')).join('\n;\n') + '\n;this.E = Engine; this.POL = typeof Policy !== "undefined" ? Policy : null; this.EV = typeof Envelope !== "undefined" ? Envelope : null; this.SRC_ = SRC;', c2); SNAP_C = c2;
+  if (DRAFTS && c2.POL && c2.POL.useDrafts) c2.POL.useDrafts(JSON.parse(fs.readFileSync(DRAFTS, 'utf8'))); return c2.E; })();
+const askS = q => { try { return SNAP_E.ask(q); } catch (e) { return fail(e); } };
 if (!only) for (const line of fs.readFileSync(at('tests/snapshot_queries.txt'), 'utf8').split('\n').filter(Boolean)) {
-  E.reset(1); seed = 1; let a; for (const q of line.split(' > ')) a = ask(q);
+  SNAP_E.reset(1); seed = 1; let a; for (const q of line.split(' > ')) a = askS(q);
   ALL.push({ w: `знімок «${line}»`, a });
-  snap[line] = { id: a.topic || 'none', mode: kind(a), sig: sig(text(a)), src: srcs(a), conf: a.confidence };
-  conf[a.confidence] = (conf[a.confidence] || 0) + 1; for (const p of check(a)) bad.push(`знімок «${line.slice(0, 50)}»: ${p}`);
+  snap[line] = { id: a.topic || 'none', mode: kind(a), sig: sig(text(a)), src: srcs(a, SNAP_C.SRC_), conf: a.confidence }; // джерела й конверт перевіряємо в контексті знімка: реєстр додає ключі джерел у свій SRC
+  conf[a.confidence] = (conf[a.confidence] || 0) + 1; for (const p of (SNAP_C.EV ? SNAP_C.EV.check(a) : [])) bad.push(`знімок «${line.slice(0, 50)}»: ${p}`);
 }
 const tSnap = Date.now() - t1;
 // ——— системні тести етапу 2 (ручні знахідки): числа, першоджерела, самоідентифікація, поглиблення. Працюють і в режимі --engine ———

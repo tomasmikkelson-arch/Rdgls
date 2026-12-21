@@ -35,8 +35,13 @@ const REG = (() => {
   const LAT = { 'olena dub': 'олена дуб', 'nataliya vygovska': 'наталия виговска', 'natalia vygovska': 'наталия виговска', 'mariia kucherenko': 'мария кучеренко', 'maria kucherenko': 'мария кучеренко', 'asier santillan': 'асер лузуриага', 'asier santillán': 'асер лузуриага', 'katarina mathernova': 'катарина матернова', 'katarína mathernová': 'катарина матернова', 'thibaut bruttin': 'тибо брюттен', 'yevhen zaslavskyi': 'евген заславскии', 'lidiia khaustova': 'лидия хаустова', 'oleksandra pylypenko': 'олександра пилипенко' };
   const lat = s => { s = s.replace(/á/g, 'a'); for (const k in LAT) if (s.includes(k)) s = s.replace(new RegExp(k + '(s|’s|\'s)?( |$)'), LAT[k] + ' '); return s.trim(); };
   const people = (s, need1) => { prep(); s = lat(s); const ws = s.split(' '), out = [];
-    for (const p of PP) { if (!ws.some(w => surHit(w, p.sur))) continue; const full = firstHit(ws.filter(w => !surHit(w, p.sur)), p.first) || /сантил|лузуриаг/.test(s) && /асер|асьер|асиер/.test(s); out.push({ p, full }); }
+    for (const p of PP) { if (!ws.some(w => surHit(w, p.sur))) continue; const full = firstHit(ws.filter(w => !surHit(w, p.sur)), p.first) || /сантил|лузуриаг/.test(s) && /асер|асьер|асиер/.test(s);
+      if (!full && clashOf(ws, p)) continue; // «Микола Бігус» не Денис Бігус: ім'я поруч із прізвищем інше (етап 2c)
+      out.push({ p, full }); }
     return need1 ? out.filter(x => x.full) : out; };
+  const clashOf = (ws, p) => typeof Intent !== 'undefined' && Intent.nameClash ? Intent.nameClash(ws.map(w => NICK[w] || w), ws.findIndex(w => surHit(w, p.sur)), NICK[p.first] || p.first) : null;
+  // для Engine: люди з реєстру, чиє прізвище названо, і чи конфліктує ім'я поруч ({ n, k, g })
+  const clashes = s => { prep(); s = lat(s); const ws = s.split(' '); return PP.filter(p => !p.known && ws.some(w => surHit(w, p.sur))).map(p => ({ n: p.n, k: ws.findIndex(w => surHit(w, p.sur)), sur: ws.find(w => surHit(w, p.sur)), g: firstHit(ws.filter(w => !surHit(w, p.sur)), p.first) ? null : clashOf(ws, p) })); };
 
   /* ---------- люди: окремі тексти там, де джерела розходяться або є пастка ---------- */
   const SP = {
@@ -250,6 +255,7 @@ const REG = (() => {
         const full = L.find(x => x.full); if (full || L.length === 1) return personCard((full || L[0]).p, s); } }
       return null; },
     // усі люди з реєстру, названі в тексті повним ім'ям (латиницею досить прізвища, якщо воно в реєстрі одне), крім тих, хто є в PEOPLE (їх знає engine). at: номер слова, щоб зберегти порядок згадок
+    clashes,
     peopleIn(s) { prep(); const t = lat(s).split(' '), en = /[a-z]{3}/.test(s); return people(s).filter(x => !x.p.known && (x.full || en && (SUR[x.p.sur] || []).length === 1)).map(x => ({ n: x.p.n, at: Math.max(0, t.findIndex(w => surHit(w, x.p.sur))) })); },
     stats() { prep(); return { map: MAP.length, wl: WL.length, people: PP.length, roles: PP.reduce((a, p) => a + p.rows.length, 0), orgs: OR.length }; },
   };
