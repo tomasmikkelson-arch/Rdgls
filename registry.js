@@ -7,7 +7,7 @@ const REG = (() => {
   const D = REGDATA, F = t => Engine.fold(t), U = 'https://map.detector.media/';
   const lc = s => /^[A-ZА-ЯІЇЄҐ]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
   const host = u => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
-  let N = 0; const S = (t, d, u) => { const k = 'rg' + (N++); SRC[k] = [t, d, u]; return k; };
+  const S = (t, d, u) => { const k = 'rg:' + u; SRC[k] = [t, d, u]; return k; }; // ключ з адреси: у збереженому чаті той самий ключ завжди означає те саме джерело
   const SRCKEY = {}; const src = (t, u, d = D.date) => SRCKEY[u] || (SRCKEY[u] = S(t, d, u));
   const card = (id, t, o, m = [], l = [], s = [], next = []) => ({ id: id + ':' + String(Array.isArray(o) ? o[0] : o).slice(0, 48), t, q: [], o: Array.isArray(o) ? o : [o], m: m.map(x => Array.isArray(x) ? x : [x]), l: (l.length ? l : /^reg-p/.test(id) && t ? ['Більше перевірених відомостей про це в мене немає, а вигадувати не буду.'] : []).map(x => Array.isArray(x) ? x : [x]), src: s, next, reg: 1 });
   const TYPE = { o: 'онлайн-медіа', t: 'телебачення', r: 'радіо', i: 'центр розслідувань' };

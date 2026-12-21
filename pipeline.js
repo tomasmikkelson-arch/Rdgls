@@ -28,7 +28,8 @@ const Pipeline = (() => {
     const tq = a.asked || text, r = Engine.rate(await Archive.enrich(tq, slow ? Engine.deep(tq, a) : a)); // уривки зі статей ІМІ; запитання вже з урахуванням пам'яті розмови
     return { a: seal(r, slow ? 'deep' : 'engine', plan), via: r !== a || r.arch ? 'engine+archive' : 'engine', slow, grave };
   }
-  function again(len, prev) { const a2 = Engine.again(len); if (!a2) return null; if (prev) Archive.keep(prev, a2); return seal(a2, 'again'); }
+  // «Інша відповідь», «Коротше», «Докладніше»: перебудовуємо саме prev за його рецептом. Незмінювана відповідь (уточнення, «немає даних», відмова, пошук) дає null
+  function again(len, prev) { const a2 = Engine.again(len, prev); if (!a2) return null; if (prev) Archive.keep(prev, a2); return seal(a2, 'again'); }
   // розмова з посилання: ті самі запитання тим самим шляхом, з тією самою довжиною й розширеним пошуком, як було
   async function replay(list) {
     Engine.reset(); const turns = [];

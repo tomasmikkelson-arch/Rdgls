@@ -12,11 +12,11 @@
 <meta property="og:title" content="Redagalus">
 <meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts.css?v=20261224a">
+<link rel="stylesheet" href="fonts.css?v=20261225b">
 <script>if (/^#(chat-|check|r=)/.test(location.hash)) { document.documentElement.classList.add('wait'); setTimeout(() => document.documentElement.classList.remove('wait'), 4000); } // чат відкриваємо одразу, без миготіння головної</script>
 <style>.wait body{visibility:hidden}</style>
 
-<link rel="stylesheet" href="ui.css?v=20261224a">
+<link rel="stylesheet" href="ui.css?v=20261225b">
 </head>
 <body>
 
@@ -140,36 +140,36 @@
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="icons.js?v=20261224a"></script>
-<script src="kb.js?v=20261224a"></script>
-<script src="answers.js?v=20261224a"></script>
-<script src="questions.js?v=20261224a"></script>
-<script src="people.js?v=20261224a"></script>
-<script src="media.js?v=20261224a"></script>
-<script src="think.js?v=20261224a"></script>
-<script src="persona.js?v=20261224a"></script>
-<script src="talk.js?v=20261224a"></script>
-<script src="life.js?v=20261224a"></script>
-<script src="world.js?v=20261224a"></script>
-<script src="guess.js?v=20261224a"></script>
-<script src="talkback.js?v=20261224a"></script>
-<script src="imi.js?v=20261224a"></script>
-<script src="rights.js?v=20261224a"></script>
-<script src="team.js?v=20261224a"></script>
-<script src="thread.js?v=20261224a"></script>
-<script src="network.js?v=20261224a"></script>
-<script src="regdata.js?v=20261224a"></script>
-<script src="registry.js?v=20261224a"></script>
-<script src="intent.js?v=20261224a"></script>
-<script src="envelope.js?v=20261224a"></script>
-<script src="engine.js?v=20261224a"></script>
-<script src="voice/voice.js?v=20261224a"></script>
-<script src="archive.js?v=20261224a"></script>
-<script src="find.js?v=20261224a"></script>
-<script src="proof.js?v=20261224a"></script>
-<script src="check.js?v=20261224a"></script>
-<script src="pipeline.js?v=20261224a"></script>
-<script src="chats.js?v=20261224a"></script>
+<script src="icons.js?v=20261225b"></script>
+<script src="kb.js?v=20261225b"></script>
+<script src="answers.js?v=20261225b"></script>
+<script src="questions.js?v=20261225b"></script>
+<script src="people.js?v=20261225b"></script>
+<script src="media.js?v=20261225b"></script>
+<script src="think.js?v=20261225b"></script>
+<script src="persona.js?v=20261225b"></script>
+<script src="talk.js?v=20261225b"></script>
+<script src="life.js?v=20261225b"></script>
+<script src="world.js?v=20261225b"></script>
+<script src="guess.js?v=20261225b"></script>
+<script src="talkback.js?v=20261225b"></script>
+<script src="imi.js?v=20261225b"></script>
+<script src="rights.js?v=20261225b"></script>
+<script src="team.js?v=20261225b"></script>
+<script src="thread.js?v=20261225b"></script>
+<script src="network.js?v=20261225b"></script>
+<script src="regdata.js?v=20261225b"></script>
+<script src="registry.js?v=20261225b"></script>
+<script src="intent.js?v=20261225b"></script>
+<script src="envelope.js?v=20261225b"></script>
+<script src="engine.js?v=20261225b"></script>
+<script src="voice/voice.js?v=20261225b"></script>
+<script src="archive.js?v=20261225b"></script>
+<script src="find.js?v=20261225b"></script>
+<script src="proof.js?v=20261225b"></script>
+<script src="check.js?v=20261225b"></script>
+<script src="pipeline.js?v=20261225b"></script>
+<script src="chats.js?v=20261225b"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -232,6 +232,7 @@ function card(a, live, u, deep) {
         if (Y[y].ru) { const i = el('i', 'ru'); i.style.flex = Y[y].ru; bar.append(i); } const i = el('i'); i.style.flex = Y[y].ua || Y[y].t; bar.append(i); t.append(bar, el('b', '', Y[y].t)); r.append(el('span', '', y), t); d.append(r); });
       const k = el('div', 'key'); if (b.chart.some(y => Y[y].ru)) { const s = el('span', '', 'вчинила росія'); s.style.setProperty('--c', 'var(--fiery)'); k.append(s); } const s = el('span', '', b.chart.some(y => Y[y].ru) ? 'решта порушень' : 'усі порушення'); s.style.setProperty('--c', 'var(--accent)'); k.append(s); d.append(k); c.append(later(d)); }
   }
+  for (const r of a.sourceRefs || []) if (r.key && !SRC[r.key] && /^rg:https:\/\//.test(r.key) && r.url === r.key.slice(3) && r.title) SRC[r.key] = [r.title, '', r.url]; // джерело реєстру у відновленому чаті
   const shown = a.blocks.map(b => b.doc && b.doc.s), src = a.src.filter(id => SRC[id] && !shown.includes(id));
   if (src.length) { const d = el('div', 'src'); src.forEach(id => { const [t, w, href] = SRC[id], l = srcRow(href, t); l.className = ''; l.title = w; d.append(l); }); c.append(later(d)); }
   if (a.also && a.also.length) { const d = el('div', 'also'); d.append(el('h3', '', 'Ще знайшов по темі')); a.also.forEach(x => { const b = el('button'); b.type = 'button'; b.append(el('b', '', x.t)); if (x.p) b.append(el('small', '', x.p)); b.insertAdjacentHTML('beforeend', icon('right')); b.onclick = () => send(x.q, 1); d.append(b); }); c.append(later(d)); }
@@ -277,9 +278,9 @@ function controls(c, t) { // дії під відповіддю: у всіх о�
   }
   if (last) {
     const redo = len => { const a2 = Pipeline.again(len, a); if (!a2) return; t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u, t.d); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
-    if (a.topic && !a.chat && !/^(archive|find|proof)$/.test(a.topic)) r.append(ico(icon('redo'), 'Інша відповідь', () => redo()));
+    if (a.canVary !== false && a.topic && !a.chat && !/^(archive|find|proof)$/.test(a.topic)) r.append(ico(icon('redo'), 'Інша відповідь', () => redo())); // canVary з конверта: уточнення, «немає даних» і відмови не підміняються
     const add = (n, len) => { if (!r.querySelector('.sep')) r.append(el('i', 'sep')); const b = el('button', 't', n); b.type = 'button'; b.onclick = () => redo(len); r.append(b); };
-    if (a.canMore) add('Докладніше', 'l');
+    if (a.canMore && a.canVary !== false) add('Докладніше', 'l');
   }
   if (!soft) { r.insertBefore(ico(icon('share'), 'Поділитися', b => shareAnswer(t, b)), r.querySelector('.sep')); const on = Saved.has(t); const m = ico(icon('mark'), on ? 'Прибрати із збережених' : 'Зберегти відповідь', b => { const now = Saved.toggle(t, chat); if (now === null) return toast('Не вдалося зберегти: браузер не дозволяє запис. Можливо, відкрито приватне вікно або сховище переповнене'); b.setAttribute('aria-pressed', now); b.setAttribute('aria-label', now ? 'Прибрати із збережених' : 'Зберегти відповідь'); b.title = b.getAttribute('aria-label'); toast(now ? 'Відповідь збережено' : 'Прибрано із збережених'); }); m.setAttribute('aria-pressed', on); r.insertBefore(m, r.querySelector('.sep')); }
   const nsrc = +c.dataset.n; if (nsrc && !soft) r.append(el('span', 'cnt', nsrc + ' ' + on3(nsrc, 'джерело', 'джерела', 'джерел')));
@@ -645,6 +646,6 @@ const boot = async d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
 </script>
-<script src="layout.js?v=20261224a"></script>
+<script src="layout.js?v=20261225b"></script>
 </body>
 </html>

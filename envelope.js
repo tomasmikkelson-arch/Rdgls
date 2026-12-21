@@ -19,7 +19,9 @@
      excludedEntityIds   явно виключені («не про Дячук»)
      sourceRefs          джерела відповіді [{ key?, title, url? }]
      route               engine | finder | proof | archive | deep | again | replay
-     queryLang           uk | ru | en, мова запитання. Відповідь завжди українською */
+     queryLang           uk | ru | en, мова запитання. Відповідь завжди українською
+     canVary             чи можна «Інша відповідь», «Коротше», «Докладніше»: лише для відповіді з рецептом (recipe). Уточнення, «немає даних»,
+                         відмова про приватне, пошук в архіві, перевірка тверджень незмінні */
 const Envelope = (() => {
   const VERSION = 1;
   const MODES = ['answer', 'clarify', 'no_info'], CONF = ['high', 'medium', 'low'], QUALITY = ['exact', 'similar', 'context', 'weak', 'none'];
@@ -28,7 +30,7 @@ const Envelope = (() => {
   const REASONS = {
     match: 'exact', multi_entity: 'exact', clarified: 'exact', aspect: 'exact', privacy: 'exact', exclusion: 'exact',
     context: 'context', pronoun: 'context', ordinal: 'context', known_entity: 'context', plural: 'context', continuation: 'context',
-    search: 'similar', deep_guess: 'similar',
+    search: 'similar', deep_guess: 'similar', aspect_partial: 'similar',
     no_match: 'none', context_no_info: 'none', aspect_no_info: 'none',
     ambiguous_referent: 'none', ordinal_unresolved: 'none', pronoun_unresolved: 'none', continuation_unresolved: 'none', plural_unresolved: 'none',
   };
@@ -68,6 +70,7 @@ const Envelope = (() => {
     if (f.route) a.route = f.route; if (!ROUTES.includes(a.route)) a.route = 'engine';
     if (f.lang) a.queryLang = f.lang; if (!/^(uk|ru|en)$/.test(a.queryLang || '')) a.queryLang = 'uk';
     a.sourceRefs = sources(a); a.confidence = confidence(a);
+    a.canVary = !!(a.recipe && a.recipe.length) && a.responseMode === 'answer' && !a.chat && !a.fixed && !/^(archive|find|proof)$/.test(a.topic || '');
     delete a.score;
     return a;
   }
@@ -88,6 +91,8 @@ const Envelope = (() => {
     if (!ROUTES.includes(a.route)) p.push(`маршрут ${a.route}`);
     if (!/^(uk|ru|en)$/.test(a.queryLang || '')) p.push(`мова ${a.queryLang}`);
     if (!Array.isArray(a.sourceRefs)) p.push('sourceRefs не масив');
+    if (typeof a.canVary !== 'boolean') p.push('немає canVary');
+    else if (a.canVary && (a.responseMode !== 'answer' || !(a.recipe && a.recipe.length))) p.push('canVary без рецепта чи не для відповіді');
     if (p.length) return p;
     const has = (k, id) => a[k].includes(id);
     for (const id of a.entityIds) { if (!has('resolvedEntityIds', id)) p.push(`сутність ${id} у відповіді, але не розібрана`); if (has('excludedEntityIds', id)) p.push(`виключена сутність ${id} у відповіді`); if (has('missingEntityIds', id)) p.push(`відсутня сутність ${id} у відповіді`); }
