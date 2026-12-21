@@ -74,15 +74,38 @@ const Intent = (() => {
   function sameGiven(w, first) { const a = given(w), b = given(first); return a >= 0 && b >= 0 ? a === b : w.slice(0, 3) === String(first || '').slice(0, 3); }
   // конфлікт імені: поруч із прізвищем (індекс k у ws) стоїть інше особове ім'я, а ім'я людини з бази в репліці не згадано.
   // Повертає це слово або null
+  // Словник лише допоміжний (аудит 2c): «Соломія Романюк», «Гліб Бігус» теж не підміняємо. Ім'ям вважаємо й слово поза словником, якщо воно
+  // стоїть на місці імені, тобто перед прізвищем одразу після питальної частини («хто така», «who is», «розкажи про»),
+  // і не є службовим словом, звертанням, посадою чи назвою організації. По батькові між ім'ям і прізвищем пропускаємо
   function nameClash(ws, k, first) { if (ws.some((w, i) => i !== k && sameGiven(w, first))) return null;
-    for (const j of [k - 1, k + 1]) { const w = ws[j]; if (w && given(w) >= 0 && !sameGiven(w, first)) return w; } return null; }
+    for (const j of [k - 1, k + 1]) { const w = ws[j]; if (w && given(w) >= 0 && !sameGiven(w, first)) return w; }
+    let j = k - 1; if (ws[j] && PATRO.test(ws[j])) j--; const w = ws[j];
+    if (w && j >= 1 && j <= 6 && INTRO.has(ws[j - 1]) && ws.slice(0, j - 1).every(x => SLOTH.has(x)) && nameLike(w)) return w; return null; }
+  // слова, після яких іде ім'я: питальна частина, «розкажи про», «who is». Також службові, бо «а хто така ...»
+  const nf = x => x.replace(/[іїй]/g, 'и').replace(/є/g, 'е').replace(/[ьъ'’]/g, '');
+  /* слово перед ім'ям: «хто така», «кто такой», «who is», «розкажи про», «tell me about» */
+  const INTRO = new Set('така такий такая такои такии такое такие е є це ето это is whos про о об обо about'.split(' ').map(nf));
+  const SLOTH = new Set(('хто кто who whos is е є це ето это то така такий такои такая такии такое такие про о об обо about tell me розкажи расскажи раскажи розповиси ' +
+    'расскажите розкажить будь ласка пожалуиста please мени мне me ти ты you can could можеш можешь подскажи пидкажи скажи say покажи show знаиди найди find шукаю ищу пошукаи поищи а и та чи ли and so ну ок океи а що а хто what что що шо').split(' ').map(nf));
+  const NOTNAME = new Set(('пани пан панна господин госпожа mr mrs ms miss dr доктор професор профессор ця цеи цеи цеи цей эта этот этои this that the a an i ' +
+    'з из зи с у в на вид от до для по за of from at with мени мне ще еще also наша наш ваша ваш яка який яки какая какой какие де где where коли когда як как how ' +
+    'видома видомии известная известныи знаменита famous мер новии нова новая колишни бывши former ми мы ви вы ти ты вона она вин он they she he').split(' ').map(nf));
+  const NOTPFX = /^(директор|голов|журналист|редактор|координатор|експерт|эксперт|представ|керивн|руковод|менеджер|аналит|юрист|медиа|засновн|основат|спивзасн|соосн|виконавч|исполнит|заступн|замест|фахив|специал|колег|працивн|сотрудн|член|автор|ведуч|спикер|речн|пресс|прес|регион|ими|imi|интерн|internews|детектор|мап|барометр|организ|фонд|проект|програм|director|editor|head|chief|journalist|expert|analyst|founder|manager|lawyer|coordinator|deputy|program|president|президент|депутат|министр|посол|сенатор|блогер|blogger|ведущ|активист|правозахис|правозащ|адвокат|судд|судья|прокурор|полицей|полиц|медик|ликар|врач|вчител|учител|студент|професор|ректор|декан)/;
+  function nameLike(w) { return w.length >= 3 && w.length <= 14 && !PATRO.test(w) && !NOTNAME.has(w) && !SLOTH.has(w) && !NOTPFX.test(w); }
   // частини запиту (етап 2c): «Хто така X та хто такий Y?», «Що таке Медіабази і хто керує ІМІ?». Ділимо лише там, де після сполучника
   // стоїть нове питальне слово. Частину з відсиланням назад («і як туди потрапити», «і де він працює») не відокремлюємо: вона залежить від першої
   const QW = '(?:хто|кто|що|что|шо|who|what|де|где|where|коли|когда|when|скільки|сколько|how|як|как|яка|який|які|какой|какая|какие|which|чому|почему|why)';
   const SPLIT = new RegExp('(?:\\s*,\\s*|\\s+)(?:та|і|й|и|а також|а также|and|а)\\s+(?=' + QW + '(?:[\\s,?!.]|$))', 'i'), HEADQ = new RegExp('^' + QW + '(?:[\\s,]|$)', 'i');
+  /* окремі речення-запитання (аудит 2c): «Що таке Медіабази? Хто керує ІМІ?», також після крапки, крапки з комою, з малої літери */
+  const PUNCT = new RegExp('\\s*[?!.;…]+\\s+(?=' + QW + '(?:[\\s,?!.]|$))', 'i');
   const BACK = /(^|\s)(його|її|їх|нього|неї|них|ним|нею|ними|ньому|ній|туди|там|тут|звідти|звідки|це|цього|цьому|цим|цей|ця|этого|этом|этим|это|его|ее|её|их|него|нее|неё|туда|оттуда|it|its|them|they|there|this|that|he|she|him|her|his)(\s|[?!.,]|$)/i;
   function parts(t) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
-    const L = t.split(SPLIT).map(x => x.trim()).filter(Boolean); if (L.length < 2 || L.length > 4) return [];
+    const L = t.split(PUNCT).flatMap(x => x.trim().replace(/[?!.…;]+$/, '').split(SPLIT)).map(x => x.trim()).filter(Boolean); if (L.length < 2 || L.length > 4) return [];
     return L.every(x => HEADQ.test(x) && x.split(/\s+/).length >= 2) && L.slice(1).every(x => !BACK.test(x)) ? L : []; }
-  return { ASPECTS, aspects, exclusion, lang, about, given, sameGiven, nameClash, parts };
+  // залежна друга частина після визначення (аудит 2c): «Що таке Білий список і як туди потрапити?». Не ділимо на незалежні частини,
+  // але відповідь має містити і визначення, і відповідь на другу частину. Повертає [визначення, друга частина] або null
+  const WHATQ = /^(що таке|шо таке|что такое|what is|what's|what are|що це таке|что это такое)\s/i;
+  function dep(t) { t = String(t || '').trim().replace(/[?!.…]+$/, '').trim(); const g = GREET.exec(t); if (g) t = t.slice(g[0].length).trim();
+    const L = t.split(SPLIT).map(x => x.trim()).filter(Boolean); return L.length === 2 && WHATQ.test(L[0]) && BACK.test(L[1]) && HEADQ.test(L[1]) ? L : null; }
+  return { ASPECTS, aspects, exclusion, lang, about, given, sameGiven, nameClash, parts, dep };
 })();

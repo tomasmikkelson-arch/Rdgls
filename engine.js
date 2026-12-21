@@ -136,9 +136,14 @@ const Engine = (() => {
   // діапазон місяців (етап 2c): «січень–листопад», «з січня по березень», «from January to November». Engine.fold прибирає тире,
   // тож діапазон шукаємо в сирому тексті. Перелік чи порівняння («жовтень і листопад») діапазоном не є
   const monOf = w => { const f = ' ' + fold(w); return MON.findIndex(m => m.test(f)) + 1; };
-  function rangeOf(text) { const t = String(text || '').toLowerCase();
-    const m = /([a-zа-яіїєґё']+)\s*[-–—]\s*([a-zа-яіїєґё']+)/.exec(t) || /(?:^|\s)(?:з|із|від|с|от|from|between)\s+([a-zа-яіїєґё']+)\s+(?:по|до|to|through|till|until|and)\s+([a-zа-яіїєґё']+)/.exec(t);
-    if (!m) return null; const a = monOf(m[1]), b = monOf(m[2]); return a && b && a < b ? [a, b] : null; }
+  // межі можуть мати власні роки: «з жовтня 2025 по лютий 2026». May у діапазоні завжди місяць. Повертає { f, fy, t, ty } або null
+  const monR = w => monOf(w) || (w === 'may' ? 5 : 0);
+  function rangeOf(text) { const t = String(text || '').toLowerCase().replace(/[’'ʼ]/g, ''), W = '([a-zа-яіїєґё]+)(?:\\s+((?:19|20)\\d\\d))?(?:\\s+(?:року|рік|года|год|р))?';
+    for (const re of [new RegExp(W + '\\s*[-–—]\\s*' + W), new RegExp('(?:^|\\s)(?:з|із|від|с|от|from|between)\\s+' + W + '\\s+(?:по|до|to|through|till|until|and)\\s+' + W)]) {
+      const m = re.exec(t); if (!m) continue; const a = monR(m[1]), b = monR(m[3]); if (!a || !b) continue;
+      const ty = m[4] ? +m[4] : m[2] ? +m[2] : null, fy = m[2] ? +m[2] : ty;
+      if (fy ? fy * 12 + a >= ty * 12 + b : a >= b) continue; return { f: a, fy, t: b, ty }; }
+    return null; }
   function slots(text) {
     const s = fold(text), years = new Set();
     for (const m of s.matchAll(/(?:^| )((?:19|20)\d\d)/g)) years.add(+m[1]);
@@ -177,9 +182,15 @@ const Engine = (() => {
       const wherePlace = key => { if (!place) return ''; const r = key && F.region(key), k2 = place[0].slice(0, 4); return r && !r.counts && fold(r.where || '').split(' ').some(w => w.startsWith(k2)) ? `${place[2]} є серед місць, де тоді фіксували порушення, але скільки саме там випадків, випуск не наводить.` : `Окремої кількості для ${place[1]} в даних Барометра немає, тож назвати її не можу.`; };
       // діапазон місяців: сума щомісячних випусків. Регіонального підсумку за діапазон у випусках немає, тож рейтингу областей не вигадуємо
       // й не підміняємо його останнім місяцем
-      if (x.range) { const [f0, t0] = x.range, y = x.years[0] || ly, sp = F.span(y, f0, t0), L = F.LOC, G = F.GEN;
+      if (x.range && x.range.fy && x.range.fy !== x.range.ty) { const R = x.range, G = F.GEN; let t = 0, ru = 0, ok = 1; const src = [];
+        for (let k = R.fy * 12 + R.f - 1; k <= R.ty * 12 + R.t - 1; k++) { const v = F.month(Math.floor(k / 12), k % 12 + 1); if (!v || v.t == null || v.ru == null) { ok = 0; break; } t += v.t; ru += v.ru; src.push(v.src); }
+        const nm = `з ${G[R.f - 1]} ${R.fy} по ${F.MON[R.t - 1]} ${R.ty} року`;
+        /* межа року без щомісячних даних: кажемо прямо й не підставляємо порівняння років чи інший період */
+        if (!ok) return { t: 'Барометр, ' + nm, o: `Точного підсумку ${nm} у мене немає, бо щомісячних цифр за частину цього періоду в моїй базі бракує. Інший період замість нього не підставлятиму. Випуски за кожен місяць є на сторінці барометра.`, m: [], l: [], src: ['baro'], nodata: 1 };
+        return { t: 'Барометр, ' + nm, o: `${nm[0].toUpperCase() + nm.slice(1)} ІМІ зафіксував ${num(t)} свободи слова. Це сума щомісячних випусків.`, m: [split({ ru, ua: t - ru })], l: [], src: [...new Set([src[src.length - 1], src[0], 'baro'])] }; }
+      if (x.range) { const f0 = x.range.f, t0 = x.range.t, y = x.range.ty || x.years[0] || ly, sp = F.span(y, f0, t0), L = F.LOC, G = F.GEN;
         const nm = `${F.MON[f0 - 1]}–${F.MON[t0 - 1]} ${y} року`, cur = y === ly && t0 >= lm;
-        if (!sp) return { t: 'Барометр, ' + nm, o: `Не для всіх місяців ${nm.replace(/^\S+–\S+/, `з ${G[f0 - 1]} по ${F.MON[t0 - 1]}`)} у моїй базі є цифри, тож суми за цей період не наведу. Випуски за кожен місяць є на сторінці барометра.`, m: [], l: [], src: ['baro'] };
+        if (!sp) return { t: 'Барометр, ' + nm, o: `Не для всіх місяців ${nm.replace(/^\S+–\S+/, `з ${G[f0 - 1]} по ${F.MON[t0 - 1]}`)} у моїй базі є цифри, тож суми за цей період не наведу. Випуски за кожен місяць є на сторінці барометра.`, m: [], l: [], src: ['baro'], nodata: 1 };
         const head = `За ${nm} ІМІ зафіксував ${num(sp.t)} свободи слова. Це сума щомісячних випусків${cur && t0 < 12 ? ', рік іще не завершився' : ''}.`;
         const reg = where ? `Розподілу за областями за весь цей період у випусках Барометра немає, тож назвати область з найбільшою кількістю порушень не можу. Окремі місячні випуски перелічують місця, де фіксували порушення, але не за весь період.` : '';
         return { t: 'Барометр, ' + nm, o: where ? reg + ' ' + head : head, m: [split(sp)], l: [], src: [...new Set([sp.src[sp.src.length - 1], sp.src[0], 'baro'])], next: where ? [`Де фіксували порушення у ${L[t0 - 1]} ${y} року?`] : undefined, interim: cur ? 1 : 0, partial: where ? 1 : 0 }; }
@@ -200,7 +211,7 @@ const Engine = (() => {
           return { t: `Барометр, ${old.n.replace(/ \d+ року$/, '')} і ${now.n}`, o: `У ${old.loc.replace(/ \d+ року$/, '')} ІМІ зафіксував ${num(old.t)}, у ${now.loc} ${now.t}. ${d === 0 ? 'Тобто стільки ж.' : `Тобто на ${Math.abs(d)} ${d > 0 ? 'більше' : 'менше'}.`}`,
             m: [old.ru != null && now.ru != null ? `Російських злочинів було ${old.ru} і ${now.ru}, внутрішніх випадків ${old.ua} і ${now.ua}.` : ''].filter(Boolean).concat(old.status === 'revised' || now.status === 'revised' ? ['Число за ' + (old.status === 'revised' ? old.n : now.n) + ' ІМІ уточнив у доповненні до випуску, тут уже уточнене.'] : []),
             l: [], src: [now.src, old.src, 'baro'] }; }
-        return { o: 'Для одного з цих місяців цифр у моїй базі поки немає, тож порівняти не можу. Випуски за різні місяці є на сторінці барометра.', m: [], l: [], src: ['baro'], t: t.t }; }
+        return { o: 'Для одного з цих місяців цифр у моїй базі поки немає, тож порівняти не можу. Випуски за різні місяці є на сторінці барометра.', m: [], l: [], src: ['baro'], t: t.t, nodata: 1 }; }
       if (x.month && (!x.years.length || x.years.some(y => y >= 2025))) {
         const y = x.years[0] || (x.month > lm && ly ? ly - 1 : ly), m = F.month(y, x.month);
         if (m && m.t != null) { const p = prevOf(y, x.month), mon = m.loc.replace(/ \d+ року$/, '');
@@ -208,8 +219,8 @@ const Engine = (() => {
           return { o: pick('bm', [`У ${m.loc} ІМІ зафіксував ${num(m.t)} свободи слова.`, `За ${m.n} ІМІ нарахував ${num(m.t)} свободи слова.`]) + (where || place ? ' ' + extra.join(' ') : ''),
             m: [split(m), p && p.t != null ? cmpTxt(m, p) : ''].filter(Boolean).concat(p && p.status === 'revised' ? [`Число за ${p.n} ІМІ уточнив у доповненні до випуску.`] : []),
             l: y === 2026 && x.month === 11 ? ['Серед випадків листопада загибель продюсерки «Першого міського» Христини Лисенко під час атаки на Одесу, пошкодження студії «Інтента», злами The Kyiv Independent та «Укрінформу», погрози редакторам «Четвертої влади».'] : [], src: [m.src].concat(p && p.t != null ? [p.src] : []).concat(['baro']).filter((v, i, A) => A.indexOf(v) === i).slice(0, 2), t: 'Барометр за ' + m.n }; }
-        if (m) return { o: `Випуск за ${m.n} є на сайті ІМІ, але його цифр у моїй базі поки немає. Відкрийте джерело нижче.`, m: [], l: [], src: [m.src, 'baro'], t: 'Барометр за ' + m.n };
-        return { o: 'Цього місяця в моїй базі поки немає, проте випуски за різні місяці є на сторінці барометра.', m: [], l: [], src: ['baro'], t: t.t };
+        if (m) return { o: `Випуск за ${m.n} є на сайті ІМІ, але його цифр у моїй базі поки немає. Відкрийте джерело нижче.`, m: [], l: [], src: [m.src, 'baro'], t: 'Барометр за ' + m.n, nodata: 1 };
+        return { o: 'Цього місяця в моїй базі поки немає, проте випуски за різні місяці є на сторінці барометра.', m: [], l: [], src: ['baro'], t: t.t, nodata: 1 };
       }
       if (x.all || has.length > 1) {
         const ys = has.length > 1 ? has : Object.keys(Y).map(Number), top = ys.reduce((a, b) => Y[b].t > Y[a].t ? b : a), low = ys.reduce((a, b) => Y[b].t < Y[a].t ? b : a), so = F.yearSoFar(ly);
@@ -282,7 +293,7 @@ const Engine = (() => {
     const P = PLAN[t.id] && PLAN[t.id], spec = !!(t.fn && x && (x.region || x.month || x.base || x.all || x.years && x.years.length));
     if (P && !spec) { if (P.lead) d.o = pick(t.id + 'ld', P.lead); else if (P.plus && t.o) d.o = pick(t.id + 'ld', [...t.o, ...P.plus]); if (P.only) { d.m = []; d.l = []; if (P.only > 1) d.list = null; } }
     const n = LV.indexOf(len), a = { topic: t.id, title: d.t || t.t, len, chat: !!t.chat, cta: t.cta, site: x && x.site, blocks: [{ p: d.o, lead: 1 }], src: (d.src || []).filter(i => !d.doc || i !== d.doc.s).slice(0, t.allsrc ? 9 : d.doc ? [0, 2, 2][n] : n ? 3 : 1), next: d.next || t.next };
-    if (d.partial) a.partial = 1; // частину запитання покрито чесним «даних немає»: не high
+    if (d.partial) a.partial = 1; if (d.nodata) a.nodata = 1; // частину запитання покрито чесним «даних немає», або цифр за запитаний період немає: не high
     if (d.chart) a.blocks.push({ chart: d.chart }); if (d.tiles) a.blocks.push({ tiles: d.tiles });
     if (d.chips) a.blocks.push({ chips: d.chips, mark: d.mark });
     if (t.person) { a.title = ''; a.blocks.unshift({ person: t.person }); }
@@ -290,7 +301,7 @@ const Engine = (() => {
     if (t.people) a.blocks.push({ people: t.people.map(p => ({ n: p.person.n, r: p.person.r.replace(/,? ІМІ(?=,|$)/, '').replace(/ Інституту масової інформації/, '').replace('координаторка регіональної мережі та експертка з безпеки', 'регіональна мережа, безпека').replace('керівниця відділу комунікацій', 'комунікації'), photo: p.person.photo })) });
     if (n > 0) { d.m.forEach(p => p && a.blocks.push({ p })); if (d.growth) a.blocks.push({ growth: GROWTH[d.growth] }); if (d.list) a.blocks.push({ list: d.list }); if (d.steps) a.blocks.push({ steps: d.steps }); }
     if (n > 1 || n && !t.person) d.l.forEach(p => p && a.blocks.push({ p })); // далі розділи з imi.js. Про людей подробиці лише в докладній версії
-    if (P) compose(a, P, t, spec, d);
+    if (P && !d.nodata) compose(a, P, t, spec, d); // до «цифр за цей період немає» не додаємо сторонніх розділів
     if (d.doc) a.blocks.push({ doc: d.doc });
     a.canMore = !n && !t.chat && (!!P || d.m.length + d.l.length > 0 || !!d.list || !!d.steps); a.canLess = n > 0 && !t.chat && (d.m.length > 0 || !!d.list);
     return a;
@@ -332,7 +343,8 @@ const Engine = (() => {
     return (NAMES.find(x => starts(x.st) && ok(x) && !clashFor(x, ws)) || NAMES.find(x => !x.need && !clashFor(x, ws) && ws.some(w => w.length > 5 && x.st.some(n => n.length > 5 && near1(w, n)))) || {}).p;
   }
   // ім'я поруч із прізвищем людини з бази інше, ніж у неї, а її ім'я в репліці не згадано. ws: слова після fold; латиниця транслітерується
-  const cyrW = ws => ws.map(w => /[a-z]/.test(w) && !/[а-я]/.test(w) ? fold(translit(w)) : w);
+  const EN_KEEP = /^(who|whos|is|about|tell|me|the|a|an|show|find|please|and|so|what|mr|mrs|ms|miss|dr|this|that|of|from|at|with|can|could|you|say|i|former|famous|head|director|editor|journalist|expert|coordinator)$/; /* службові англійські слова не транслітеруємо, щоб Intent.nameClash бачив місце імені */
+  const cyrW = ws => ws.map(w => /[a-z]/.test(w) && !/[а-я]/.test(w) && !EN_KEEP.test(w) ? fold(translit(w)) : w);
   function clashFor(x, ws) { const k = ws.findIndex(w => x.st.some(n => n.endsWith('$') ? w === n.slice(0, -1) : w.startsWith(n) || w.length > 5 && n.length > 5 && near1(w, n))); if (k < 0) return null;
     const cw = cyrW(ws); if (x.p.nm && cw.some(w => x.p.nm.split(' ').some(n => n.length >= 3 && w.startsWith(fold(n))))) return null; // варіанти імені з картки («Мая», «Майя»)
     return Intent.nameClash(cw, k, fold(x.p.person.n).split(' ')[0]); }
@@ -343,7 +355,7 @@ const Engine = (() => {
     const bad = []; let good = 0;
     for (const x of NAMES) { const k = ws.findIndex(w => x.st.some(n => n.endsWith('$') ? w === n.slice(0, -1) : w.startsWith(n))); if (k < 0) continue; const g = clashFor(x, ws); if (g) bad.push({ x, g, k }); else good++; }
     if (typeof REG !== 'undefined' && REG.clashes) for (const r of REG.clashes(s)) r.g ? bad.push(r) : good++;
-    if (good || !bad.length) return null; const b = bad[0], sur = b.sur || ws[b.k], X = ws.indexOf(b.g) < ws.indexOf(sur) ? rawOf(b.g) + ' ' + rawOf(sur) : rawOf(sur) + ' ' + rawOf(b.g);
+    if (good || !bad.length) return null; const b = bad[0], sur = b.sur || ws[b.k], X = capName(ws.indexOf(b.g) < ws.indexOf(sur) ? rawOf(b.g) + ' ' + rawOf(sur) : rawOf(sur) + ' ' + rawOf(b.g));
     const n = b.x ? b.x.p.person.n : b.n, q = b.x && b.x.p.w || (/[ая]$/.test(n.split(' ')[0]) ? 'Хто така ' : 'Хто такий ') + n + '?';
     return { x: X, n, q, id: b.x ? b.x.p.id : 'reg-p:' + n }; }
   // про людину питають щось конкретне: чим займається, що ще відомо, як зв'язатися. early: те, що не можна сплутати з приватним
@@ -632,14 +644,25 @@ const Engine = (() => {
   function aboutFit(a, ab) { const T = topic(a.topic) || {}, ws = [...new Set([...latX(ab.x).split(' '), ...fold(ab.x).split(' ')])].filter(w => w.length > 2 && !STOP.has(w));
     const bag = fold([a.title, T.t, T.w, ...(T.q || []).slice(0, 8), ...(a.entityIds || []).map(id => (entById(id) || {}).n || id.replace(/^s:/, '')), ...(a.blocks || []).map(b => b.p || ''), ...(a.next || []), ...(a.people || []).map(p => (p.person || p).n || '')].filter(Boolean).join(' ')).split(' '); // і сам текст відповіді: картка посади (reg-p) чи вибір між двома людьми (ppl-who2) називають X у тексті чи підказках
     return !ws.length || ws.some(w => bag.some(b => close(w, b))); }
-  function unknownCard(ab) { const X = ab.x, p = ab.k === 'what' ? `Не знаю, що таке «${X}», і вигадувати не буду. Уточніть, будь ласка, що саме ви маєте на увазі.` : ab.k === 'who' ? `Не знаю, хто це, «${X}», і вигадувати не буду. Уточніть, будь ласка, кого саме ви маєте на увазі.` : `Не маю перевірених даних про «${X}» і вигадувати не буду. Уточніть, будь ласка, кого чи що ви маєте на увазі.`;
+  // ім'я, набране з малої літери, показуємо з великої: «марко небовій» → «Марко Небовій». Інший регістр не чіпаємо
+  const capName = x => String(x || '') === String(x || '').toLowerCase() ? String(x).replace(/(^|[\s-])([a-zа-яіїєґё])/g, (m, a, b) => a + b.toUpperCase()) : x;
+  function unknownCard(ab) { const X = ab.k === 'who' ? capName(ab.x) : ab.x, p = ab.k === 'what' ? `Не знаю, що таке «${X}», і вигадувати не буду. Уточніть, будь ласка, що саме ви маєте на увазі.` : ab.k === 'who' ? `Не знаю, хто це, «${X}», і вигадувати не буду. Уточніть, будь ласка, кого саме ви маєте на увазі.` : `Не маю перевірених даних про «${X}» і вигадувати не буду. Уточніть, будь ласка, кого чи що ви маєте на увазі.`;
     return { ...say('clarify', p + ' Якщо йдеться про медіа чи журналістів, можу пошукати згадки в матеріалах ІМІ.', []), clarify: 1, brief: 1, next: ['Знайди «' + X + '»'], _x: X }; }
   // запит із кількох незалежних частин (етап 2c): спершу звичайна відповідь; якщо якась частина в ній не покрита (інша тема й жодної спільної сутності),
   // відповідаємо на кожну частину окремо й кажемо прямо, на яку відповіді немає. Така відповідь не може мати high (missingEntityIds)
   function partsOf(t) { const L = typeof Intent.parts === 'function' ? Intent.parts(t) : []; if (L.length < 2) return [];
-    return L.every(q => { const f = fold(q); return textEnts(f).length || catalog(f).length || /[A-ZА-ЯІЇЄҐ]/.test(q.replace(/^\S+\s*/, '')); }) ? L : []; } // кожна частина має власний предмет
+    return L.every(q => { const f = fold(q); const ab = typeof Intent.about === 'function' ? Intent.about(q) : null; return textEnts(f).length || catalog(f).length || /[A-ZА-ЯІЇЄҐ]/.test(q.replace(/^\S+\s*/, '')) || ab && ab.k !== 'tell' && ab.x.split(/\s+/).length >= 2; }) ? L : []; } // кожна частина має власний предмет, також з малої літери («хто такий марко небовій»)
   const partOk = r => r && r.topic && !r.clarify && !r.none && !(r.chat && GENERIC.test(r.topic));
-  function ask(text, plan) { const said = String(text || ''), P = care ? [] : partsOf(said); if (P.length < 2) return askAbout(text, plan);
+  // «Що таке X і як туди потрапити?»: відповідь про другу частину доповнюємо першим реченням визначення X, якщо його там немає
+  function askDep(text, plan, D) { const z0 = snapS(), a = askAbout(text, plan); if (!partOk(a) || a.keep || a.grave || (a.ruleIds || []).length) return a;
+    const zA = snapS(); backS(z0); const d = askAbout(D[0]); backS(zA); const fam = t => String(t || '').split('-')[0];
+    if (!partOk(d) || d.topic === a.topic || fam(d.topic) !== fam(a.topic)) return a;
+    const T = topic(d.topic) || {}, first = p => ((String(p || '').match(/^.+?[.!?](?=\s|$)/) || [p || ''])[0]).trim(), body = fold((a.blocks || []).map(b => b.p || '').join(' '));
+    const one = [...[].concat(T.o || []), ...(d.blocks || []).map(b => b.p)].map(first).find(x => / (це|это|is an?|are) /i.test(x) && !/^(це|это|it|they|там|там) /i.test(x)); /* визначення з назвою предмета, а не «Це …» */
+    if (!one || body.includes(fold(one))) return a;
+    a.blocks = [{ p: one, lead: 1 }, ...(a.blocks || []).map(b => ({ ...b, lead: 0 }))]; a.src = [...new Set([...(d.src || []), ...(a.src || [])])]; a.parts = D.map(q => ({ q, ok: true })); return a; }
+  function ask(text, plan) { const said = String(text || ''), P = care ? [] : partsOf(said);
+    if (P.length < 2) { const D = care || typeof Intent.dep !== 'function' ? null : Intent.dep(said); return D ? askDep(text, plan, D) : askAbout(text, plan); }
     const z0 = snapS(), a = askAbout(text, plan);
     if (a.clarify || a.keep || a.grave || (a.ruleIds || []).some(r => r !== 'POL-QUOTE' && r !== 'POL-CONF')) return a;
     const zA = snapS(), probe = P.map(q => { backS(z0); return askAbout(q); }), real = id => id !== 's:ІМІ';
@@ -837,6 +860,7 @@ const Engine = (() => {
     else if (why === 'clarified') q = raw >= .62 ? 'exact' : 'similar';
     else if (q === 'exact') q = raw >= 1 && !rival && !a.guess ? 'exact' : raw >= .62 ? 'similar' : 'weak';
     if (a.partial && q === 'exact') q = 'similar';
+    if (a.nodata && q !== 'none') q = 'weak'; /* чесне «цифр за цей період немає» відповідає на запит лише частково */
     a.reasonCode = why; a.matchQuality = q; a.rawRankScore = raw; a.queryLang = cur ? cur.lang : a.queryLang; delete a.multiMiss;
     if (!a.recipe && ctx && ctx !== ctxAt && ctx.t && a.topic === ctx.t.id && !a.fixed && !a.clarify && !a.none && !a.chat) a.recipe = [pack(ctx)];
     for (const k of ['entityIds', 'requestedEntityIds', 'resolvedEntityIds', 'missingEntityIds', 'excludedEntityIds']) a[k] = a[k] || [];
@@ -844,7 +868,8 @@ const Engine = (() => {
     mem.vis = visOf(a, why); return a; }
   // останній видимий хід (етап 2c): ціль для «детальніше», «подумай ще». Уточнення, «немає даних» і розмовна відповідь теж ціль,
   // тож продовження не повертається мовчки до старішої людини. Лежить у mem, тому переживає збереження чату й «Поділитися»
-  const visOf = (a, why) => ({ k: a.clarify ? 'clarify' : a.none || /^pol-(nofact|pending)$/.test(a.topic || '') ? 'none' : !a.topic || a.chat && GENERIC.test(a.topic) ? 'chat' : 'answer',
+  const SOCIAL = /^(thx|hi|me-(bye|love|okay))$/; // подяка, привітання, прощання: «детальніше» після них уточнює, а не повторює ввічливу репліку (аудит 2c)
+  const visOf = (a, why) => ({ k: a.clarify ? 'clarify' : a.none || /^pol-(nofact|pending)$/.test(a.topic || '') ? 'none' : !a.topic || a.chat && (GENERIC.test(a.topic) || SOCIAL.test(a.topic)) ? 'chat' : 'answer',
     why, x: a._x || null, p: a.clarify ? ((a.blocks || [])[0] || {}).p || '' : '', next: (a.next || []).slice(0, 3) });
   // «Інша відповідь», «Коротше», «Докладніше», розширений пошук: той самий конверт, сутності перевіряємо заново на новому тексті
   function carry(b, env, route) { if (!b) return b; Object.assign(b, envOf(env)); b.entityIds = (b.resolvedEntityIds || []).filter(id => { const e = entById(id); return e && evid(e, b); }); return Envelope.finish(b, { route }); }
