@@ -2,6 +2,10 @@
    і тести в Node (tools/test-scenarios.mjs), тож те, що перевіряють тести, і є тим, що бачить людина.
    Тут немає нічого про вигляд: ні DOM, ні анімацій. Інтерфейс отримує відповідь і сам вирішує, як її показати.
 
+   Порядок: спершу Engine.prepare(text), чистий план без змін у пам'яті. Якщо в плані вже є готова відповідь (уточнення «кого саме»,
+   чесне «немає даних», приватне), її віддаємо одразу: Proof, Finder і Archive не можуть її обійти. Інакше Finder шукає за plan.query,
+   тобто за запитанням після розбору займенників і виключень. Кожна відповідь виходить звідси з конвертом (envelope.js, Envelope.finish).
+
    Pipeline.ask(text, turns, { quick, wide }) → { a, via, slow, grave }
      turns: попередні репліки [{ u, a }], як їх зберігає інтерфейс
      quick: без розширеного пошуку; wide: розширений пошук увімкнено кнопкою
@@ -10,28 +14,28 @@
    Pipeline.replay(list) → відтворення розмови з посилання: [{ ...t, a }] */
 const Pipeline = (() => {
   const isFind = a => !!a && a.topic === 'find';
+  const seal = (a, route, plan) => Envelope.finish(a, { route, lang: plan && plan.lang });
+  const graveOf = a => !!a.grave || SERIOUS.test(a.topic || '');
   async function ask(text, turns, opts = {}) {
-    const last = turns && turns[turns.length - 1], prev = last && last.a;
-    const got = await Proof.reply(text, turns || []) || await Finder.reply(prev && prev.find ? text : Engine.refer(text), prev);
-    if (got) return { a: Engine.hear(text, got), via: isFind(got) ? 'finder' : 'proof' };
-    if (Archive.wants(text, prev)) return { a: Engine.hear(text, await Archive.more(prev)), via: 'archive' };
-    const a = Engine.ask(text), grave = !!a.grave || SERIOUS.test(a.topic || ''), slow = !opts.quick && !a.chat && (!!opts.wide || Engine.unsure(a, text));
-    if (a.none && !a.grave && !a.keep) { const z = await Proof.near(text, turns || []); if (z) return { a: Engine.hear(text, z, 1), via: 'proof' }; }
-    const on = a.none && Engine.orgName(text); if (on) { const z = await Finder.reply('знайди «' + on + '»', null); if (z) return { a: Engine.hear(text, z, 1), via: 'finder' }; } // невідома організація: шукаємо згадки в архіві ІМІ
+    turns = turns || []; const last = turns[turns.length - 1], prev = last && last.a, plan = Engine.prepare(text);
+    if (plan.ready) { const a = Engine.ask(text, plan); return { a: seal(a, 'engine', plan), via: 'engine', slow: false, grave: graveOf(a) }; } // уточнення чи «немає даних»: без пошуку
+    const got = await Proof.reply(text, turns) || await Finder.reply(prev && prev.find ? text : plan.query, prev);
+    if (got) return { a: seal(Engine.hear(text, got, 0, plan), isFind(got) ? 'finder' : 'proof', plan), via: isFind(got) ? 'finder' : 'proof' };
+    if (Archive.wants(text, prev)) return { a: seal(Engine.hear(text, await Archive.more(prev), 0, plan), 'archive', plan), via: 'archive' };
+    const a = Engine.ask(text, plan), grave = graveOf(a), slow = !opts.quick && !a.chat && (!!opts.wide || Engine.unsure(a, text));
+    if (a.none && !a.grave && !a.keep) { const z = await Proof.near(text, turns); if (z) return { a: seal(Engine.hear(text, z, 1, plan), 'proof', plan), via: 'proof' }; }
+    const on = a.none && Engine.orgName(text); if (on) { const z = await Finder.reply('знайди «' + on + '»', null); if (z) return { a: seal(Engine.hear(text, z, 1, plan), 'finder', plan), via: 'finder' }; } // невідома організація: шукаємо згадки в архіві ІМІ
     const tq = a.asked || text, r = Engine.rate(await Archive.enrich(tq, slow ? Engine.deep(tq, a) : a)); // уривки зі статей ІМІ; запитання вже з урахуванням пам'яті розмови
-    return { a: r, via: r !== a || r.arch ? 'engine+archive' : 'engine', slow, grave };
+    return { a: seal(r, slow ? 'deep' : 'engine', plan), via: r !== a || r.arch ? 'engine+archive' : 'engine', slow, grave };
   }
-  function again(len, prev) { const a2 = Engine.again(len); if (!a2) return null; if (prev) Archive.keep(prev, a2); return a2; }
-  // розмова з посилання: ті самі запитання ще раз, з тією самою довжиною й розширеним пошуком, як було
+  function again(len, prev) { const a2 = Engine.again(len); if (!a2) return null; if (prev) Archive.keep(prev, a2); return seal(a2, 'again'); }
+  // розмова з посилання: ті самі запитання тим самим шляхом, з тією самою довжиною й розширеним пошуком, як було
   async function replay(list) {
     Engine.reset(); const turns = [];
     for (const t of list) {
-      const last = turns[turns.length - 1], prev = last && last.a;
-      const got = await Proof.reply(t.u, turns) || await Finder.reply(prev && prev.find ? t.u : Engine.refer(t.u), prev);
-      if (got) { turns.push({ ...t, a: Engine.hear(t.u, got) }); continue; }
-      if (Archive.wants(t.u, prev)) { turns.push({ ...t, a: Engine.hear(t.u, await Archive.more(prev)) }); continue; }
-      let a = Engine.ask(t.u); if (t.d && !a.chat) a = Engine.deep(a.asked || t.u, a) || a; if (t.n && !a.chat && a.topic && a.len !== t.n) a = Engine.again(t.n) || a;
-      turns.push({ ...t, a: Engine.rate(await Archive.enrich(a.asked || t.u, a)) });
+      let { a } = await ask(t.u, turns, { quick: !t.d, wide: !!t.d });
+      if (t.n && !a.chat && a.topic && a.len !== t.n) a = again(t.n, a) || a;
+      turns.push({ ...t, a: seal(a, 'replay') });
     }
     return turns;
   }

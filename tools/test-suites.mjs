@@ -1,7 +1,7 @@
 // Прогін великих наборів запитань (CSV з колонкою «запитання», роздільник «;»).
 // Набори лежать у приватному репозиторії, тому шлях до них і до знімка передаємо явно:
 //   node tools/test-suites.mjs ../imi-web-parser/redagalus/tests/*.csv --save /шлях/before.json
-//   node tools/test-suites.mjs ../imi-web-parser/redagalus/tests/*.csv --compare /шлях/before.json
+//   node tools/test-suites.mjs ../imi-web-parser/redagalus/tests/*.csv --compare /шлях/before.json [--waivers /шлях/waivers-suites.json]
 // Кожне запитання ставиться в новому чаті. Знімок: повний id теми, режим, підпис тексту, джерела.
 // Код завершення 1, якщо відповідь зникла, змінилася тема чи режим, або (з --strict) текст чи джерела, і в tests/waivers.json (розділ suites) немає погодженої причини.
 import fs from 'fs';
@@ -24,11 +24,12 @@ const kind = a => !a ? 'none' : a.clarify ? 'clarify' : a.none ? 'none' : 'answe
 const text = a => a ? [a.title || '', ...(a.blocks || []).map(b => [b.h, b.p, b.person && b.person.n + ' ' + b.person.r, ...(b.list || [])].filter(Boolean).join(' ')), a.offer || ''].join(' ') : '';
 const sig = s => { let h = 2166136261; for (const c of s.toLowerCase().replace(/\s+/g, ' ').trim()) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(36); };
 const srcs = a => [...new Set((a.src || []).map(k => ctx.SRC_[k] ? ctx.SRC_[k][2] : k))].sort();
-const waive = (() => { try { return JSON.parse(fs.readFileSync(at('tests/waivers.json'), 'utf8')).suites || {}; } catch { return {}; } })();
+const wf = opt('--waivers'); // погодження для приватних наборів лежать поруч із ними, не тут
+const waive = (() => { try { return JSON.parse(fs.readFileSync(wf || at('tests/waivers.json'), 'utf8')).suites || {}; } catch { return {}; } })();
 const snap = {};
 for (const f of csvs) {
   const lines = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean), head = row(lines[0]), qi = head.indexOf('запитання');
-  for (const l of lines.slice(1)) { const q = row(l)[qi]; if (!q) continue; E.reset(); seed = 1; let a; try { a = E.ask(q); } catch (e) { a = { topic: 'ERROR', none: 1 }; } snap[q] = { id: a.topic || 'none', mode: kind(a), sig: sig(text(a)), src: srcs(a) }; }
+  for (const l of lines.slice(1)) { const q = row(l)[qi]; if (!q) continue; E.reset(1); seed = 1; let a; try { a = E.ask(q); } catch (e) { a = { topic: 'ERROR', none: 1 }; } snap[q] = { id: a.topic || 'none', mode: kind(a), sig: sig(text(a)), src: srcs(a) }; }
 }
 const n = Object.keys(snap).length, none = Object.values(snap).filter(v => v.mode === 'none').length;
 console.log(`Набори: ${n} запитань, без відповіді ${none}`);

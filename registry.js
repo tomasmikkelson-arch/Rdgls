@@ -1,6 +1,7 @@
 /* Реєстр: Мапа рекомендованих медіа 2026-II (317 карток), Білий список 2026-I (18), люди та ролі, організації, фінансування ІМІ.
    Дані в regdata.js. Тут лише правила відповіді.
    REG.early(s) — повне ім'я людини з реєстру (до загального пошуку людей).
+   REG.peopleIn(s) — усі люди з реєстру, названі повним ім'ям (для запитань про кількох людей).
    REG.find(s, text) — фінансування, Мапа, Білий список, організації, люди за прізвищем. Повертає картку-тему або null. */
 const REG = (() => {
   const D = REGDATA, F = t => Engine.fold(t), U = 'https://map.detector.media/';
@@ -248,6 +249,8 @@ const REG = (() => {
         if (L.every(x => !x.full) && same.length > 1) return card('reg-p', '', [`Людей з прізвищем ${same[0].n.split(' ').slice(-1)[0]} у моїх джерелах кілька, ${same.map(p => p.n).join(' і ')}. Кого саме ви маєте на увазі? Напишіть, будь ласка, ім’я.`], [], [], [], []);
         const full = L.find(x => x.full); if (full || L.length === 1) return personCard((full || L[0]).p, s); } }
       return null; },
+    // усі люди з реєстру, названі в тексті повним ім'ям (латиницею досить прізвища, якщо воно в реєстрі одне), крім тих, хто є в PEOPLE (їх знає engine). at: номер слова, щоб зберегти порядок згадок
+    peopleIn(s) { prep(); const t = lat(s).split(' '), en = /[a-z]{3}/.test(s); return people(s).filter(x => !x.p.known && (x.full || en && (SUR[x.p.sur] || []).length === 1)).map(x => ({ n: x.p.n, at: Math.max(0, t.findIndex(w => surHit(w, x.p.sur))) })); },
     stats() { prep(); return { map: MAP.length, wl: WL.length, people: PP.length, roles: PP.reduce((a, p) => a + p.rows.length, 0), orgs: OR.length }; },
   };
 })();
