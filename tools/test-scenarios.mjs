@@ -3,7 +3,7 @@
 //   node tools/test-scenarios.mjs --save NAME        зберегти результат у tests/results/NAME.json
 //   node tools/test-scenarios.mjs --compare NAME     порівняти з tests/results/NAME.json замість baseline
 //   node tools/test-scenarios.mjs --engine           сценарії лише через Engine.ask(), без Proof, Finder і Archive
-//   node tools/test-scenarios.mjs --no-enrich        без уривків з архіву в готових відповідях (Archive.enrich)
+//   node tools/test-scenarios.mjs --quick            без розширеного пошуку (як кнопка швидкої відповіді)
 //   node tools/test-scenarios.mjs --only AUD         лише сценарії, чий id починається з AUD
 // Код завершення 1 (критична регресія), якщо: провалено сценарій з "critical": true; сценарій, який раніше проходив, тепер не проходить;
 // у знімку відповідь стала «немає відповіді» або впала з помилкою.
@@ -18,32 +18,25 @@ const at = p => new URL('../' + p, import.meta.url);
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; }, flag = k => args.includes(k);
 const html = fs.readFileSync(at('index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
-const load = files.slice(0, files.indexOf('check.js') + 1).filter(f => !/^(icons\.js|voice\/voice\.js)$/.test(f));
+const load = files.slice(0, files.indexOf('pipeline.js') + 1).filter(f => !/^(icons\.js|voice\/voice\.js)$/.test(f));
 const store = {};
 // випадкові варіанти фраз фіксуємо, щоб прогони до й після змін можна було порівнювати
 let seed = 1; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const M = Object.create(Math); M.random = rnd;
 const ctx = vm.createContext({ console, Math: M, Date, setTimeout, clearTimeout, document: { querySelector: () => null }, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } });
-vm.runInContext(load.map(f => fs.readFileSync(at(f), 'utf8')).join('\n;\n') + '\n;this.E = Engine; this.A = Archive; this.F = Finder; this.P = Proof;', ctx);
-const { E, A, F, P } = ctx;
-const ENRICH = !flag('--no-enrich'); const PIPE = !flag('--engine') && fs.existsSync(at('archive/index.json'));
+vm.runInContext(load.map(f => fs.readFileSync(at(f), 'utf8')).join('\n;\n') + '\n;this.E = Engine; this.A = Archive; this.F = Finder; this.P = Proof; this.PL = Pipeline;', ctx);
+const { E, A, F, P, PL } = ctx;
+const PIPE = !flag('--engine') && fs.existsSync(at('archive/index.json'));
 if (PIPE) A.use('archive/', p => fs.promises.readFile(at('archive/' + p), 'utf8').then(t => /\.json$/.test(p) ? JSON.parse(t) : t));
 
 const text = a => a ? [a.title || '', ...(a.blocks || []).map(b => [b.h, b.p, b.person && b.person.n + ' ' + b.person.r, ...(b.list || []), b.found && [b.found.t, b.found.a, ...(b.found.ps || []).map(z => z.p || z)].join(' ')].filter(Boolean).join(' ')), a.offer || ''].join(' ') : '';
 const kind = a => !a ? 'none' : a.clarify ? 'clarify' : a.none ? 'none' : 'answer';
 const ask = q => { try { return E.ask(q); } catch (e) { return { topic: 'ERROR', none: 1, blocks: [{ p: String(e && e.stack || e).slice(0, 300) }] }; } };
-// один крок розмови так, як його робить send() в index.html (без розширеного пошуку й уривків з архіву)
+// один крок розмови: той самий Pipeline.ask(), що й у send() в index.html
 async function step(q, turns) {
   try {
     if (!PIPE) return { a: ask(q), via: 'engine' };
-    const last = turns[turns.length - 1], got = await P.reply(q, turns) || await F.reply(last && last.a.find ? q : E.refer(q), last && last.a);
-    if (got) return { a: E.hear(q, got), via: got.topic === 'find' ? 'finder' : 'proof' };
-    if (A.wants(q, last && last.a)) return { a: E.hear(q, await A.more(last.a)), via: 'archive' };
-    const a = E.ask(q);
-    if (a.none && !a.grave && !a.keep) { const z = await P.near(q, turns); if (z) return { a: E.hear(q, z, 1), via: 'proof' }; }
-    const on = a.none && E.orgName(q); if (on) { const z = await F.reply('знайди «' + on + '»', null); if (z) return { a: E.hear(q, z, 1), via: 'finder' }; }
-    if (ENRICH) { const r = E.rate(await A.enrich(a.asked || q, a)); return { a: r, via: r === a && !r.arch ? 'engine' : 'engine+archive' }; } // уривки з архіву, як на сайті
-    return { a, via: 'engine' };
+    const { a, via } = await PL.ask(q, turns, { quick: flag('--quick') }); return { a, via };
   } catch (e) { return { a: { topic: 'ERROR', none: 1, blocks: [{ p: String(e && e.stack || e).slice(0, 300) }] }, via: 'error' }; }
 }
 

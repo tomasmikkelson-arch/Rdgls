@@ -6,26 +6,17 @@
 <title>Redagalus</title>
 <meta name="redagalus-voice" content="">
 <meta name="redagalus-archive" content="archive/fresh.json">
+<meta name="redagalus-share" content="">
 <meta name="description" content="Redagalus, довідник Інституту масової інформації у вигляді чату. Прототип.">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Redagalus">
 <meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts.css?v=20261222d">
+<link rel="stylesheet" href="fonts.css?v=20261223a">
 <script>if (/^#(chat-|check|r=)/.test(location.hash)) { document.documentElement.classList.add('wait'); setTimeout(() => document.documentElement.classList.remove('wait'), 4000); } // чат відкриваємо одразу, без миготіння головної</script>
 <style>.wait body{visibility:hidden}</style>
-<style>@layer base{
-:root{color-scheme:light;--accent:#405bff;--press:#2438d6;--tint:#eceeff;--link:#405bff;--bg:#f1f3f9;--card:#fff;--soft:#f1f3f9;--text:#222;--text2:#464a5c;--text3:#636879;--line:#dde2f0;--fiery:#e74f38;--bad:#b23a27;--page:#fff;--panel:#f5f6fb;--hover:#e9ecf5;--ask:#eef0f8;--shadow:0 12px 32px -16px #180f2a40}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.5 Overpass,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;position:relative}
-h1,h2{font-family:"KyivType Sans",Overpass,sans-serif;font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:2px solid var(--link);outline-offset:3px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-}</style>
-<link rel="stylesheet" href="layout.css?v=20261222d">
+
+<link rel="stylesheet" href="ui.css?v=20261223a">
 </head>
 <body>
 
@@ -34,293 +25,149 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
   <radialGradient id="botBody" cx=".24" cy=".24" r=".9"><stop stop-color="#a6d2ff"/><stop offset=".36" stop-color="#4c90ff"/><stop offset=".74" stop-color="#1f66ff"/><stop offset="1" stop-color="#0a45d4"/></radialGradient>
 </defs></svg>
 
-<style>@layer base{
-body{--side:0px;padding-right:var(--side);transition:padding-right .28s cubic-bezier(.2,.8,.2,1)}
-body.chat{background:var(--page)}
-svg.i{width:20px;height:20px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}svg.i .f{fill:currentColor;stroke:none}
-.ib{height:44px;min-width:44px;padding:0 12px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--text2);font-weight:600;font-size:15px;white-space:nowrap;transition:background .15s,color .15s}
-.ib span{line-height:1;padding-top:3px}@media(hover:hover){.ib:hover{background:var(--hover);color:var(--text)}}.ib:active{background:var(--hover)}
-header{flex:none;z-index:3;width:100%;display:flex;align-items:center;gap:2px;padding:8px 10px 8px 14px;min-height:60px}
-body:not(.chat) header{display:none}
-#home{display:flex;align-items:center;gap:11px;margin-right:auto;height:44px;padding:0 10px 0 2px;border-radius:14px}
-#home svg{height:30px;width:auto;flex:none}#home b{font:700 20px/1 "KyivType Sans",Overpass,sans-serif;letter-spacing:-.02em;padding-top:1px}
-#top{flex:none;display:flex;justify-content:flex-end;gap:2px;padding:10px 10px 0}body.chat #top,body.check #top{display:none}
-#top .ib{font-size:16px}
-@media(max-width:720px){header .ib span{display:none}header .ib{padding:0}}
-@media(min-width:1000px){body.side{--side:312px}body.side #hb,body.side #tb,body.side #tc,body.side #new{display:none}body.side #top{min-height:54px}}
-}</style>
-<header>
-  <button id="home" type="button" aria-label="Redagalus, на головну"><svg class="bot " viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg><b>Redagalus</b></button>
-  <button class="ib" id="sh" type="button" aria-label="Поділитися розмовою" title="Поділитися розмовою"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.9V4.1M7.9 8C9.7 7 11 5.6 12 3.8c1 1.8 2.3 3.2 4.1 4.2"/><path d="M4.9 12.7c0 5.6 1.4 7.6 7.1 7.6s7.1-2 7.1-7.6"/></svg><span>Поділитися</span></button>
-  <button class="ib" id="new" type="button" aria-label="Новий чат" title="Новий чат"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.1c4.8 0 8.4 3.2 8.4 7.5s-3.6 7.5-8.4 7.5c-.9 0-1.7-.1-2.5-.3-1.3 1-2.9 1.6-4.7 1.6.8-1 1.3-2.1 1.4-3.2-1.6-1.4-2.6-3.3-2.6-5.6C3.6 7.3 7.2 4.1 12 4.1Z"/><path d="M12 8.9v5.4M9.3 11.6h5.4"/></svg><span>Новий чат</span></button>
-  <button class="ib" id="hb" type="button" aria-label="Ваші чати" title="Ваші чати" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M9.3 8.4v7.2"/></svg><span>Чати</span></button>
-</header>
-
-
-<style>@layer base{
-#side{position:fixed;z-index:20;top:0;right:0;bottom:0;width:312px;background:var(--panel);display:flex;flex-direction:column;padding:8px 10px max(12px,env(safe-area-inset-bottom));transform:translateX(102%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;border-left:1px solid var(--line)}
-body.side #side{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
-#scrim{position:fixed;inset:0;z-index:19;background:#0f1117;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
-@media(max-width:999px){#side{width:min(86vw,340px);border:0;border-radius:26px 0 0 26px}body.side #scrim{opacity:.45;visibility:visible;transition:opacity .2s}}
-#sh1{display:flex;align-items:center;min-height:44px;padding-left:10px}#sh1 h2{flex:1;font-size:20px;padding-top:2px}
-.row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 10px;border-radius:14px;text-align:left;font-size:16px;font-weight:600}.row span{padding-top:3px;line-height:1.2}.row:hover{background:var(--hover)}.row svg{color:var(--text2)}
-#find{width:100%;height:42px;margin:8px 0 0;border-radius:14px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:16px;padding:3px 13px 0;outline:0}#find:focus{border-color:var(--accent)}#find::placeholder{color:var(--text3);opacity:1}
-#cl{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:6px -4px 0;padding:0 4px}
-#cl h3{font:600 14px/1 Overpass,sans-serif;color:var(--text3);margin:18px 10px 7px}
-.ch{position:relative;display:flex;align-items:center;border-radius:14px}.ch:hover{background:var(--hover)}.ch.on{background:var(--tint)}
-.ch>.o{flex:1;text-align:left;min-height:44px;padding:5px 0 2px 10px;font-size:16px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch.on>.o{font-weight:600}
-.ch>.m{width:40px;height:44px;display:grid;place-items:center;padding:0;color:var(--text3);border-radius:14px;flex:none}.ch>.m:hover{color:var(--text)}
-@media(hover:hover){.ch>.m{opacity:0}.ch:hover>.m,.ch>.m:focus-visible,.ch>.m[aria-expanded=true]{opacity:1}}
-.ch input{flex:1;height:44px;border:1px solid var(--accent);border-radius:14px;background:var(--page);color:inherit;font:inherit;font-size:16px;padding:3px 10px 0;outline:0}
-#cl .none{color:var(--text2);font-size:15px;line-height:1.4;margin:18px 10px}
-#foot{font-size:13px;line-height:1.35;color:var(--text3);margin:10px 10px 0;text-wrap:pretty}#foot button{display:block;color:var(--text2);font-weight:600;font-size:14px;min-height:36px;padding:0;margin-top:2px}#foot button:hover{color:var(--bad)}
-.pop{position:fixed;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 44px -14px #180f2a55;padding:6px;min-width:200px;animation:pop .14s both}@keyframes pop{from{opacity:0;transform:translateY(5px)}}
-.pop .row{font-weight:400;min-height:44px}.pop .row svg{color:var(--text2)}.pop .row.bad,.pop .row.bad svg{color:var(--bad)}
-.pop.wide{width:min(360px,calc(100vw - 24px));padding:16px 10px 8px}.pop h2{font-size:20px;margin:0 10px 5px}.pop p{margin:0 10px 8px;font-size:15px;line-height:1.4;color:var(--text2)}
-#toast{position:fixed;z-index:50;left:calc((100% - var(--side))/2);transform:translateX(-50%);bottom:132px;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);background:#222;color:#fff;border-radius:14px;padding:3px 16px 0;min-height:44px;font-size:15px;line-height:1.3;animation:pop .18s both}#toast button{font-weight:700;min-height:44px;margin:-3px -8px 0 6px;padding:3px 8px 0;color:#a9b7ff}
-}</style>
 <div id="scrim"></div>
 <aside id="side" aria-label="Ваші чати" tabindex="-1">
-  <div id="sh1"><h2>Чати</h2><button class="ib" id="sx" type="button" aria-label="Закрити панель"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.9 6.9 10.2 10.2M17.1 6.9 6.9 17.1"/></svg></button></div>
-  <button class="row" id="sn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.1c4.8 0 8.4 3.2 8.4 7.5s-3.6 7.5-8.4 7.5c-.9 0-1.7-.1-2.5-.3-1.3 1-2.9 1.6-4.7 1.6.8-1 1.3-2.1 1.4-3.2-1.6-1.4-2.6-3.3-2.6-5.6C3.6 7.3 7.2 4.1 12 4.1Z"/><path d="M12 8.9v5.4M9.3 11.6h5.4"/></svg><span>Новий чат</span></button>
-  <button class="row" id="hc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M8.3 12.5l2.5 2.5c1.2-2.5 2.8-4.4 5-6"/></svg><span>Перевір своє медіа</span></button>
-  <input id="find" type="search" placeholder="Пошук у чатах" aria-label="Пошук у чатах" autocomplete="off" hidden>
+  <div class="brand">
+    <button id="home" type="button" aria-label="Redagalus, на головну"><svg class="bot logo" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg><b>Redagalus</b></button>
+    <button class="ic" id="sx" type="button" aria-label="Сховати панель" title="Сховати панель"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></svg></button>
+  </div>
+  <button id="sn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg><span>Нова розмова</span></button>
+  <label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg><input id="find" type="search" placeholder="Пошук у чатах" aria-label="Пошук у чатах" autocomplete="off"><kbd aria-hidden="true"><span>⌘K</span></kbd></label>
+  <nav class="nav">
+    <button id="hm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" /><path d="M16 13h2" /><path d="M16 9h2" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /><path d="M6 13h2" /><path d="M6 9h2" /></svg><span>Матеріали ІМІ</span></button>
+    <button id="hc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></svg><span>Перевір своє медіа</span></button>
+    <button id="hs" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg><span>Збережені відповіді</span></button>
+  </nav>
+  <i class="rule"></i>
   <div id="cl"></div>
-  <div id="foot"><span></span><button id="wipe" type="button">Видалити всі чати</button></div>
+  <div id="foot">
+    <div class="warn"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg></span><span>Redagalus може помилятися. Важливе перевіряйте за першоджерелом</span></div>
+    <button id="more" type="button"><span>Про Redagalus</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg></button>
+  </div>
 </aside>
-<div id="toast" role="status" hidden></div>
 
-<style>@layer base{
-main{flex:1;overflow-y:auto;position:relative;z-index:1;overscroll-behavior:contain;scrollbar-width:thin}
-#start{margin:0 auto;padding:24px 16px clamp(26px,4.5vh,40px);text-align:center}
-#start h1{font-size:clamp(44px,12vw,68px);line-height:1;letter-spacing:-.03em}
-body.chat #start{display:none}body.chat main{-webkit-mask-image:linear-gradient(transparent 2px,#000 23px,#000 calc(100% - 34px),transparent calc(100% - 4px));mask-image:linear-gradient(transparent 2px,#000 23px,#000 calc(100% - 34px),transparent calc(100% - 4px))}
-body:not(.chat) main{flex:0 0 auto;overflow:visible;margin-top:auto}
-body:not(.chat)::after{content:"";flex:0 1 13vh}
-#log{width:min(100% - 36px,720px);margin:0 auto;padding:26px 0 44px;display:flex;flex-direction:column}
-body:not(.chat) #log{display:none}
-}</style>
-<div id="pages"><div id="hero">
-<div id="top"><button class="ib" id="tc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M8.3 12.5l2.5 2.5c1.2-2.5 2.8-4.4 5-6"/></svg><span>Перевір своє медіа</span></button><button class="ib" id="tb" type="button" aria-label="Ваші чати" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6C18.1 3.6 20.4 5.9 20.4 12S18.1 20.4 12 20.4 3.6 18.1 3.6 12 5.9 3.6 12 3.6Z"/><path d="M9.3 8.4v7.2"/></svg><span>Чати</span></button><b class="brand">Redagalus</b></div>
-<main id="main">
-  <section id="start">
-    <svg class="bot" id="guide" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g><g class="dots"><circle r="8.5"/><circle r="8.5"/><circle r="8.5"/></g><g class="zz"><path d="M0 0h9L0 11h9"/><path d="M0 0h9L0 11h9"/></g></svg>
-    <h1>Чим можу допомогти?</h1>
+<div id="panel">
+  <header id="top">
+    <button class="ic box" id="hb" type="button" aria-label="Відкрити чати" title="Відкрити чати" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m14 9 3 3-3 3" /></svg></button>
+    <button id="mode" type="button" aria-haspopup="menu" aria-expanded="false"><span class="mi"><svg class="bot mini" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg></span><span class="mi lib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="18" x="3" y="3" rx="1" /><path d="M7 3v18" /><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z" /></svg></span><span class="mt">Redagalus</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+    <button id="mbrand" type="button" aria-label="Redagalus, на головну"><svg class="bot logo" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg><b>Redagalus</b></button>
+    <i class="sep"></i>
+    <button id="ttl" type="button" aria-haspopup="menu" aria-expanded="false"><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+    <span class="grow"></span>
+    <button class="ic" id="dots" type="button" aria-label="Ще" title="Ще" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg></button>
+    <button class="ic box" id="sh" type="button" aria-label="Поділитися розмовою" title="Поділитися розмовою"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" /><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" /><path d="m9 15 6-6" /></svg></button>
+    <button class="pill box" id="exp" type="button" aria-label="Експорт чату" title="Експорт чату"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg><span>Експорт чату</span></button>
+    <a class="pill dark" id="imi" href="https://imi.org.ua/" target="_blank" rel="noopener" aria-label="imi.org.ua"><span>imi.org.ua</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a>
+    <button class="ic soft" id="new" type="button" aria-label="Нова розмова" title="Нова розмова"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" /></svg></button>
+    <button class="ic soft" id="msh" type="button" aria-label="Поділитися" title="Поділитися"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /><line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></svg></button>
+  </header>
+
+  <main id="main">
+    <section id="start">
+      <div class="hero"><svg class="bot" id="guide" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g><g class="dots"><circle r="8.5"/><circle r="8.5"/><circle r="8.5"/></g><g class="zz"><path d="M0 0h9L0 11h9"/><path d="M0 0h9L0 11h9"/></g></svg><i class="glow" aria-hidden="true"></i></div>
+      <h1><span>Привіт, я Redagalus</span>Чим можу допомогти?</h1>
+    </section>
+    <div id="mcards">
+      <button type="button" data-q="Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0" /><path d="M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197" /><circle cx="12" cy="8" r="2" /></svg></span><span class="tx"><b>Мапа медіа</b><small>Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа</small><small class="m">Критерії, щоб потрапити на Мапу</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
+      <button type="button" data-q="Що змінилося у свободі слова за 2026 рік і де найбільше порушень?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg></span><span class="tx"><b>Барометр</b><small>Що змінилося у свободі слова за 2026 рік і де найбільше порушень</small><small class="m">Що змінилося у свободі слова за 2026 рік</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
+      <button type="button" data-check="1"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></svg></span><span class="tx"><b>Перевір своє медіа</b><small>Чи відповідає ваше медіа стандартам прозорості та етики</small><small class="m">Чи відповідає медіа стандартам</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
+    </div>
+    <div id="log" role="log" aria-live="polite"></div>
+  </main>
+
+  <section id="arch" aria-label="Архів ІМІ" hidden>
+    <div class="col">
+      <form id="af" role="search"><span class="lead"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg></span><input id="aq" type="search" placeholder="Що шукаємо в архіві ІМІ?" aria-label="Пошук в архіві ІМІ" autocomplete="off" enterkeyhint="search"><button class="rb go" type="submit" aria-label="Шукати"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button></form>
+      <div class="filt"><div id="afl"></div><span id="acn" role="status"></span></div>
+      <div id="al"></div>
+    </div>
   </section>
-  <div id="log" role="log" aria-live="polite"></div>
-</main>
 
-<style>@layer base{
-#dock{flex:none;z-index:2;width:min(100% - 24px,760px);margin:0 auto;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  <section id="saved" aria-label="Збережені відповіді" hidden><div class="col"><h2>Збережені відповіді</h2><p class="sub">Тут лежать відповіді, які ви позначили закладкою. Вони зберігаються в цьому браузері й не змінюються.</p><div id="svl"></div></div></section>
 
-#f{background:var(--card);border-radius:32px;box-shadow:var(--shadow);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:8px;border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
-#f:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
-#q{flex:1 0 100%;border:0;outline:0;background:none;color:inherit;font:inherit;resize:none;padding:11px 6px 7px 14px;max-height:150px;line-height:26px;height:44px;display:block}
-#wide{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 13px;border-radius:99px;margin-right:auto;font-size:15.500px;color:var(--text2);transition:background .15s,color .15s}#wide span{padding-top:3px;line-height:1}#wide svg{width:20px;height:20px}#wide:hover{background:var(--soft)}
-#wide em{font-style:normal}@media(max-width:376px){#wide em{display:none}}
-#wide[aria-pressed=true]{background:var(--tint);color:var(--link);font-weight:600}
-#q::placeholder{color:var(--text3);opacity:1}
-.rb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;padding:0}
-#mic{background:var(--soft)}#mic:hover{background:var(--tint)}
-body:not(.typed) #mic{background:var(--accent);color:#fff}body:not(.typed) #mic:hover{background:var(--press)}
-#mic i{display:none;width:6px;height:6px;border-radius:50%;background:#fff}
-body.listen #mic{background:var(--fiery)!important;display:flex;align-items:center;justify-content:center;gap:4px}body.listen #mic svg{display:none}body.listen #mic i{display:block;animation:hop .45s ease-in-out infinite alternate}#mic i:nth-of-type(2){animation-delay:.15s!important}#mic i:nth-of-type(3){animation-delay:.3s!important}
-#send{background:var(--accent);color:#fff}#send:hover{background:var(--press)}#send:disabled{display:none}
-#hint{margin:8px 14px 0;font-size:14px;color:var(--text2);text-align:center}
-body.thinking #mic svg{animation:hop .5s ease-in-out infinite alternate}
-#sug{margin:0 0 8px;padding:6px;background:var(--card);border-radius:24px;box-shadow:var(--shadow);list-style:none;text-align:left}
-body:not(.chat) #dock{display:flex;flex-direction:column;position:relative}
-body:not(.chat) #sug{position:absolute;z-index:2;top:120px;left:0;right:0;margin:0}body:not(.chat) #hint{order:1}body:not(.chat) #ex{order:3}body:not(.chat) #note{order:4}
-#sug button{width:100%;min-height:44px;text-align:left;padding:8px 14px;border-radius:18px;line-height:1.3;display:block}
-#sug button:hover,#sug button.on{background:var(--tint)}
-body.chat #dock{position:relative;width:min(100% - 20px,744px)}
-body.chat #f{flex-wrap:nowrap;align-items:flex-end;border-radius:30px;background:var(--card);box-shadow:0 10px 30px -18px #180f2a59}
-body.chat #q{flex:1;order:1;padding-left:4px}body.chat #mic{order:2}body.chat #send{order:3}body.chat #wide{margin:0;width:44px;padding:0;justify-content:center;flex:none}body.chat #wide span{display:none}
-body.chat #f:focus-within{box-shadow:0 10px 30px -18px #180f2a59}
-body.chat:not(.typed) #mic{background:none;color:var(--text2)}body.chat:not(.typed) #mic:hover{background:var(--hover)}
-#down{position:absolute;left:50%;top:-54px;margin-left:-21px;width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center;padding:0;color:var(--text2);animation:in .15s both}body:not(.chat) #down{display:none}
-#go{display:flex;align-items:center;gap:8px;max-width:100%;margin:22px auto 0;padding:3px 16px 0;min-height:44px;border-radius:99px;color:var(--text2);font-size:16px}#go:hover{background:var(--card);color:var(--text)}#go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#go svg{margin-top:-3px;width:18px;height:18px}body.chat #go{display:none}body:not(.chat) #go{order:3}
-#ex{margin-top:20px;min-height:214px}
-#tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 17px 0 14px;border-radius:99px;border:1px solid var(--line);font-size:16px;color:var(--text2);transition:background .15s,color .15s}
-#tabs button span{line-height:1;padding-top:3px}#tabs button:hover{background:var(--card);color:var(--text)}#tabs [aria-expanded=true]{background:var(--card);color:var(--text);border-color:var(--card);font-weight:600}
-#qs{margin:12px auto 0;max-width:560px;animation:in .25s both}
-#qs button{display:grid;grid-template-columns:1fr 20px;gap:12px;align-items:center;width:100%;min-height:48px;padding:8px 14px;text-align:left;line-height:1.3;color:var(--text);border-top:1px solid var(--line)}#qs button:first-child{border-top:0}
-#qs svg{width:18px;height:18px;color:var(--text3)}#qs button:hover,#qs button:hover svg{color:var(--link)}
-.chip{min-height:44px;padding:9px 17px 7px;border-radius:99px;background:var(--card);font-size:16px;line-height:1.25;font-weight:600;text-align:left;transition:background .15s,color .15s}
-.chip:hover{background:var(--accent);color:#fff}
-body.chat #ex{display:none}
-#note{margin:10px 8px 0;font-size:13px;line-height:1.35;color:var(--text3);text-align:center;text-wrap:balance}
-body:not(.chat) #note{position:fixed;left:0;right:var(--side);bottom:max(14px,env(safe-area-inset-bottom));margin:0}
-@media(max-height:560px){body:not(.chat) #note{position:static;margin-top:12px}}
-#qs span{padding-top:3px}
-@media(max-width:560px){#ex{min-height:286px}}@media(max-width:420px){#tabs button{padding:0 14px 0 12px;gap:7px}}
-}</style>
-<div id="dock">
-  <button id="down" type="button" aria-label="До кінця розмови" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 19.25V5.6M6.2 10.9C8.6 9.5 10.6 7.6 12 5.2c1.4 2.4 3.4 4.3 5.8 5.7"/></svg></button>
-  <ul id="sug" hidden></ul>
-  <form id="f">
-    <textarea id="q" rows="1" aria-label="Ваше запитання" placeholder="Що хочете дізнатися?" autocomplete="off" enterkeyhint="send"></textarea>
-    <button id="wide" type="button" aria-pressed="false" aria-label="Розширений пошук" title="Розширений пошук"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 0 0-6 0v1a4 4 0 0 0-2.5 6.5A4 4 0 0 0 6 19a3 3 0 0 0 6 0V5ZM6 6q0 2 2 2m-4.5 4.5L5 12m7 2q-4-1-4 2"/><path d="M12 5a3 3 0 0 0-6 0v1a4 4 0 0 0-2.5 6.5A4 4 0 0 0 6 19a3 3 0 0 0 6 0V5ZM6 6q0 2 2 2m-4.5 4.5L5 12m7 2q-4-1-4 2" transform="matrix(-1 0 0 1 24 0)"/></svg><span>Розширений<em> пошук</em></span></button>
-    <button id="mic" title="Надиктувати запитання" class="rb" type="button" aria-label="Надиктувати запитання"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.9" y="3" width="6.2" height="11.4" rx="3.1"/><path d="M5.5 11.6c.3 3.9 2.7 6.2 6.5 6.2s6.2-2.3 6.5-6.2M12 17.9v3"/></svg><i></i><i></i><i></i></button>
-    <button id="send" class="rb" type="submit" aria-label="Надіслати" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.25V5.6M6.2 10.9C8.6 9.5 10.6 7.6 12 5.2c1.4 2.4 3.4 4.3 5.8 5.7"/></svg></button>
-  </form>
-  <p id="hint" role="status" hidden></p>
-  <button id="go" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5v4h4"/><path d="M4.7 8.9A8.2 8.2 0 1 1 3.8 12.7"/><path d="M12 8.1v4.2c.8.9 1.7 1.5 2.8 1.9"/></svg><span></span></button>
-  <div id="quick"><button>Яка мета ІМІ?</button><button>Які критерії Мапи?</button><button>Хто зараз у Білому списку?</button></div>
-  <div id="ex"></div>
-  <p id="note">Redagalus може помилятися</p>
-</div>
-  <button id="more" type="button" aria-expanded="false" aria-controls="sheet"><span>Про Redagalus</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 9.7c2.2 1.2 4 2.7 5.4 4.7 1.4-2 3.2-3.5 5.4-4.7"/></svg></button>
-</div>
-<section id="about" aria-labelledby="aboutTitle">
-  <div id="sheet" inert>
-    <div class="bar"><button id="backUp" type="button" aria-label="Повернутися до пошуку" title="Повернутися до пошуку"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(180 12 12)" d="M12 19.25V5.6M6.2 10.9C8.6 9.5 10.6 7.6 12 5.2c1.4 2.4 3.4 4.3 5.8 5.7"/></svg></button></div>
-    <div class="intro">
-      <div><h2 id="aboutTitle">Про Redagalus</h2>
-        <p>Інститут масової інформації створив цей довідник, щоб ви могли швидко знайти відповіді на запитання про українські медіа, свободу слова та безпеку журналістів.</p>
-        <a class="pill" href="https://imi.org.ua/" target="_blank" rel="noopener"><span>Сайт ІМІ</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.3 16.7 16.5 7.5M9.2 7.3c2.6.6 5.1.6 7.5-.1-.7 2.4-.7 4.9-.1 7.5"/></svg></a>
-      </div>
-      <div id="faq">
-        <div role="tablist" aria-label="Довідка"><b aria-hidden="true"></b><button role="tab" id="t0" aria-controls="f0" aria-selected="true">Пошук</button><button role="tab" id="t1" aria-controls="f1" aria-selected="false" tabindex="-1">Чати</button><button role="tab" id="t2" aria-controls="f2" aria-selected="false" tabindex="-1">Джерела</button></div>
-        <div class="stack">
-          <div role="tabpanel" id="f0" aria-labelledby="t0" class="on"><h3>Як працює пошук</h3><p>Поставте запитання своїми словами або продиктуйте його. «Розширений пошук» переглядає більше тем і статей, тож думає трохи довше.</p></div>
-          <div role="tabpanel" id="f1" aria-labelledby="t1" inert><h3>Де зберігаються чати</h3><p>Лише у вашому браузері, ми їх не бачимо. Щоб знайти чи видалити розмову, відкрийте «Чати» у верхньому лівому куті.</p></div>
-          <div role="tabpanel" id="f2" aria-labelledby="t2" inert><h3>Звідки відповіді</h3><p>З матеріалів imi.org.ua. Спитайте «звідки це?», і побачите уривок із посиланням. Це прототип, тож важливе перевіряйте за першоджерелом.</p></div>
+  <section id="about" aria-labelledby="aboutTitle" hidden>
+    <div class="ab">
+      <section class="hero2">
+        <div class="tx">
+          <h2 id="aboutTitle">Про Redagalus</h2>
+          <p>Цифровий асистент ІМІ – спеціалізована розмовна система знань про українські медіа. Він допомагає швидко знайти відповіді про свободу слова, стандарти журналістики та безпеку журналістів.</p>
+          <div class="tags"><button type="button">Мапа рекомендованих медіа</button><button type="button">Білий список</button><button type="button">Барометр свободи слова</button><button type="button">Злочини проти медіа</button><button type="button">Стандарти журналістики</button><button type="button">Юридичні питання</button></div>
+          <div class="btns"><button class="pill white" id="askb" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg><span>Поставити запитання</span></button><a class="pill ghost" href="https://imi.org.ua/" target="_blank" rel="noopener"><span>Сайт ІМІ</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a></div>
         </div>
+        <div class="orb" aria-hidden="true"><div class="ring"><span class="rg-ring"></span><span class="rg-ring r2"></span><span class="rg-ring r3"></span><div class="disc"><svg class="bot big" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg></div></div></div>
+      </section>
+      <div class="cards3">
+        <div><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg></span><h3>Як працює пошук</h3><p>Поставте запитання своїми словами або продиктуйте його. «Розширений пошук» переглядає більше тем і статей, тож думає трохи довше</p></div>
+        <div><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg></span><h3>Де зберігаються чати</h3><p>Лише у вашому браузері, ми їх не бачимо. Щоб знайти чи видалити розмову, відкрийте бічну панель з чатами</p></div>
+        <div><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" /><path d="M16 13h2" /><path d="M16 9h2" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /><path d="M6 13h2" /><path d="M6 9h2" /></svg></span><h3>Звідки відповіді</h3><p>З матеріалів imi.org.ua. Спитайте «звідки це?», і побачите уривок із посиланням. Важливе перевіряйте за першоджерелом</p></div>
       </div>
     </div>
-    <canvas id="word" class="hover-word" data-text="Redagalus" role="img"></canvas>
+  </section>
+
+  <section id="check" aria-label="Перевір своє медіа" hidden>
+    <div id="cb"><b>Перевір своє медіа</b><span id="cc"></span><button class="rnd" id="cx" type="button" aria-label="Закрити тест"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button></div>
+    <div id="bar" role="progressbar" aria-label="Пройдено запитань" aria-valuemin="0"><i></i></div>
+    <div id="cv"></div>
+    <div id="cn"></div>
+  </section>
+
+  <div id="dock">
+    <button id="down" type="button" aria-label="До кінця розмови" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg></button>
+    <ul id="sug" hidden></ul>
+    <div class="shell">
+      <form id="f">
+        <textarea id="q" rows="1" aria-label="Ваше запитання" placeholder="Що хочете дізнатися?" autocomplete="off" enterkeyhint="send"></textarea>
+        <div class="tools">
+          <button id="wide" type="button" aria-pressed="false" aria-label="Розширений пошук" title="Розширений пошук"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1" /><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5" /><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5" /></svg><span>Розширений<em> пошук</em></span></button>
+          <span class="grow"></span>
+          <button id="mic" title="Надиктувати запитання" class="rb" type="button" aria-label="Надиктувати запитання"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></svg><i></i><i></i><i></i></button>
+          <button id="send" class="rb" type="submit" aria-label="Надіслати" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button>
+        </div>
+      </form>
+      <div id="quick"><span class="ql"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></svg><span>Швидкі запитання</span></span><div class="qb"></div></div>
+    </div>
+    <p id="hint" role="status" hidden></p>
+    <button id="go" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg><span></span></button>
+    <div id="cards">
+      <button type="button" data-q="Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0" /><path d="M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197" /><circle cx="12" cy="8" r="2" /></svg></span><span class="tx"><b>Мапа медіа</b><small>Які критерії, щоб редакція потрапила на Мапу рекомендованих медіа</small><small class="m">Критерії, щоб потрапити на Мапу</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
+      <button type="button" data-q="Що змінилося у свободі слова за 2026 рік і де найбільше порушень?"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg></span><span class="tx"><b>Барометр</b><small>Що змінилося у свободі слова за 2026 рік і де найбільше порушень</small><small class="m">Що змінилося у свободі слова за 2026 рік</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
+      <button type="button" data-check="1"><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></svg></span><span class="tx"><b>Перевір своє медіа</b><small>Чи відповідає ваше медіа стандартам прозорості та етики</small><small class="m">Чи відповідає медіа стандартам</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button>
+    </div>
+    <div id="ex" hidden></div>
+    <p id="note">Redagalus може помилятися<span class="lg">. Важливе перевіряйте за першоджерелом</span></p>
   </div>
-</section>
+  <p id="hfoot">Цифровий асистент Інституту масової інформації для журналістів і медіа. <button type="button" id="hab">Про Redagalus</button></p>
 </div>
+<div id="toast" role="status" hidden></div>
 
-
-<style>@layer base{
-.ask{align-self:flex-end;max-width:min(86%,560px);display:flex;flex-direction:column;align-items:flex-end;margin-top:34px}.ask:first-child,.from+.ask{margin-top:0}
-.u{background:var(--ask);color:var(--text);border-radius:22px 22px 6px 22px;padding:11px 17px 8px;overflow-wrap:anywhere;white-space:pre-wrap}
-.ask .act{margin:2px -4px 0 0}
-.a{margin-top:12px}
-.a h2{font-size:23px;line-height:1.2;margin-bottom:9px}
-.from{margin:0 0 26px;padding:13px 16px 10px;border-radius:18px;background:var(--tint);font-size:15px;line-height:1.4}
-.a p{margin:0 0 12px;max-width:66ch}.a>h3{font:700 18.500px/1.3 Overpass,sans-serif;margin:24px 0 7px}
-.a .lead{font-size:18px}.tel{white-space:nowrap;color:var(--link);font-weight:600;text-decoration:none}
-.a ul.l,.a ol{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:9px;max-width:66ch}
-.a ul.l li{position:relative;padding-left:22px}.a ul.l li::before{content:"";position:absolute;left:2px;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--accent)}
-.a ol{counter-reset:n}.a ol li{display:grid;grid-template-columns:28px 1fr;gap:12px}
-.a ol li::before{counter-increment:n;content:counter(n);width:28px;height:28px;margin-top:-2px;border-radius:50%;background:var(--tint);color:var(--link);font-weight:700;font-size:15px;line-height:28px;padding-top:1px;text-align:center}
-.names{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
-.names span{background:var(--soft);border-radius:99px;padding:7px 14px 5px;font-size:15px;line-height:1.3;font-weight:600}.names .on{background:var(--accent);color:#fff}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:2px 0 14px}
-.tiles div{background:var(--soft);border-radius:22px;padding:16px 16px 12px;font-size:14px;line-height:1.25;color:var(--text2)}.tiles div:first-child{background:var(--accent);color:#fff}
-.tiles b{display:block;font:700 32px/1 "KyivType Sans",Overpass,sans-serif;letter-spacing:-.03em;color:var(--text);margin-bottom:6px}.tiles div:first-child b{color:#fff}
-.bars{margin:4px 0 16px;display:grid;gap:7px}
-.bars .r{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;font-size:15px}
-.grow .r{grid-template-columns:minmax(104px,auto) 1fr}.grow .r>span{line-height:1.2}
-.bars .r>span{line-height:1;padding-top:3px}.bars .t{display:flex;align-items:center;gap:8px}.bars .b{display:flex;height:24px;border-radius:12px;overflow:hidden;gap:2px;flex:none}.bars .b i{background:var(--accent)}.bars .b i.ru{background:var(--fiery)}.bars b{line-height:1;padding-top:3px}
-.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--text2);margin-top:4px}.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}
-.face{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--tint);color:var(--link);display:grid;place-items:center;font:700 16px/1 "KyivType Sans",Overpass,sans-serif}.face img{width:100%;height:100%;object-fit:cover;display:block}
-.who{display:flex;align-items:center;gap:16px;margin:2px 0 14px}.who .face{width:76px;height:76px;font-size:26px}.a .who h2{margin:0}.a .who p{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--text2)}
-.crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 12px;margin:4px 0 8px}.crew button{display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;border-radius:18px;padding:7px 8px 7px 0;color:inherit;font:inherit;cursor:pointer;min-height:58px}.crew button:hover b{color:var(--link)}.crew b{display:block;font-weight:600;font-size:16px;line-height:1.25}.crew small{display:block;font-size:14px;line-height:1.25;color:var(--text2);margin-top:1px}
-.doc{background:var(--soft);border-radius:24px;padding:18px 18px 8px;margin:16px 0 0}
-.doc blockquote{margin:0 0 12px;font:700 20px/1.3 "KyivType Sans",Overpass,sans-serif;letter-spacing:-.01em;text-wrap:pretty}.doc blockquote small{display:block;font:400 15px/1.35 Overpass,sans-serif;letter-spacing:0;color:var(--text2);margin-top:7px}
-.a .doc p{font-size:16px;margin:0 0 8px;color:var(--text2)}.doc a{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--text);text-decoration:none;font-weight:600;font-size:16px}.doc a:hover span{color:var(--link)}.doc a span{flex:1;line-height:1;padding-top:3px}.doc a>svg.i:last-child{width:16px;height:16px;color:var(--link)}
-svg.fav{height:22px;width:auto;flex:none}svg.fav.i{width:22px;color:var(--text2)}
-.doc+.src{margin-top:8px}
-.found{background:var(--soft);border-radius:24px;padding:18px 18px 8px;margin:14px 0 0}.found>small{display:block;font-size:14px;line-height:1.35;color:var(--text2)}.a .found h3{margin:4px 0 8px;font-size:18px;line-height:1.3;text-wrap:balance}.found h3 a{color:var(--text);text-decoration:none}.found h3 a:hover{color:var(--link)}.a .found p{margin:0 0 10px;text-wrap:pretty}.a .found .gone{color:var(--text2);font-size:15px}.found>div{display:flex;align-items:center;border-top:1px solid var(--line);margin-top:12px}.found>div a{flex:1;min-width:0;margin-right:8px;display:flex;align-items:center;gap:12px;min-height:48px;color:var(--text);font-size:15px;font-weight:600;text-decoration:none}.found>div a:hover{color:var(--link)}.found>div a>span{flex:1;padding-top:2px}.found>div a>svg.i:last-child{width:16px;height:16px;flex:none;color:var(--link)}
-.cite{background:var(--soft);border-radius:24px;padding:18px 18px 8px;margin:14px 0 0}.cite blockquote{margin:0 0 8px;text-wrap:pretty}.cite blockquote small{display:block;font-size:15px;line-height:1.4;color:var(--text2);margin-top:8px}.cite a{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 0;color:var(--text);text-decoration:none;border-top:1px solid var(--line)}.cite a>span{flex:1;min-width:0}.cite b{display:block;font-size:15px;line-height:1.3}.cite a small{display:block;font-size:14px;line-height:1.35;color:var(--text2);margin-top:2px}.cite a:hover b{color:var(--link)}.cite a>svg.i:last-child{width:16px;height:16px;flex:none;color:var(--link)}
-.src{margin:18px 0 0;border-top:1px solid var(--line)}
-.src a{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 2px 6px;color:inherit;text-decoration:none;line-height:1.3;border-bottom:1px solid var(--line)}
-.src a>span{flex:1}.src b{font-weight:600;font-size:15.500px;display:block}.src small{font-size:14px;color:var(--text3);display:block;margin-top:1px}.src a:hover b{color:var(--link)}.src a>svg:last-child{width:16px;height:16px;color:var(--text3)}.src a>svg.fav{height:20px;width:28px}
-.act{display:flex;flex-wrap:wrap;align-items:center;margin:10px 0 0 -11px;color:var(--text3)}
-.act button{height:40px;min-width:40px;padding:0;border-radius:12px;display:grid;place-items:center;font-size:15px;font-weight:600;transition:background .15s,color .15s}@media(hover:hover){.act button:hover{background:var(--hover);color:var(--text)}}
-.act button.t{padding:3px 11px 0;color:var(--text2)}.act svg{width:19px;height:19px}.act .sep{width:1px;height:18px;background:var(--line);margin:0 5px}
-.act [aria-pressed=true]{color:var(--link)}.act .dn svg{transform:rotate(180deg)}
-@media(pointer:coarse){.act button{height:44px;min-width:42px}}
-@media(hover:hover){.ask+.a,.ask+.load{margin-top:-10px}.ask .act{opacity:0;transition:opacity .15s}.ask:hover .act,.ask .act:focus-within{opacity:1}}
-.why{margin:8px 0 0;font-size:15px;color:var(--text2);animation:in .2s both}.why div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.why button{min-height:40px;padding:3px 14px 0;border-radius:12px;border:1px solid var(--line);font-size:15px}.why button:hover{border-color:var(--accent);color:var(--link)}
-.next{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.next .chip{background:none;border:1px solid var(--line);font-weight:400;border-radius:16px;min-height:44px;padding:9px 15px 6px}.next .chip:hover{background:var(--tint);border-color:var(--tint);color:var(--link)}
-.load.deep{align-items:center;gap:7px;padding:20px 2px 14px;max-width:100%;text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}.load.deep i{width:9px;height:9px;flex:none}.load.deep span{display:block;margin-left:7px;font-size:17px;line-height:1.3;padding-top:2px;animation:say .32s cubic-bezier(.2,.8,.2,1)}@keyframes say{from{opacity:0;transform:translateY(9px)}}
-.badge{display:inline-flex;align-items:center;min-height:28px;border-radius:99px;background:var(--tint);color:var(--link);font-weight:600;font-size:14px;line-height:1.2;padding:5px 12px 3px;margin:0 0 12px}
-.also{margin:20px 0 0}.a .also h3{font:600 16px/1.3 Overpass,sans-serif;margin:0 0 4px}.also button{display:grid;grid-template-columns:1fr 20px;gap:2px 12px;align-items:center;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line);min-height:52px}.also h3+button{border-top:0}.also b{font-weight:600;font-size:16px;line-height:1.3;color:var(--link)}.also small{grid-column:1;font-size:15px;line-height:1.4;color:var(--text2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.also svg{width:18px;height:18px;color:var(--link);grid-row:1/span 2;grid-column:2}
-.offer{margin:18px 0 0!important}.a>p:last-child{margin-bottom:0!important}
-.looked{font-size:14px!important;line-height:1.4!important;color:var(--text3);margin:14px 0 0!important}
-.load{align-self:flex-start;display:flex;gap:7px;padding:22px 2px 14px}.load i{width:11px;height:11px;border-radius:50%;background:var(--accent);animation:hop .5s ease-in-out infinite alternate}.load i:nth-child(2){animation-delay:.15s}.load i:nth-child(3){animation-delay:.3s}
-@keyframes hop{to{transform:translateY(-6px)}}
-@keyframes in{from{opacity:0}}
-.live .w{animation:in .25s both}.live .bl{animation:in .35s both}
-}</style>
-
-<style>@layer base{
-body.check{background:var(--bg)}body.check header,body.check #main,body.check #dock{display:none}body.check::after{display:none!important}
-#check{flex:1;min-height:0;display:flex;flex-direction:column;width:min(100% - 32px,640px);margin:0 auto}
-#cb{flex:none;display:flex;align-items:center;gap:12px;padding:12px 0 10px}
-#cb b{flex:1;font-size:16px;font-weight:600;padding-top:3px}#cb span{font-size:15px;color:var(--text2);padding-top:3px}
-.rnd{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;padding:0;flex:none}.rnd:hover{background:var(--tint)}
-#bar{flex:none;height:6px;border-radius:9px;background:#dde2f0;overflow:hidden}#bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--accent);transition:width .35s cubic-bezier(.2,.8,.2,1)}
-#cv{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:clamp(22px,5vh,48px) 2px 24px;margin:0 -2px;scrollbar-width:thin}
-#cv h1,#cv h2{font-size:clamp(27px,6.6vw,36px);line-height:1.14;outline:0}
-#cv .g{color:var(--link);font-weight:600;font-size:16px;margin:0 0 8px}
-#cv .h{color:var(--text2);margin:12px 0 22px;max-width:56ch}
-.opt{display:grid;gap:8px}
-.opt button{display:grid;grid-template-columns:1fr 24px;gap:12px;align-items:center;min-height:58px;padding:12px 16px 12px 20px;border-radius:24px;background:var(--card);text-align:left;line-height:1.3;font-weight:600;border:2px solid transparent;transition:border-color .12s}
-.opt button:hover{border-color:var(--line)}.opt [aria-checked=true]{border-color:var(--accent)!important}.opt button span{padding-top:2px}
-.opt i{width:24px;height:24px;border-radius:50%;border:2px solid var(--text3);display:grid;place-items:center}.opt [role=checkbox] i{border-radius:8px}
-.opt [aria-checked=true] i{background:var(--accent);border-color:var(--accent);color:#fff}.opt i svg{width:14px;height:14px;opacity:0}.opt [aria-checked=true] i svg{opacity:1}
-.fld{margin-top:18px}.fld label{display:block;font-weight:600;font-size:16px;margin:0 0 8px 4px}
-.fld input{width:100%;height:54px;border-radius:27px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;padding:4px 20px 0}.fld input::placeholder{color:var(--text3);opacity:1}
-.fld input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.fld small{display:block;font-size:14px;color:var(--text2);margin:7px 4px 0}.fld small.bad{color:#b23a27}
-.num{background:var(--card);border-radius:30px;padding:24px 20px 26px;text-align:center}
-.num .n{display:flex;align-items:center;justify-content:space-between;gap:12px}.num .n b{font:700 72px/1 "KyivType Sans",Overpass,sans-serif;letter-spacing:-.03em}.num .n small{display:block;font:400 16px/1.3 Overpass,sans-serif;letter-spacing:0;color:var(--text2);margin-top:4px}
-.num .rnd{width:56px;height:56px;background:var(--soft)}.num .rnd svg{width:24px;height:24px}.num .rnd:disabled{opacity:.35;cursor:default}
-.num input{width:100%;accent-color:var(--accent);height:32px;margin:18px 0 0}
-#cn{flex:none;display:flex;gap:10px;align-items:center;padding:10px 0 max(14px,env(safe-area-inset-bottom))}
-.pri{flex:1;min-height:54px;border-radius:99px;background:var(--accent);color:#fff;font-weight:700;padding:4px 24px 0}.pri:hover{background:var(--press)}.pri:disabled{background:#dde2f0;color:var(--text3);cursor:default}
-.sec{min-height:54px;border-radius:99px;padding:4px 18px 0;font-weight:600;color:var(--text2)}.sec:hover{background:var(--card);color:var(--text)}
-.sum{display:flex;gap:8px;margin:22px 0 6px}.sum div{flex:1;border-radius:24px;padding:16px 14px 12px;background:var(--card);font-size:15px;line-height:1.2}.sum b{display:block;font:700 34px/1 "KyivType Sans",Overpass,sans-serif;margin-bottom:6px}
-.sum .stop{background:var(--fiery);color:#fff}.sum .fix{background:#f8c828;color:#222}.sum .ok{background:#017e5e;color:#fff}
-#cv h3{font:700 20px/1.2 "KyivType Sans",Overpass,sans-serif;margin:28px 0 10px}
-.ri{background:var(--card);border-radius:24px;padding:16px 20px 14px;margin-bottom:8px}.ri b{display:block;font-weight:700}.ri p{margin:3px 0 0;color:var(--text2)}.ri a{color:var(--link);overflow-wrap:anywhere;font-size:15px}.ri button{min-height:44px;padding:6px 0 0;margin-bottom:-6px;color:var(--link);font-weight:600;text-align:left}
-details.ri summary{cursor:pointer;font-weight:700;min-height:30px;padding-top:4px}details.ri ul{margin:8px 0 4px;padding-left:20px;color:var(--text2)}
-#cv .fine{font-size:15px;color:var(--text2);margin:22px 4px 0}#cv .fine a{color:var(--link)}
-.cta{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;min-height:60px;border-radius:24px;background:var(--accent);color:#fff;text-align:left;padding:10px 18px;line-height:1.25}.cta:hover{background:var(--press)}.cta b{display:block;font-weight:700}.cta span{flex:1;padding-top:3px}.cta small{font-size:14px}
-@media(max-width:520px){.sum{display:grid;grid-template-columns:1fr 1fr}.pri{padding-inline:10px;white-space:nowrap}}
-.num .n.idle b{color:var(--text3)}
-}</style>
-<section id="check" aria-label="Перевір своє медіа" hidden>
-  <div id="cb"><b>Перевір своє медіа</b><span id="cc"></span><button class="rnd" id="cx" type="button" aria-label="Закрити тест"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.9 6.9 10.2 10.2M17.1 6.9 6.9 17.1"/></svg></button></div>
-  <div id="bar" role="progressbar" aria-label="Пройдено запитань" aria-valuemin="0"><i></i></div>
-  <div id="cv"></div>
-  <div id="cn"></div>
-</section>
-
-<script src="icons.js?v=20261222d"></script>
-<script src="kb.js?v=20261222d"></script>
-<script src="answers.js?v=20261222d"></script>
-<script src="questions.js?v=20261222d"></script>
-<script src="people.js?v=20261222d"></script>
-<script src="media.js?v=20261222d"></script>
-<script src="think.js?v=20261222d"></script>
-<script src="persona.js?v=20261222d"></script>
-<script src="talk.js?v=20261222d"></script>
-<script src="life.js?v=20261222d"></script>
-<script src="world.js?v=20261222d"></script>
-<script src="guess.js?v=20261222d"></script>
-<script src="talkback.js?v=20261222d"></script>
-<script src="imi.js?v=20261222d"></script>
-<script src="rights.js?v=20261222d"></script>
-<script src="team.js?v=20261222d"></script>
-<script src="thread.js?v=20261222d"></script>
-<script src="network.js?v=20261222d"></script>
-<script src="regdata.js?v=20261222d"></script>
-<script src="registry.js?v=20261222d"></script>
-<script src="engine.js?v=20261222d"></script>
-<script src="voice/voice.js?v=20261222d"></script>
-<script src="archive.js?v=20261222d"></script>
-<script src="find.js?v=20261222d"></script>
-<script src="proof.js?v=20261222d"></script>
-<script src="check.js?v=20261222d"></script>
-<script src="chats.js?v=20261222d"></script>
+<script src="icons.js?v=20261223a"></script>
+<script src="kb.js?v=20261223a"></script>
+<script src="answers.js?v=20261223a"></script>
+<script src="questions.js?v=20261223a"></script>
+<script src="people.js?v=20261223a"></script>
+<script src="media.js?v=20261223a"></script>
+<script src="think.js?v=20261223a"></script>
+<script src="persona.js?v=20261223a"></script>
+<script src="talk.js?v=20261223a"></script>
+<script src="life.js?v=20261223a"></script>
+<script src="world.js?v=20261223a"></script>
+<script src="guess.js?v=20261223a"></script>
+<script src="talkback.js?v=20261223a"></script>
+<script src="imi.js?v=20261223a"></script>
+<script src="rights.js?v=20261223a"></script>
+<script src="team.js?v=20261223a"></script>
+<script src="thread.js?v=20261223a"></script>
+<script src="network.js?v=20261223a"></script>
+<script src="regdata.js?v=20261223a"></script>
+<script src="registry.js?v=20261223a"></script>
+<script src="engine.js?v=20261223a"></script>
+<script src="voice/voice.js?v=20261223a"></script>
+<script src="archive.js?v=20261223a"></script>
+<script src="find.js?v=20261223a"></script>
+<script src="proof.js?v=20261223a"></script>
+<script src="check.js?v=20261223a"></script>
+<script src="pipeline.js?v=20261223a"></script>
+<script src="chats.js?v=20261223a"></script>
 <script>
 {
 const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
@@ -330,7 +177,9 @@ const rich = (e, txt) => { txt.split(TEL).forEach(p => { if (TEL.test(p)) { cons
 const ICON = icon('out');
 // значок сайту: знак ІМІ для imi.org.ua, глобус для решти
 const site = href => new URL(href).hostname.replace(/^www\./, '');
-const fav = href => { const v = /(^|\.)imi\.org\.ua$/.test(site(href)) ? document.querySelector('svg.sign').cloneNode(true) : new DOMParser().parseFromString(icon('globe').replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml').documentElement; v.classList.remove('sign'); v.classList.add('fav'); v.removeAttribute('role'); v.removeAttribute('aria-label'); v.setAttribute('aria-hidden', 'true'); return v; };
+const fav = href => { const v = el('span', /(^|\.)imi\.org\.ua$/.test(site(href)) ? 'imi' : 'globe'); v.setAttribute('aria-hidden', 'true'); if (v.className === 'imi') v.append(el('span', '', 'ІМІ')); else v.innerHTML = icon('globe'); return v; };
+// рядок джерела: знак, адреса і назва
+const srcRow = (href, t, tag) => { const l = el(tag || 'a', 'sh'); if (!tag) { l.href = href; l.target = '_blank'; l.rel = 'noopener'; } l.append(fav(href), el('b', '', site(href))); if (t) l.append(el('small', '', t)); return l; };
 const THEMES = { // теми під полем і запитання, які вони відкривають
   'Білий список': ['Як потрапити до Білого списку?', 'Хто зараз у Білому списку?', 'Які критерії Білого списку?'],
   'Мапа медіа': ['Як потрапити на Мапу рекомендованих медіа?', 'Які критерії Мапи?', 'Через що медіа не беруть на Мапу?'],
@@ -354,8 +203,9 @@ const face = p => { const f = el('span', 'face'); if (p.photo) { const i = el('i
 const when = d => new Date(d + 'T12:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року');
 const plural = n => n % 10 === 1 && n % 100 !== 11 ? 'тему' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'теми' : 'тем';
 const bare = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-function card(a, live, u) {
-  const c = el('article', 'a' + (live ? ' live' : '')); let n = 0; c.insertAdjacentHTML('beforeend', bot('av'));
+function card(a, live, u, deep) {
+  const c = el('article', 'a' + (live ? ' live' : '')); let n = 0; const head = el('div', 'ah'); head.innerHTML = bot('av'); head.append(el('b', '', 'Redagalus'));
+  if (!a.chat || deep) { const m = el('span', 'mode'); m.innerHTML = icon(deep ? 'deep' : 'zap'); m.append(el('span', '', deep ? 'Розширений пошук' : 'Швидка відповідь')); head.append(m); } c.append(head);
   const later = e => { e.classList.add('bl'); e.style.animationDelay = Math.min(n * 22, 900) + 'ms'; n += 6; return e; };
   if (a.title && bare(a.title) !== bare(u || '')) c.append(el('h2', '', a.title));
   if (a.badge) c.append(el('span', 'badge', a.badge));
@@ -370,26 +220,33 @@ function card(a, live, u) {
     if (b.tiles) { const d = el('div', 'tiles'); b.tiles.forEach(([t, v]) => { const x = el('div'); x.append(el('b', '', v), t); d.append(x); }); c.append(later(d)); }
     if (b.growth) { const d = el('div', 'bars grow'), mx = Math.max(...b.growth.map(x => x[1]));
       b.growth.forEach(([y, v]) => { const r = el('div', 'r'), t = el('div', 't'), bar = el('div', 'b'); bar.style.width = `calc((100% - 46px) * ${v / mx})`; const i = el('i'); i.style.flex = 1; bar.append(i); t.append(bar, el('b', '', v)); r.append(el('span', '', y), t); d.append(r); }); c.append(later(d)); }
-    if (b.doc) { const d = el('div', 'doc'), [t, , href] = SRC[b.doc.s], l = el('a'); if (b.doc.q) { const q = el('blockquote', '', '«' + b.doc.q + '»'); if (b.doc.by) q.append(el('small', '', b.doc.by)); d.append(q); }
-      d.append(el('p', '', b.doc.n)); l.href = href; l.target = '_blank'; l.rel = 'noopener'; l.title = t; l.setAttribute('aria-label', site(href) + ': ' + t); l.append(fav(href), el('span', '', site(href))); l.insertAdjacentHTML('beforeend', ICON); d.append(l); c.append(later(d)); }
+    if (b.doc) { const d = el('figure', 'doc'), [t, , href] = SRC[b.doc.s], l = srcRow(href, t); l.setAttribute('aria-label', site(href) + ': ' + t); d.append(l); if (b.doc.q) { const q = el('blockquote', '', '«' + b.doc.q + '»'); if (b.doc.by) q.append(el('small', '', b.doc.by)); d.append(q); }
+      d.append(el('p', '', b.doc.n)); c.append(later(d)); }
     if (b.cite && /^https:\/\/([\w-]+\.)*imi\.org\.ua\//.test(b.cite.u)) { const z = b.cite, d = el('figure', 'cite'), q = el('blockquote', '', z.p), l = el('a'), x = el('span'); if (z.old) q.append(el('small', '', 'Матеріал ' + z.d.slice(0, 4) + ' року. Відтоді закони для медіа змінювалися, тож звірте з юристами ІМІ.'));
-      l.href = z.u; l.target = '_blank'; l.rel = 'noopener'; x.append(el('b', '', z.t), el('small', '', site(z.u) + (z.d ? ', ' + when(z.d) : ''))); l.append(fav(z.u), x); l.insertAdjacentHTML('beforeend', ICON); d.append(q, l); c.append(later(d)); }
-    if (b.found && /^https:\/\/([\w-]+\.)*imi\.org\.ua\//.test(b.found.u)) { const z = b.found, d = el('section', 'found'), h = el('h3'), l = el('a', '', z.t), f = el('div'), g = el('a'); for (const x of [l, g]) { x.href = z.u; x.target = '_blank'; x.rel = 'noopener'; }
-      h.append(l); d.append(el('small', '', [z.l, z.d && when(z.d), z.a].filter(Boolean).join(', ')), h); z.ps.forEach(t => d.append(el('p', '', t))); if (z.off) d.append(el('p', 'gone', 'На сайті цієї сторінки зараз немає, в архіві вона збереглася.'));
-      g.append(fav(z.u), el('span', '', 'Читати на imi.org.ua')); g.insertAdjacentHTML('beforeend', ICON); f.append(g, copier(() => z.u, 'Копіювати посилання')); d.append(f); c.append(later(d)); }
+      const h = srcRow(z.u, z.t + (z.d ? ', ' + when(z.d) : '')); h.title = z.t; d.append(h, q); c.append(later(d)); }
+    if (b.found && /^https:\/\/([\w-]+\.)*imi\.org\.ua\//.test(b.found.u)) c.append(later(foundCard(b.found)));
     if (b.chart) { const d = el('div', 'bars'), Y = DATA.years, mx = Math.max(...b.chart.map(y => Y[y].t));
       b.chart.forEach(y => { const r = el('div', 'r'), t = el('div', 't'), bar = el('div', 'b'); bar.style.width = `calc((100% - 46px) * ${Y[y].t / mx})`;
         if (Y[y].ru) { const i = el('i', 'ru'); i.style.flex = Y[y].ru; bar.append(i); } const i = el('i'); i.style.flex = Y[y].ua || Y[y].t; bar.append(i); t.append(bar, el('b', '', Y[y].t)); r.append(el('span', '', y), t); d.append(r); });
       const k = el('div', 'key'); if (b.chart.some(y => Y[y].ru)) { const s = el('span', '', 'вчинила росія'); s.style.setProperty('--c', 'var(--fiery)'); k.append(s); } const s = el('span', '', b.chart.some(y => Y[y].ru) ? 'решта порушень' : 'усі порушення'); s.style.setProperty('--c', 'var(--accent)'); k.append(s); d.append(k); c.append(later(d)); }
   }
   const shown = a.blocks.map(b => b.doc && b.doc.s), src = a.src.filter(id => SRC[id] && !shown.includes(id));
-  if (src.length) { const d = el('div', 'src'); src.forEach(id => { const [t, w, href] = SRC[id], l = el('a'), x = el('span'); l.href = href; l.target = '_blank'; l.rel = 'noopener'; l.title = w; x.append(el('b', '', t), el('small', '', site(href))); l.append(fav(href), x); l.insertAdjacentHTML('beforeend', ICON); d.append(l); }); c.append(later(d)); }
+  if (src.length) { const d = el('div', 'src'); src.forEach(id => { const [t, w, href] = SRC[id], l = srcRow(href, t); l.className = ''; l.title = w; d.append(l); }); c.append(later(d)); }
   if (a.also && a.also.length) { const d = el('div', 'also'); d.append(el('h3', '', 'Ще знайшов по темі')); a.also.forEach(x => { const b = el('button'); b.type = 'button'; b.append(el('b', '', x.t)); if (x.p) b.append(el('small', '', x.p)); b.insertAdjacentHTML('beforeend', icon('right')); b.onclick = () => send(x.q, 1); d.append(b); }); c.append(later(d)); }
   if (a.deep && a.topic) c.append(later(el('p', 'looked', `Розширений пошук: переглянув ${a.deep.t} ${plural(a.deep.t)}.`)));
   if (a.offer) c.append(later(el('p', 'offer', a.offer)));
-  if (a.cta) { const b = el('button', 'cta'); b.type = 'button'; b.innerHTML = CLIP; const s = el('span'); s.append(el('b', '', 'Перевір своє медіа'), el('small', '', '14 запитань і список, що виправити')); b.append(s); b.onclick = () => openCheck(a.site); c.append(later(b)); }
+  if (a.cta) { const b = el('button', 'cta'); b.type = 'button'; b.innerHTML = icon('check'); const s = el('span'); s.append(el('b', '', 'Перевір своє медіа'), el('small', '', '14 запитань і список, що виправити')); b.append(s); b.onclick = () => openCheck(a.site); c.append(later(b)); }
+  c.dataset.n = (a.blocks.filter(b => b.cite || b.doc).length + src.length) || '';
   return c;
 }
+const kindOf = l => l || 'Матеріал';
+function foundCard(z, link) { // однакова картка в розмові й в архіві
+  const d = el(link ? 'a' : 'section', 'found'), body = el('div', 'fb'), meta = el('div', 'meta'), h = el('h3'), t = el('a', 'fh', z.t), fa = el('div', 'fa');
+  if (link) { d.href = z.u; d.target = '_blank'; d.rel = 'noopener'; h.textContent = z.t; } else { t.href = z.u; t.target = '_blank'; t.rel = 'noopener'; h.append(t); }
+  meta.append(fav(z.u), el('b', '', site(z.u))); const k = el('span', 'kind'); k.append(el('span', '', kindOf(z.l))); meta.append(k); if (z.d) { const w = el('time', '', when(z.d)); w.dateTime = z.d; meta.append(w); } if (z.a) meta.append(el('span', 'by', z.a));
+  body.append(meta, h); (z.ps || []).forEach(x => body.append(el('p', '', x))); if (z.off) body.append(el('p', 'gone', 'На сайті цієї сторінки зараз немає, в архіві вона збереглася.'));
+  const go = el(link ? 'span' : 'a'); go.innerHTML = icon('out'); go.setAttribute('aria-hidden', link ? 'true' : 'false'); if (!link) { go.href = z.u; go.target = '_blank'; go.rel = 'noopener'; go.setAttribute('aria-label', 'Відкрити на imi.org.ua'); go.title = 'Відкрити на imi.org.ua'; } else { go.className = 'go'; }
+  fa.append(go); if (!link) fa.append(copier(() => z.u, 'Копіювати посилання')); d.append(body, fa); return d; }
 const plain = a => [a.title, ...a.blocks.flatMap(b => (b.person ? b.person.n + ', ' + b.person.r : '') || (b.people || []).map(p => p.n + ', ' + p.r).join('\n') || b.h || b.p || (b.cite ? '«' + b.cite.p + '»\n' + b.cite.t + '\n' + b.cite.u : '') || (b.found ? b.found.t + (b.found.d ? ' (' + when(b.found.d) + ')' : '') + b.found.ps.map(x => '\n' + x).join('') + '\n' + b.found.u : '') || (b.doc ? (b.doc.q ? '«' + b.doc.q + '»' + (b.doc.by ? ' ' + b.doc.by : '') + '\n' : '') + b.doc.n + '\n' + SRC[b.doc.s][2] : '') || (b.growth || []).map(x => x[0] + ': ' + x[1]).join('\n') || (b.list || b.steps || []).map((t, i) => (b.steps ? i + 1 + '. ' : '- ') + t).join('\n') || (b.chips || []).join(', ') || (b.tiles || []).map(t => t[1] + ' ' + t[0]).join(', ') || (b.chart || []).map(y => y + ': ' + DATA.years[y].t).join('\n')), ...(a.also || []).filter(x => x.p).map(x => x.t + '\n' + x.p), ...a.src.filter(s => SRC[s]).map(s => SRC[s][0] + ': ' + SRC[s][2])].filter(Boolean).join('\n\n');
 
 const COPY = icon('copy'), OKI = icon('ok');
@@ -397,81 +254,91 @@ const ico = (html, name, fn, c) => { const b = el('button', c || ''); b.type = '
 const write = async t => { try { await navigator.clipboard.writeText(t); return true; } catch {} // запасний спосіб для вбудованих браузерів
   const x = el('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.append(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} x.remove(); return ok; };
 const copier = (get, name) => ico(COPY, name, async b => { const ok = await write(get()); if (!ok) return toast('Не вдалося скопіювати'); b.innerHTML = OKI; b.setAttribute('aria-label', 'Скопійовано'); setTimeout(() => { b.innerHTML = COPY; b.setAttribute('aria-label', name); }, 1600); });
-let gone; function toast(t, act, fn) { const x = $('toast'); clearTimeout(gone); x.textContent = t; x.hidden = true; x.offsetWidth; x.hidden = false; if (act) { const b = el('button', '', act); b.type = 'button'; b.onclick = () => { x.hidden = true; fn(); }; x.append(b); } gone = setTimeout(() => x.hidden = true, act ? 6000 : 2600); }
+let gone; function toast(t, act, fn) { const x = $('toast'); clearTimeout(gone); x.textContent = ''; const k = el('span', 'ok'); k.innerHTML = icon(/^Не /.test(t) ? 'close' : 'ok'); x.append(k, el('span', '', t)); x.hidden = true; x.offsetWidth; x.hidden = false; if (act) { const b = el('button', '', act); b.type = 'button'; b.onclick = () => { x.hidden = true; fn(); }; x.append(b); } gone = setTimeout(() => x.hidden = true, act ? 6000 : 2600); }
 
 /* Репліки: запитання людини та відповідь, під кожною свої дії */
 function question_(t) {
   const d = el('div', 'ask'), r = el('div', 'act'); d.append(el('div', 'u', t.u), r);
-  r.append(copier(() => t.u, 'Копіювати запитання'), ico(icon('edit'), 'Змінити запитання', () => { q.value = t.u; size(); q.focus(); q.setSelectionRange(t.u.length, t.u.length); }));
+  r.append(copier(() => t.u, 'Копіювати'), ico(icon('edit'), 'Редагувати', () => { q.value = t.u; size(); q.focus(); q.setSelectionRange(t.u.length, t.u.length); }));
   return d;
 }
 const TENDER = /^(sos|me-(dying|care|cry|selflow|lonely|grief|friendsos))$/; // тут оцінки й поширення недоречні
 const WHY = ['Неправда', 'Не про те', 'Незрозуміло', 'Задовго', 'Замало деталей'];
 function controls(c, t) { // дії під відповіддю: у всіх однакові, в останньої ще й варіанти
   const a = t.a, last = t === turns[turns.length - 1], soft = TENDER.test(a.topic || '') || a.grave; c.querySelector('.act')?.remove(); c.querySelector('.why')?.remove();
-  const r = el('div', 'act'); r.append(copier(() => plain(t.a), 'Копіювати відповідь'));
+  const r = el('div', 'act'); r.append(copier(() => plain(t.a), 'Копіювати'));
   if (!soft) {
     const vote = v => () => { t.v = t.v === v ? 0 : v; if (t.v !== -1) delete t.w; keep(); controls(c, t); if (t.v === -1) ask(); else if (t.v) toast('Дякую! Радий, що допоміг'); };
     const ask = () => { const w = el('div', 'why', 'Що не так?'), d = el('div'); WHY.forEach(x => { const b = el('button', '', x); b.type = 'button'; b.onclick = () => { t.w = x; keep(); w.remove(); toast('Дякую, позначку збережено'); }; d.append(b); }); w.append(d); c.querySelector('.act').after(w); w.scrollIntoView({ block: 'nearest' }); };
-    const up = ico(icon('thumb'), 'Корисна відповідь', vote(1)), dn = ico(icon('thumb'), 'Невдала відповідь', vote(-1), 'dn'); up.setAttribute('aria-pressed', t.v === 1); dn.setAttribute('aria-pressed', t.v === -1);
-    r.append(up, dn, ico(icon('share'), 'Поділитися відповіддю', b => shareAnswer(t, b)));
+    const up = ico(icon('thumb'), 'Корисно', vote(1)), dn = ico(icon('thumbdn'), 'Некорисно', vote(-1), 'dn'); up.setAttribute('aria-pressed', t.v === 1); dn.setAttribute('aria-pressed', t.v === -1);
+    r.append(up, dn);
   }
   if (last) {
-    const redo = len => { const a2 = Engine.again(len); if (!a2) return; Archive.keep(a, a2); t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
-    if (a.topic && !a.chat && !/^(archive|find|proof)$/.test(a.topic)) r.append(ico(icon('redo'), 'Сказати інакше', () => redo()));
+    const redo = len => { const a2 = Pipeline.again(len, a); if (!a2) return; t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u, t.d); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
+    if (a.topic && !a.chat && !/^(archive|find|proof)$/.test(a.topic)) r.append(ico(icon('redo'), 'Інша відповідь', () => redo()));
     const add = (n, len) => { if (!r.querySelector('.sep')) r.append(el('i', 'sep')); const b = el('button', 't', n); b.type = 'button'; b.onclick = () => redo(len); r.append(b); };
     if (a.canMore) add('Докладніше', 'l');
   }
+  if (!soft) { r.insertBefore(ico(icon('share'), 'Поділитися', b => shareAnswer(t, b)), r.querySelector('.sep')); const on = Saved.has(t); const m = ico(icon('mark'), on ? 'Прибрати із збережених' : 'Зберегти відповідь', b => { const now = Saved.toggle(t, chat); if (now === null) return toast('Не вдалося зберегти: браузер не дозволяє запис. Можливо, відкрито приватне вікно або сховище переповнене'); b.setAttribute('aria-pressed', now); b.setAttribute('aria-label', now ? 'Прибрати із збережених' : 'Зберегти відповідь'); b.title = b.getAttribute('aria-label'); toast(now ? 'Відповідь збережено' : 'Прибрано із збережених'); }); m.setAttribute('aria-pressed', on); r.insertBefore(m, r.querySelector('.sep')); }
+  const nsrc = +c.dataset.n; if (nsrc && !soft) r.append(el('span', 'cnt', nsrc + ' ' + on3(nsrc, 'джерело', 'джерела', 'джерел')));
   c.append(r);
 }
-function chips(a) { log.querySelectorAll('.next').forEach(e => e.remove()); if (!a.next.length) return; const d = el('div', 'next'); a.next.forEach(n => { const b = el('button', 'chip', n); b.type = 'button'; b.onclick = () => send(n); d.append(b); }); log.append(d); }
+function chips(a) { log.querySelectorAll('.next').forEach(e => e.remove()); if (!a.next.length) return; const d = el('div', 'next'); a.next.forEach(n => { const b = el('button', 'chip'); b.type = 'button'; b.innerHTML = icon('follow'); b.append(el('span', '', n)); b.title = n; b.onclick = () => send(n); d.append(b); }); log.append(d); }
+const on3 = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
 function paint(note) { // малюємо весь чат
   log.textContent = ''; if (note) log.append(el('p', 'from', note));
-  turns.forEach(t => { let c; try { c = card(t.a, 0, t.u); } catch { c = el('article', 'a'); c.append(el('p', '', (t.a && t.a.blocks || []).map(b => b.p || '').join('\n'))); } t.el = c; log.append(question_(t), c); controls(c, t); });
-  if (turns.length) chips(turns[turns.length - 1].a); B.classList.toggle('chat', !!turns.length);
-  const m = $('main'); m.scrollTop = 1e7; far();
+  turns.forEach(t => { let c; try { c = card(t.a, 0, t.u, t.d); } catch { c = el('article', 'a'); c.append(el('p', '', (t.a && t.a.blocks || []).map(b => b.p || '').join('\n'))); } t.el = c; log.append(question_(t), c); controls(c, t); });
+  if (turns.length) chips(turns[turns.length - 1].a); B.classList.toggle('chat', !!turns.length); view('');
+  const m = $('main'); m.scrollTop = 1e7; far(); title();
 }
 
 /* Чати в цьому браузері */
 const TITLE = () => { const t = turns.find(t => !/^(hi|thx|who|me-)/.test(t.a.topic || '') && !TENDER.test(t.a.topic || '') && !t.a.grave && !Engine.crisis(t.u)) || turns.find(t => !TENDER.test(t.a.topic || '') && !t.a.grave); const s = (t ? t.u : 'Розмова').replace(/\s+/g, ' ').trim(); return s.length > 60 ? s.slice(0, 58).trim() + '…' : s[0].toUpperCase() + s.slice(1); };
 const tab = v => { try { if (v === undefined) return sessionStorage.getItem('redagalus-now'); v ? sessionStorage.setItem('redagalus-now', v) : sessionStorage.removeItem('redagalus-now'); } catch { return null; } };
-function keep() { if (!turns.length) return; chat ||= { id: Chats.id() }; if (!chat.named) chat.title = TITLE(); Chats.save({ ...chat, turns: turns.map(({ el: _, ...t }) => t), ctx: Engine.state() }); tab(chat.id); addr('#chat-' + chat.id); panel(); }
+function keep() { if (!turns.length) return; chat ||= { id: Chats.id() }; if (!chat.named) chat.title = TITLE(); Chats.save({ ...chat, turns: turns.map(({ el: _, ...t }) => t), ctx: Engine.state() }); tab(chat.id); addr('#chat-' + chat.id); panel(); title(); }
+const title = () => { const t = chat && chat.title || (turns.length ? TITLE() : ''); $('ttl').firstChild.textContent = t; $('ttl').title = t; };
 // Кожен чат має власну адресу #chat-…, головна чисту. Тому оновлення сторінки лишає людину там, де вона була, а «Назад» працює
 const addr = (h, swap) => { if (location.hash !== h) try { history[swap ? 'replaceState' : 'pushState'](null, '', location.pathname + location.search + h); } catch {} };
 const here = () => chat && turns.length ? '#chat-' + chat.id : '';
 let sharedNow = '';
-async function route() { if (busy) return setTimeout(route, 250); const h = location.hash, id = /^#chat-([\w-]+)$/.exec(h), r = /^#r=([\w-]+)$/.exec(h);
+let sharedNoSrc = false;
+async function route() { if (busy) return setTimeout(route, 250); const h = location.hash, id = /^#chat-([\w-]+)$/.exec(h), r = /^#r=([\w-]+)(~n)?$/.exec(h); sharedNoSrc = !!(r && r[2]); B.classList.toggle('nosrc', sharedNoSrc);
   if (h === '#check') return openCheck(); if (B.classList.contains('check')) closeCheck(1);
+  if (VIEWS[h]) return view(VIEWS[h], 1); if (B.classList.contains('about') || B.classList.contains('arch') || B.classList.contains('saving')) view('', 1);
   if (r) { if (sharedNow !== h || chat) { sharedNow = h; await shared(r[1]); panel(); } return; }
   if (!id) return turns.length ? fresh() : undefined; if (chat && chat.id === id[1] && turns.length) return;
   if (Chats.load(id[1])) return openChat(id[1]); addr('', 1); fresh(); toast('Цей чат зберігається в іншому браузері або його видалили'); }
 function openChat(id) { if (busy) return; const c = Chats.load(id); if (!c) { Chats.drop(id); addr('', 1); panel(); return toast('Цей чат не вдалося відкрити'); }
   stopMic(); if (B.classList.contains('check')) closeCheck(1); turns = c.turns; chat = { id: c.id, title: c.title, named: c.named }; Engine.restore(c.ctx); tab(id); addr('#chat-' + id); paint(); panel(); narrow() && side(false); }
-function fresh() { if (busy) return; turns = []; chat = null; tab(''); sharedNow = ''; addr(''); log.textContent = ''; Engine.reset(); stopMic(); if (B.classList.contains('check')) closeCheck(1); B.classList.remove('chat'); tabs.querySelector('[aria-expanded=true]')?.click(); panel(); narrow() && side(false); if (!touch) q.focus(); }
-const narrow = () => innerWidth < 1000;
-function side(v, quiet) { B.classList.toggle('side', v); ['hb', 'tb'].forEach(i => $(i).setAttribute('aria-expanded', v)); if (!narrow() && !quiet) try { localStorage.setItem('redagalus-side', v ? 1 : 0); } catch {} if (v && !quiet) $("side").focus({ preventScroll: true }); else if ($("side").contains(document.activeElement)) $(B.classList.contains("chat") ? "hb" : "tb").focus({preventScroll:true}); }
+function fresh() { if (busy) return; turns = []; chat = null; tab(''); sharedNow = ''; addr(''); log.textContent = ''; Engine.reset(); stopMic(); if (B.classList.contains('check')) closeCheck(1); B.classList.remove('chat', 'nosrc'); view(''); tabs.querySelector('[aria-expanded=true]')?.click(); panel(); title(); narrow() && side(false); if (!touch) q.focus(); }
+// від 1200 px панель стоїть поруч, вужче виїжджає поверх. Горизонтальний планшет теж тримає її поруч
+const WIDE = matchMedia('(min-width:1200px),((min-width:1024px) and (orientation:landscape) and (pointer:coarse))');
+const narrow = () => !WIDE.matches;
+const open = () => narrow() ? B.classList.contains('side') : !B.classList.contains('hide');
+function side(v, quiet) { if (narrow()) B.classList.toggle('side', v); else { B.classList.toggle('hide', !v); if (!quiet) try { localStorage.setItem('redagalus-side', v ? 1 : 0); } catch {} } $('hb').setAttribute('aria-expanded', v);
+  if (v && !quiet && narrow()) $('side').focus({ preventScroll: true }); else if (!v && $('side').contains(document.activeElement)) $('hb').focus({ preventScroll: true }); }
+WIDE.addEventListener('change', () => { B.classList.remove('side'); $('hb').setAttribute('aria-expanded', open()); });
 const groupOf = at => { const d = new Date(), z = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), day = 864e5; return at >= z ? 'Сьогодні' : at >= z - day ? 'Вчора' : at >= z - 7 * day ? 'Цього тижня' : at >= z - 30 * day ? 'Цього місяця' : 'Раніше'; };
 let menu = null; const shut = () => { if (!menu) return; menu.at.setAttribute('aria-expanded', 'false'); menu.box.remove(); menu = null; };
-function pop(at, rows, wide) { const same = menu && menu.at === at; shut(); if (same) return; const box = el('div', 'pop' + (wide ? ' wide' : '')); box.append(...rows); document.body.append(box); at.setAttribute('aria-expanded', 'true'); menu = { at, box };
-  const a = at.getBoundingClientRect(), b = box.getBoundingClientRect(); box.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, wide ? a.left + a.width / 2 - b.width / 2 : a.right - b.width)) + 'px'; box.style.top = (a.bottom + b.height + 14 > innerHeight ? Math.max(12, a.top - b.height - 6) : a.bottom + 6) + 'px'; box.querySelector('button')?.focus({ preventScroll: true }); }
+function pop(at, rows, wide, cls) { const same = menu && menu.at === at; shut(); if (same) return; const box = el('div', 'pop' + (wide && wide !== 'l' ? ' wide' : '') + (cls ? ' ' + cls : '')); box.append(...rows); document.body.append(box); at.setAttribute('aria-expanded', 'true'); menu = { at, box };
+  const a = at.getBoundingClientRect(), b = box.getBoundingClientRect(), left = cls === 'modes' || cls === 'list' || wide === 'l'; box.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, left ? a.left : wide ? a.left + a.width / 2 - b.width / 2 : a.right - b.width)) + 'px'; box.style.top = (a.bottom + b.height + 14 > innerHeight ? Math.max(12, a.top - b.height - 6) : a.bottom + 6) + 'px'; box.querySelector('button')?.focus({ preventScroll: true }); }
 addEventListener('pointerdown', e => { if (menu && !menu.box.contains(e.target) && !menu.at.contains(e.target)) shut(); }, true);
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (menu) { const a = menu.at; shut(); a.focus(); } else if (B.classList.contains('side')) { side(false); } });
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!open()) side(true); $('find').focus(); return; } if (e.key !== 'Escape') return; if (dlg) closeDlg(); else if (menu) { const a = menu.at; shut(); a.focus(); } else if (B.classList.contains('side')) { side(false); } });
 addEventListener('resize', shut);
-const item = (p, name, fn, c) => { const b = el('button', 'row ' + (c || '')); b.type = 'button'; b.innerHTML = icon(p); b.append(el('span', '', name)); b.onclick = () => { shut(); fn(); }; return b; };
+const item = (p, name, fn, c) => { const b = el('button', 'row ' + (c || '')); b.type = 'button'; b.innerHTML = p ? icon(p) : ''; b.append(el('span', '', name)); b.onclick = () => { shut(); fn(); }; return b; };
 function remove(id) { const c = Chats.load(id); Chats.drop(id); if (chat && chat.id === id) fresh(); panel(); toast('Чат видалено', c && 'Повернути', () => { Chats.back(c); panel(); }); }
 function panel() {
   const all = Chats.list(), f = Engine.fold($('find').value).trim(), l = f ? all.filter(c => Engine.fold(c.title).includes(f) || Engine.fold((Chats.load(c.id)?.turns || []).map(t => t.u).join(' ')).includes(f)) : all, box = $('cl'); box.textContent = '';
-  $('find').hidden = all.length < 7 && !f; $('wipe').hidden = !all.length; $('foot').firstChild.textContent = Chats.works ? 'Чати зберігаються лише в цьому браузері. Ми їх не бачимо.' : 'Цей браузер не дозволяє зберігати чати. Можливо, відкрито приватне вікно.';
-  if (!l.length) box.append(el('p', 'none', f ? 'Нічого не знайшов.' : 'Тут з’являться ваші розмови. Почніть із будь-якого запитання.'));
-  let g = ''; l.forEach(c => { const now = groupOf(c.at); if (now !== g) box.append(el('h3', '', g = now));
+  if (!l.length) box.append(el('p', 'none', f ? 'Нічого не знайшов.' : Chats.works ? 'Тут з’являться ваші розмови. Вони зберігаються лише в цьому браузері.' : 'Цей браузер не дозволяє зберігати чати. Можливо, відкрито приватне вікно.'));
+  let g = '', grp = box; l.forEach(c => { const now = groupOf(c.at); if (now !== g) { grp = el('div', 'grp'); grp.append(el('h3', '', g = now)); box.append(grp); }
     const d = el('div', 'ch' + (chat && chat.id === c.id ? ' on' : '')), o = el('button', 'o', c.title), m = ico(icon('dots'), 'Дії з чатом', () => pop(m, [
       item('edit', 'Перейменувати', () => { const i = el('input'); i.value = c.title; i.maxLength = 80; i.setAttribute('aria-label', 'Назва чату'); let end = 0; const ok = s => { if (end++) return; const v = i.value.trim(); if (s && v && v !== c.title) { Chats.rename(c.id, v); if (chat && chat.id === c.id) { chat.title = v; chat.named = 1; } } panel(); }; i.onblur = () => ok(1); i.onkeydown = e => { if (e.key === 'Enter') ok(1); if (e.key === 'Escape') { e.stopPropagation(); ok(0); } }; d.replaceChildren(i); i.focus(); i.select(); }),
       item('bin', 'Видалити', () => remove(c.id), 'bad')]), 'm');
-    o.type = 'button'; o.title = c.title; o.onclick = () => openChat(c.id); if (chat && chat.id === c.id) o.setAttribute('aria-current', 'true'); d.append(o, m); box.append(d); });
+    o.type = 'button'; o.title = c.title; o.onclick = () => openChat(c.id); if (chat && chat.id === c.id) o.setAttribute('aria-current', 'true'); d.append(o, m); grp.append(d); });
   const last = !turns.length && all[0]; $('go').hidden = !last; if (last) { $('go').lastElementChild.textContent = 'Продовжити: ' + last.title; $('go').onclick = () => openChat(last.id); }
 }
-$('find').oninput = panel; $('hb').onclick = $('tb').onclick = () => side(!B.classList.contains('side')); $('sx').onclick = () => side(false); $('scrim').onclick = () => side(false); $('home').onclick = $('new').onclick = $('sn').onclick = fresh;
-$('wipe').onclick = () => { const b = el('button', 'row bad', ''); b.type = 'button'; b.innerHTML = icon('bin'); b.append(el('span', '', 'Так, видалити')); b.onclick = () => { shut(); Chats.clear(); fresh(); panel(); toast('Усі чати видалено'); }; pop($('wipe'), [el('p', '', 'Видалити всі чати? Повернути їх не вийде.'), b]); };
+$('find').oninput = panel; $('hb').onclick = () => side(!open()); $('sx').onclick = () => side(false); $('scrim').onclick = () => side(false); $('home').onclick = $('mbrand').onclick = $('new').onclick = $('sn').onclick = fresh;
+const wipe = at => { const b = el('button', 'row bad', ''); b.type = 'button'; b.innerHTML = icon('bin'); b.append(el('span', '', 'Так, видалити')); b.onclick = () => { shut(); Chats.clear(); fresh(); panel(); toast('Усі чати видалено'); }; pop(at, [el('p', '', 'Видалити всі чати? Повернути їх не вийде.'), b], 1); };
 addEventListener('storage', e => { if (e.key === Chats.LIST) panel(); });
 
 /* Поділитися */
@@ -479,17 +346,125 @@ const whole = () => turns.map(t => 'Ви: ' + t.u + '\n\nRedagalus: ' + plain(t.
 const linkOf = async l => location.href.split('#')[0].split('?')[0] + '#r=' + await Chats.pack(l.slice(-40));
 const canLink = !window.claude && /^http/.test(location.protocol) && 'CompressionStream' in window;
 const sys = async d => { try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') toast('Не вдалося поділитися'); } };
-$('sh').onclick = async () => { if (!turns.length || busy) return; const url = canLink ? await linkOf(turns).catch(() => '') : '', rows = [el('h2', '', 'Поділитися розмовою')];
-  rows.push(el('p', '', url ? 'У посиланні лише запитання. Відповіді Redagalus складе наново, тож слова можуть трохи відрізнятися.' : 'Скопіюйте розмову й надішліть її куди зручно.'));
-  if (url) rows.push(item('link', 'Копіювати посилання', async () => toast(await write(url) ? 'Посилання скопійовано' : 'Не вдалося скопіювати')));
-  rows.push(item('text', 'Копіювати текст розмови', async () => toast(await write(whole()) ? 'Текст розмови скопійовано' : 'Не вдалося скопіювати')));
-  if (navigator.share) rows.push(item('share', 'Надіслати через…', () => sys(url ? { title: 'Redagalus', url } : { title: 'Redagalus', text: whole() })));
-  pop($('sh'), rows, 1); };
+/* Вікно «Поділитися розмовою»: посилання, джерела і експорт. На телефоні це нижня шторка */
+// адресу для посилань можна змінити в мета-тегу redagalus-share, коли з'явиться власний домен
+const BASE = (document.querySelector('meta[name=redagalus-share]')?.content || '').trim().replace(/\/?$/, '/');
+const shareUrl = async l => (BASE !== '/' ? BASE : location.href.split('#')[0].split('?')[0]) + '#r=' + await Chats.pack(l.slice(-40));
+let dlg = null, keepSrc = true, fmt = 'pdf';
+function closeDlg() { if (!dlg) return; const d = dlg; dlg = null; d.veil.remove(); d.from?.focus({ preventScroll: true }); }
+function openDlg(build, from) { closeDlg(); const veil = el('div', 'veil'), box = el('div', 'dlg'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.append(el('i', 'grab'));
+  veil.append(box); veil.onclick = e => { if (e.target === veil) closeDlg(); }; document.body.append(veil); dlg = { veil, from }; build(box); box.querySelector('button')?.focus({ preventScroll: true });
+  box.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('button,a,input')].filter(x => !x.disabled && x.offsetParent), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }); }
+const FMT = { pdf: ['text', 'PDF', 'Для друку й листа', 'Завантажити PDF'], md: ['md', 'Markdown', 'Для нотаток', 'Завантажити Markdown'], txt: ['copy', 'Текст', 'У буфер обміну', 'Копіювати текст'] };
+async function shareDlg(from, only) {
+  if (!turns.length || busy) return; let url = canLink ? await shareUrl(turns).catch(() => '') : ''; if (url.split('#r=')[1]?.length > 12000) url = ''; // таке довге посилання не відкриється, тоді лишається експорт
+  openDlg(box => { const h = el('div', 'dh'), hs = el('span'), x = el('button', 'x'); x.type = 'button'; x.innerHTML = icon('close'); x.setAttribute('aria-label', 'Закрити'); x.onclick = closeDlg;
+    const cut = turns.length > 40, note = only ? 'Збережіть розмову файлом або скопіюйте її текст. Це ваша копія, а не офіційний документ ІМІ.' : url ? 'За посиланням відкриються ті самі запитання, і Redagalus відповість на них наново, тож відповіді й джерела можуть трохи відрізнятися. Текст запитань видно в самому посиланні.' + (cut ? ' У посилання потраплять лише останні 40 запитань.' : '') : 'Тут посилання не працює, але розмову можна зберегти файлом або скопіювати.';
+    hs.append(el('h2', '', only ? 'Експорт чату' : 'Поділитися розмовою'), el('small', '', note)); h.append(hs, x); box.append(h);
+    box.setAttribute('aria-label', only ? 'Експорт чату' : 'Поділитися розмовою');
+    if (url && !only) { const ln = el('div', 'ln'), u = el('div', 'url'), shown = url.replace(/^https?:\/\//, ''); u.innerHTML = icon('link'); u.append(el('span', '', shown)); u.title = url;
+      const c = el('button', 'pill blue'); c.type = 'button'; c.innerHTML = icon('copy'); c.append(el('span', '', touch && innerWidth < 768 ? 'Копіювати посилання' : 'Копіювати')); c.onclick = async () => toast(await write(keepSrc ? url : url + '~n') ? 'Посилання скопійовано' : 'Не вдалося скопіювати'); ln.append(u, c); box.append(ln); }
+    const tg = el('button', 'tg'), tx = el('span'); tg.type = 'button'; tg.setAttribute('role', 'switch'); tg.setAttribute('aria-checked', keepSrc); tx.append(el('b', '', 'Показувати джерела'), el('small', '', 'Цитати й посилання на imi.org.ua залишаться в експорті й на сторінці за посиланням')); tg.append(el('span', 'sw'), tx); tg.onclick = () => { keepSrc = !keepSrc; tg.setAttribute('aria-checked', keepSrc); }; box.append(tg, el('hr'));
+    const ex = el('div'), fm = el('div', 'fmt'); ex.style.cssText = 'display:flex;flex-direction:column;gap:12px'; ex.append(el('span', 'eh', 'Експорт чату'));
+    const go = el('button', 'pill ink'); go.type = 'button'; const setGo = () => { go.innerHTML = icon(fmt === 'txt' ? 'copy' : 'save'); go.append(el('span', '', FMT[fmt][3])); fm.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.f === fmt)); };
+    for (const k in FMT) { const b = el('button'), top = el('span'), ck = el('span', 'ck'), t = el('span'); b.type = 'button'; b.dataset.f = k; b.setAttribute('role', 'radio'); top.innerHTML = icon(FMT[k][0]); ck.innerHTML = icon('ok'); top.append(ck); t.append(el('b', '', FMT[k][1]), el('small', '', FMT[k][2])); b.append(top, t); b.onclick = () => { fmt = k; setGo(); }; fm.append(b); }
+    fm.setAttribute('role', 'radiogroup'); fm.setAttribute('aria-label', 'Формат'); ex.append(fm); box.append(ex);
+    const ft = el('div', 'ft'), no = el('button', 'pill plain'); no.type = 'button'; no.append(el('span', '', 'Скасувати')); no.onclick = closeDlg; go.onclick = () => exportChat(fmt); setGo(); ft.append(no, go); box.append(ft);
+  }, from);
+}
+// текст розмови для експорту; без джерел, якщо їх вимкнули
+const clean = t => keepSrc ? t : t.split('\n').filter(l => !/https?:\/\/|imi\.org\.ua/.test(l) && !/^«.*»/.test(l)).join('\n');
+const stamp = () => 'Експорт розмови з Redagalus від ' + new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року') + '. Це копія з браузера користувача, а не офіційний документ ІМІ. Важливе перевіряйте за першоджерелом на imi.org.ua.';
+const mdOf = () => '# ' + (chat && chat.title || 'Розмова з Redagalus') + '\n\n_' + stamp() + '_\n\n' + turns.map(t => '**Ви:** ' + t.u + '\n\n**Redagalus:**\n\n' + clean(plain(t.a)).replace(/^- /gm, '- ')).join('\n\n---\n\n') + '\n\n_Redagalus може помилятися. Важливе перевіряйте за першоджерелом._\n';
+const fileName = ext => ('Redagalus ' + (chat && chat.title || 'розмова')).replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 70) + '.' + ext;
+function download(name, text, type) { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
+async function exportChat(k) {
+  if (k === 'txt') { toast(await write(stamp() + '\n\n' + clean(whole())) ? 'Текст розмови скопійовано' : 'Не вдалося скопіювати'); return closeDlg(); }
+  if (k === 'md') { download(fileName('md'), mdOf(), 'text/markdown;charset=utf-8'); closeDlg(); return toast('Файл Markdown збережено'); }
+  closeDlg(); B.classList.toggle('nosrc', !keepSrc); $('log').dataset.stamp = stamp(); const t0 = document.title; document.title = fileName('pdf').replace(/\.pdf$/, '');
+  setTimeout(() => { print(); document.title = t0; if (!sharedNoSrc) B.classList.remove('nosrc'); }, 60); }
+$('sh').onclick = () => shareDlg($('sh')); $('msh').onclick = () => shareDlg($('msh')); $('exp').onclick = () => shareDlg($('exp'), 1);
+
+/* Меню «Ще», назва чату на телефоні й перемикач режимів */
+const chatMenu = at => pop(at, [
+  ...(turns.length && !B.classList.contains('arch') ? [item('share', 'Поділитися розмовою', () => shareDlg(at)), item('save', 'Експорт чату', () => shareDlg(at, 1)),
+    item('edit', 'Перейменувати', () => { if (!chat) return; if (!open()) side(true); setTimeout(() => $('cl').querySelector('.ch.on .m')?.click(), 60); }),
+    item('bin', 'Видалити розмову', () => chat && remove(chat.id), 'bad')] : []),
+  item('mark', 'Збережені відповіді', () => view('saving')), item('info', 'Про Redagalus', () => view('about')),
+  ...(Chats.list().length ? [item('bin', 'Видалити всі чати', () => wipe(at), 'bad')] : [])]);
+$('dots').onclick = () => chatMenu($('dots')); $('ttl').onclick = () => { if (innerWidth < 768) chatMenu($('ttl')); };
+$('mode').onclick = () => { const box = el('div', 'modes'), m = B.classList.contains('arch') ? 'arch' : 'chat'; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', 'Режим');
+  const opt = (k, ico, t, d) => { const b = el('button'), tx = el('span', 'tx'), ok = el('span', 'ok'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', k === m); b.insertAdjacentHTML('beforeend', ico); tx.append(el('b', '', t), el('small', '', d)); ok.innerHTML = icon('ok'); b.append(tx, ok); b.onclick = () => { shut(); view(k === 'arch' ? 'arch' : ''); if (k === 'chat' && !touch) q.focus(); }; box.append(b); };
+  opt('chat', bot('av'), 'Redagalus', 'Розмова з поясненням, цитатами й джерелами'); opt('arch', '<span class="lb">' + icon('lib') + '</span>', 'Архів ІМІ', 'Шукає матеріали ІМІ й дає посилання з датою та коротким уривком'); pop($('mode'), [box], 0, 'modes'); };
+
+/* Екрани поверх розмови: архів, збережені відповіді, «Про Redagalus» */
+const VIEWS = { '#about': 'about', '#archive': 'arch', '#saved': 'saving' };
+function view(v, quiet) { if (B.classList.contains('check') && v) closeCheck(1); ['about', 'arch', 'saving'].forEach(c => B.classList.toggle(c, c === v)); $('about').hidden = v !== 'about'; $('arch').hidden = v !== 'arch'; $('saved').hidden = v !== 'saving';
+  $('main').hidden = !!v; $('dock').hidden = !!v; $('hfoot').hidden = !!v; $('mode').querySelector('.mt').textContent = v === 'arch' ? 'Архів ІМІ' : 'Redagalus';
+  ['hm', 'hs'].forEach(i => $(i).removeAttribute('aria-current')); if (v === 'arch') $('hm').setAttribute('aria-current', 'true'); if (v === 'saving') $('hs').setAttribute('aria-current', 'true');
+  if (!quiet) addr(v ? Object.keys(VIEWS).find(k => VIEWS[k] === v) : here() || sharedNow, 1);
+  if (v === 'arch') Arch.show(); if (v === 'saving') Saved.paint(); if (v) { const s = $(v === 'saving' ? 'saved' : v); s.scrollTop = 0; } if (narrow() && v) side(false); }
+$('more').onclick = $('hab').onclick = () => view('about'); $('askb').onclick = () => { view(''); q.focus(); };
+document.querySelectorAll('#about .tags button').forEach(b => b.onclick = () => { view(''); send(ABOUT_Q[b.textContent] || b.textContent); });
+const ABOUT_Q = { 'Мапа рекомендованих медіа': 'Що таке Мапа рекомендованих медіа?', 'Білий список': 'Що таке Білий список?', 'Барометр свободи слова': 'Що таке Барометр свободи слова?', 'Злочини проти медіа': 'Скільки злочинів проти медіа скоїла росія?', 'Стандарти журналістики': 'Які є стандарти журналістики?', 'Юридичні питання': 'Як зв’язатися з юристами ІМІ?' };
+document.querySelectorAll('#about .eye').forEach(e => e.classList.add('happy'));
+$('hm').onclick = () => view('arch'); $('hs').onclick = () => view('saving');
+
+/* Збережені відповіді: знімок запитання й відповіді, щоб він не змінювався */
+const Saved = (() => { const K = 'redagalus-saved', key = t => t.u + '\u0000' + plain(t.a).slice(0, 400);
+  const all = () => { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch { return []; } }, put = l => { try { localStorage.setItem(K, JSON.stringify(l)); return true; } catch { return false; } };
+  const has = t => all().some(x => x.k === key(t));
+  function toggle(t, c) { const l = all(), k = key(t), i = l.findIndex(x => x.k === k); if (i >= 0) l.splice(i, 1); else l.unshift({ k, u: t.u, a: JSON.parse(JSON.stringify(t.a)), d: t.d ? 1 : 0, at: Date.now(), chat: c && c.id }); return put(l) ? i < 0 : null; }
+  function paint() { const box = $('svl'), l = all(); box.textContent = ''; if (!l.length) { box.append(el('p', 'empty', 'Поки що тут порожньо. Позначте відповідь закладкою під нею, і вона з’явиться тут.')); return; }
+    l.forEach(x => { const d = el('div', 'sv'), h = el('div', 'svh'), qb = el('b', '', x.u), del = el('button', 'ic'); qb.append(el('time', '', new Date(x.at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року'))); del.type = 'button'; del.innerHTML = icon('bin'); del.setAttribute('aria-label', 'Прибрати із збережених'); del.title = 'Прибрати із збережених';
+      del.onclick = () => { if (!put(all().filter(y => y.k !== x.k))) return toast('Не вдалося змінити збережене'); paint(); toast('Прибрано із збережених'); }; h.append(qb, del); let c; try { c = card(x.a, 0, x.u, x.d); } catch { c = el('article', 'a'); }
+      const r = el('div', 'act'); r.append(copier(() => x.u + '\n\n' + plain(x.a), 'Копіювати')); if (x.chat && Chats.load(x.chat)) r.append(ico(icon('chats'), 'Відкрити розмову', () => openChat(x.chat))); c.append(r); d.append(h, c); box.append(d); }); }
+  return { has, toggle, paint }; })();
+
+/* Архів ІМІ: пошук матеріалів замість розмови. Ті самі мітки, що й у Finder: вид, рік, місяць */
+const Arch = (() => {
+  const st = { q: '', kind: '', y: 0, m: 0, order: 'new', list: [], shown: 0, busy: 0, first: 1 }, MN = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+  const KINDS = [['', 'Усі типи'], ['baro', 'Барометр'], ['baroyear', 'Підсумки барометра'], ['crimes', 'Злочини росії'], ['wl', 'Білий список'], ['map', 'Мапа медіа'], ['method', 'Методологія'], ['study', 'Дослідження'], ['law', 'Роз’яснення юристів'], ['advice', 'Поради'], ['interview', 'Інтерв’ю'], ['blog', 'Блоги'], ['news', 'Новини'], ['slapp', 'SLAPP'], ['dzhynsa', 'Джинса'], ['fakes', 'Дезінформація'], ['book', 'Посібники']];
+  const N = 8, fl = $('afl'), list = $('al'), cnt = $('acn'), now = new Date().getFullYear();
+  const chip = (label, on, fn) => { const b = el('button', on ? 'on' : ''); b.type = 'button'; b.append(el('span', '', label)); b.insertAdjacentHTML('beforeend', icon('chev')); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); b.onclick = () => fn(b); return b; };
+  const pick = (b, opts, cur, set) => pop(b, opts.map(([v, t]) => { const r = item('', t, () => { set(v); filters(); run(); }); r.querySelector('svg')?.remove(); r.setAttribute('role', 'menuitemradio'); r.setAttribute('aria-checked', v === cur); return r; }), 'l', 'list');
+  function filters() { fl.textContent = '';
+    fl.append(chip(KINDS.find(k => k[0] === st.kind)[1], !!st.kind, b => pick(b, KINDS, st.kind, v => st.kind = v)),
+      chip(st.y ? String(st.y) : 'Будь-який рік', !!st.y, b => pick(b, [[0, 'Будь-який рік'], ...Array.from({ length: now - 2002 }, (_, i) => [now - i, String(now - i)])], st.y, v => { st.y = v; if (!v) st.m = 0; })),
+      chip(st.m ? MN[st.m - 1] : 'Будь-який місяць', !!st.m, b => pick(b, [[0, 'Будь-який місяць'], ...MN.map((m, i) => [i + 1, m])], st.m, v => { st.m = v; if (v && !st.y) st.y = now; })),
+      chip(st.order === 'new' ? 'Спочатку нові' : st.order === 'old' ? 'Спочатку старі' : 'Найближчі за змістом', false, b => pick(b, [['new', 'Спочатку нові'], ['old', 'Спочатку старі'], ['rel', 'Найближчі за змістом']], st.order, v => st.order = v))); }
+  const label = x => { const k = KINDS.find(k => k[0] && x.kinds && x.kinds.includes(k[0]) && k[0] !== 'news'); return k ? k[1] : x.kinds && x.kinds.includes('news') ? 'Новина' : 'Матеріал'; };
+  async function run() {
+    if (!Archive.ready()) { list.textContent = ''; list.append(el('p', 'empty', 'Архів матеріалів зараз недоступний. Спробуйте трохи згодом.')); cnt.textContent = ''; return; }
+    const text = $('aq').value.trim(), id = ++st.busy; st.q = text; list.textContent = ''; for (let i = 0; i < 3; i++) list.append(el('div', 'skel')); cnt.textContent = 'Шукаю…';
+    let p = text ? Finder.parse('знайди ' + text) : null; if (!p) p = { text, kind: null, y: null, ys: [], m: 0, h: 0, q: 0, last: 0, region: null, rest: text ? Archive.parts.terms(Engine.fold(text)) : [] };
+    // мітки з рядка пошуку стають фільтрами, вибрані фільтри важливіші
+    if (st.first && text) { if (p.kind && !st.kind) st.kind = p.kind; if (p.y && !st.y) st.y = p.y; if (p.m && !st.m) st.m = p.m; filters(); }
+    p = { ...p, kind: st.kind || null, y: st.y || null, ys: st.y ? [st.y] : [], m: st.m || 0, h: st.m ? 0 : p.h, q: st.m ? 0 : p.q, skip: 0 };
+    const latest = !p.kind && !p.y && !p.rest.length && !p.region; if (latest) { p.y = now; p.ys = [now]; } // без запиту й фільтрів показуємо найсвіжіше
+    let out = [], fail = 0, many = 0; try { const r = await Finder.find(p); out = r.out || []; many = r.many || 0; } catch { fail = 1; } if (id !== st.busy) return;
+    if (fail) { list.textContent = ''; cnt.textContent = ''; const e = el('p', 'empty', 'Архів зараз не відповів, тож результатів не видно. Це не означає, що матеріалів немає. Спробуйте ще раз за хвилину.'); list.append(e); return; }
+    if (st.order === 'new') out.sort((a, b) => (b.d || '') > (a.d || '') ? 1 : -1); else if (st.order === 'old') out.sort((a, b) => (a.d || '') > (b.d || '') ? 1 : -1);
+    // пошук за словами віддає найближчі 60, категорія чи рік до 400 найсвіжіших, тому кажемо «показано», коли список обрізаний
+    const capped = p.rest.length ? out.length >= 40 : out.length >= 400 || many > out.length;
+    st.list = out; st.shown = 0; st.first = 0; st.gen = id; list.textContent = ''; cnt.textContent = !out.length ? '' : latest ? 'Найновіші матеріали ' + now + ' року' : (capped ? 'Показано ' + out.length + ' ' + (p.rest.length ? 'найближчих' : 'найсвіжіших') : 'Знайдено ' + out.length + ' ' + on3(out.length, 'матеріал', 'матеріали', 'матеріалів'));
+    if (!out.length) { list.append(el('p', 'empty', 'За цими словами й фільтрами нічого не знайшов. Спробуйте інший рік, тип або одне головне слово.')); return; }
+    more(); }
+  let loading = 0;
+  async function more() { if (loading) return; const gen = st.gen; loading = 1; list.querySelector('.more')?.remove(); const part = st.list.slice(st.shown, st.shown + N); st.shown += part.length;
+    // кожен уривок вантажиться окремо; якщо тим часом змінили запит, старі картки вже не домальовуємо
+    const ps = await Promise.all(part.map(x => Finder.about(x, 1).catch(() => []))); loading = 0; if (gen !== st.gen) return;
+    part.forEach((x, i) => { const u = /^http/.test(x.u) ? x.u : 'https://imi.org.ua' + x.u; list.append(foundCard({ t: Finder.tidy(x.t), d: x.d, a: x.a, l: label(x), ps: ps[i], u, off: x.off }, 1)); });
+    if (st.shown < st.list.length) { const b = el('button', 'pill box more'); b.type = 'button'; b.append(el('span', '', 'Показати ще')); b.onclick = more; list.append(b); } }
+  $('af').onsubmit = e => { e.preventDefault(); st.first = 1; st.kind = ''; st.y = 0; st.m = 0; run(); };
+  let shown = 0; return { show() { filters(); if (!shown++) { if (!$('aq').value) $('aq').value = ''; run(); } if (!touch) $('aq').focus(); }, filters, run };
+})();
+
 async function shareAnswer(t, b) { const text = t.u + '\n\n' + plain(t.a); if (navigator.share && touch) return sys({ title: 'Redagalus', text }); if (await write(text)) toast('Запитання й відповідь скопійовано'); else toast('Не вдалося скопіювати'); }
 async function shared(s) { // відкрили посилання: проходимо ті самі запитання ще раз
   let l; try { l = await Chats.unpack(s); } catch { l = []; }
   if (!l.length) { addr('', 1); toast('Посилання пошкоджене'); return false; }
-  Engine.reset(); turns = []; for (const t of l) { const last = turns[turns.length - 1], got = await Proof.reply(t.u, turns) || await Finder.reply(last && last.a.find ? t.u : Engine.refer(t.u), last && last.a); if (got) { turns.push({ ...t, a: Engine.hear(t.u, got) }); continue; } if (Archive.wants(t.u, last && last.a)) { turns.push({ ...t, a: Engine.hear(t.u, await Archive.more(last.a)) }); continue; } let a = Engine.ask(t.u); if (t.d && !a.chat) a = Engine.deep(a.asked || t.u, a) || a; if (t.n && !a.chat && a.topic && a.len !== t.n) a = Engine.again(t.n) || a; turns.push({ ...t, a: Engine.rate(await Archive.enrich(a.asked || t.u, a)) }); } chat = null;
+  turns = await Pipeline.replay(l); chat = null;
   paint('Цією розмовою з вами поділилися. Можете продовжити її тут, вона збережеться у ваших чатах після першого повідомлення.'); $('main').scrollTop = 0; return true;
 }
 const far = () => { const m = $('main'); $('down').hidden = m.scrollHeight - m.scrollTop - m.clientHeight < 260; };
@@ -497,47 +472,58 @@ $('main').addEventListener('scroll', far, { passive: true }); $('down').onclick 
 
 let busy = 0;
 // розширений пошук: вмикається кнопкою або сам, коли певної відповіді немає
-let wide = false; $('wide').onclick = () => { wide = !wide; $('wide').setAttribute('aria-pressed', wide); if (!matchMedia('(pointer:coarse)').matches) q.focus(); };
+const NOTE = $('note').innerHTML; let wide = false; $('wide').onclick = () => { wide = !wide; $('wide').setAttribute('aria-pressed', wide); $('note').innerHTML = wide ? (innerWidth < 768 ? 'Розширений пошук думає трохи довше' : 'Розширений пошук переглядає більше матеріалів, тож думає трохи довше') : NOTE; if (!matchMedia('(pointer:coarse)').matches) q.focus(); };
 const mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 let lastSaid = [];
-function think(w, id, grave, end, lost) { // підписи змінюються 5–7 секунд, дотик показує відповідь одразу
+function think(w, id, grave, end, lost, r) { // картка розширеного пошуку: підписи змінюються 5–7 секунд, кроки й лічильники беремо з того, що справді знайшлося
   // ділові запитання отримують спокійні підписи, жартівливі лишаються для балачок
   const t = id && TOPICS.find(t => t.id === id), chatty = !lost && (!t || t.chat);
   const say = grave ? THINK.calm.slice(0, 2) : Engine.tone() === 'formal' ? THINK.formal : chatty ? [...mix(THINK.any.filter(x => !lastSaid.includes(x))).slice(0, 3), mix(THINK.end)[0]] : mix(THINK.work.filter(x => !lastSaid.includes(x))).slice(0, 3); lastSaid = say;
-  const b = el('button', 'load deep'), s = el('span'); b.type = 'button'; b.innerHTML = bot('av'); b.append(s); b.setAttribute('aria-label', 'Розширений пошук триває. Натисніть, щоб показати відповідь одразу'); b.title = 'Показати відповідь одразу';
-  w.className = 'wrap'; w.removeAttribute('aria-label'); w.textContent = ''; w.append(b); let i = 0, timer, over = 0;
-  const stop = () => { if (over++) return; clearTimeout(timer); end(); };
-  const step = () => { if (i === say.length) return stop(); s.replaceWith(Object.assign(s, { textContent: say[i] })); s.style.animation = 'none'; s.offsetWidth; s.style.animation = ''; const last = i++ === say.length - 1; timer = setTimeout(step, grave ? 800 : last ? 900 : 1450 + Math.random() * 450); };
-  b.onclick = stop; step(); const m = $('main'); m.scrollTop = m.scrollHeight;
+  const found = [], seen = new Set(), add = (t, u, d) => { if (!u || seen.has(u)) return; seen.add(u); found.push({ t, u, d }); };
+  if (r) { r.blocks.forEach(b => { if (b.cite) add(b.cite.t, b.cite.u, b.cite.d); if (b.found) add(b.found.t, b.found.u, b.found.d); if (b.doc && SRC[b.doc.s]) add(SRC[b.doc.s][0], SRC[b.doc.s][2]); }); (r.src || []).forEach(k => SRC[k] && add(SRC[k][0], SRC[k][2])); }
+  const tops = r && r.deep && r.deep.t, cites = r ? r.blocks.filter(b => b.cite || b.doc).length : 0, steps = [['Переглянув теми бази знань', tops ? tops + ' ' + plural(tops) : ''], ['Знайшов матеріали на imi.org.ua', found.length ? found.length + ' ' + on3(found.length, 'матеріал', 'матеріали', 'матеріалів') : 'не знайшлося'], ['Дібрав уривки з матеріалів ІМІ', cites ? cites + ' ' + on3(cites, 'уривок', 'уривки', 'уривків') : 'без уривків'], ['Показую відповідь з посиланнями', '']];
+  const box = el('section', 'rs'), head = el('div', 'rh'), tt = el('div', 'rt'), ib = el('span', 'ibx'), tx = el('span'), cap = el('span', 'say'), stopB = el('button', 'stop'), bar = el('div', 'pb'), fill = el('i'), ol = el('ol');
+  box.setAttribute('aria-label', 'Розширений пошук триває'); ib.innerHTML = icon('deep'); tx.append(el('b', '', 'Розширений пошук'), cap); tt.append(ib, tx); stopB.type = 'button'; stopB.innerHTML = icon('stop'); stopB.append(el('span', '', 'Зупинити')); stopB.title = 'Показати відповідь одразу'; stopB.setAttribute('aria-label', 'Зупинити й показати відповідь'); head.append(tt, stopB); bar.append(fill);
+  const lis = steps.map(([n, c]) => { const li = el('li'), dot = el('i'); dot.innerHTML = icon('ok'); li.append(dot, el('span', '', n), el('small', '', c)); ol.append(li); return li; });
+  box.append(head, bar, ol);
+  if (found.length) { const fs = el('div', 'fs'), top = el('div'), fl = el('div', 'fl'); top.append(el('b', '', 'Знайдені джерела')); if (found.length > 4) top.append(el('em', '', 'ще ' + (found.length - 4))); fs.append(top, fl);
+    found.slice(0, 4).forEach((x, k) => { const a = el('a'), h = srcRow(x.u, '', 'span'); a.href = x.u; a.target = '_blank'; a.rel = 'noopener'; a.style.animationDelay = 300 + k * 140 + 'ms'; a.append(h, el('strong', '', x.t)); if (x.d) a.append(el('small', '', new Date(x.d + 'T12:00').toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' }).replace(' р.', ''))); else a.append(el('small', '', site(x.u))); fl.append(a); });
+    box.append(fs); }
+  const head2 = el('div', 'ah'); head2.innerHTML = bot('av'); head2.append(el('b', '', 'Redagalus')); const m = el('span', 'mode'); m.innerHTML = icon('deep'); m.append(el('span', '', 'Розширений пошук')); head2.append(m);
+  w.className = 'wrap'; w.removeAttribute('aria-label'); w.textContent = ''; w.append(head2, box); let i = 0, timer, over = 0;
+  const mark = n => lis.forEach((li, k) => { li.className = k < n ? 'done' : k === n ? 'now' : ''; li.querySelector('small').textContent = k < n ? steps[k][1] : ''; });
+  const stop = () => { if (over++) return; clearTimeout(timer); mark(4); fill.style.width = '100%'; setTimeout(end, calmly ? 0 : 260); };
+  const step = () => { if (i === say.length) return stop(); cap.textContent = say[i]; cap.style.animation = 'none'; cap.offsetWidth; cap.style.animation = ''; mark(Math.min(3, Math.round(i * 4 / say.length))); fill.style.width = Math.round((i + 1) / (say.length + 1) * 100) + '%'; const last = i++ === say.length - 1; timer = setTimeout(step, grave ? 800 : last ? 900 : 1450 + Math.random() * 450); };
+  stopB.onclick = stop; step(); const mm = $('main'); mm.scrollTop = mm.scrollHeight;
 }
-$('quick').onclick = e => {
-  if (e.target.matches('button')) send(e.target.textContent);
-};
+// швидкі запитання під полем: по черзі, щоб не повторювалися щоразу однакові
+const QUICK = ['Мої медіа на Мапі', 'Яка мета ІМІ?', 'Хто зараз у Білому списку?', 'Які критерії Мапи?', 'Барометр за листопад 2026 року', 'Як зв’язатися з юристами ІМІ?'];
+const QASK = { 'Мої медіа на Мапі': 'Чи є моє медіа на Мапі рекомендованих медіа?' };
+(() => { const qb = $('quick').querySelector('.qb'); QUICK.forEach(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => send(QASK[t] || t); qb.append(b); });
+  // показуємо лише ті, що вміщаються повністю, решту ховаємо, а не обрізаємо
+  const fit = () => { const bs = [...qb.children]; bs.forEach(b => b.hidden = false); const w = qb.clientWidth; let sum = 0; bs.forEach(b => { sum += b.offsetWidth + 6; b.hidden = sum - 6 > w; }); };
+  new ResizeObserver(fit).observe(qb); fit(); })();
+document.querySelectorAll('#cards button,#mcards button').forEach(b => b.onclick = () => b.dataset.check ? openCheck() : send(b.dataset.q));
 const WAIT = ['Шукаю в матеріалах ІМІ', 'Гортаю сторінки', 'Дивлюся, що є', 'Хвильку, перевіряю'];
 // помічник перелітає з першого екрана на своє місце біля відповіді
 function fly(e, a) { const b = e.getBoundingClientRect(); if (!b.width) return; e.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 720, easing: 'cubic-bezier(.22,1,.3,1)' }); }
 function send(text, quick) {
   text = text.trim(); if (!text || busy) return; busy = 1; stopMic(); mute = 1; if (matchMedia('(pointer:coarse)').matches) q.blur();
   const first = !B.classList.contains('chat'), y0 = $('f').getBoundingClientRect().top, from = first && $('guide').getBoundingClientRect().width ? $('guide').getBoundingClientRect() : null;
-  B.classList.add('chat'); if (first && !narrow() && !sideSet()) side(true, 1); q.value = ''; size(); hideSug(); if (!loading) hint.hidden = true;
+  B.classList.add('chat'); view('', 1); q.value = ''; size(); hideSug(); if (!loading) hint.hidden = true;
   if (first && !matchMedia('(prefers-reduced-motion:reduce)').matches) $('f').animate([{ transform: `translateY(${y0 - $('f').getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.22,1,.3,1)' });
-  log.querySelectorAll('.next').forEach(e => e.remove());
+  log.querySelectorAll('.next').forEach(e => e.remove()); if (!turns.length && !chat) { const t = text.replace(/\s+/g, ' '); $('ttl').firstChild.textContent = t.length > 60 ? t.slice(0, 58).trim() + '…' : t[0].toUpperCase() + t.slice(1); }
   const u = question_({ u: text }); log.append(u); const w = el('div', 'load'); w.innerHTML = bot('av') + '<span>' + mix(WAIT)[0] + '</span>'; w.setAttribute('aria-label', 'Шукаю відповідь'); log.append(w); B.classList.add('busy'); if (first && from && !calmly) fly(w.querySelector('.bot'), from);
   const main = $('main'); main.scrollTop = main.scrollHeight;
-  const done = (a, d) => { const t = { u: text, a, ...d && { d: 1 } }, p = turns[turns.length - 1]; turns.push(t); const c = t.el = card(t.a, 1, text); w.replaceWith(c); if (p && p.el) controls(p.el, p); controls(c, t); chips(a); busy = 0; B.classList.remove('busy'); keep(); requestAnimationFrame(far);
+  const done = (a, d) => { const t = { u: text, a, ...d && { d: 1 } }, p = turns[turns.length - 1]; turns.push(t); const c = t.el = card(t.a, 1, text, d); w.replaceWith(c); if (p && p.el) controls(p.el, p); controls(c, t); chips(a); busy = 0; B.classList.remove('busy'); keep(); requestAnimationFrame(far);
     main.scrollTo({ top: Math.max(0, u.offsetTop - main.offsetTop - 34 + (log.offsetParent === main ? main.offsetTop : 0)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-  setTimeout(async () => { const last = turns[turns.length - 1], got = await Proof.reply(text, turns) || await Finder.reply(last && last.a.find ? text : Engine.refer(text), last && last.a); if (got) return done(Engine.hear(text, got)); // пошук матеріалу за міткою; пам'ять розмови теж про це знає
-    if (Archive.wants(text, last && last.a)) return done(Engine.hear(text, await Archive.more(last.a)));
-    const a = Engine.ask(text), grave = !!a.grave || SERIOUS.test(a.topic || ''), slow = !quick && !a.chat && (wide || Engine.unsure(a, text));
-    if (a.none && !a.grave && !a.keep) { const z = await Proof.near(text, turns); if (z) return done(Engine.hear(text, z, 1)); }
-    const on = a.none && Engine.orgName(text); if (on) { const z = await Finder.reply('знайди «' + on + '»', null); if (z) return done(Engine.hear(text, z, 1)); } // невідома організація: шукаємо згадки в архіві ІМІ // уточнення до попередньої відповіді
-    const tq = a.asked || text, r = Engine.rate(await Archive.enrich(tq, slow ? Engine.deep(tq, a) : a)); // уривки зі статей ІМІ, якщо архів доступний; запитання вже з урахуванням пам'яті розмови
-    if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic); }, calmly ? 300 : first ? 950 : 700);
+  setTimeout(async () => { const { a: r, slow, grave } = await Pipeline.ask(text, turns, { quick, wide }); // увесь шлях запитання в pipeline.js, той самий, що перевіряють тести
+    if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic, r); }, calmly ? 300 : first ? 950 : 700);
 }
 const sideSet = () => { try { return localStorage.getItem('redagalus-side'); } catch { return null; } };
 
 /* Поле й підказки */
-function size() { q.style.height = '44px'; q.style.height = Math.min(q.scrollHeight, 150) + 'px'; $('send').disabled = !q.value.trim(); B.classList.toggle('typed', !!q.value.trim()); }
+function size() { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 150) + 'px'; $('send').disabled = !q.value.trim(); B.classList.toggle('typed', !!q.value.trim()); }
 let on = -1;
 function hideSug() { sug.hidden = true; sug.textContent = ''; on = -1; }
 function showSug() { const l = Engine.suggest(q.value); hideSug(); $('ex').style.visibility = l.length ? 'hidden' : ''; if (!l.length) return; l.slice(0, B.classList.contains('chat') ? 3 : 4).forEach(s => { const li = el('li'), b = el('button', '', s); b.type = 'button'; b.tabIndex = -1; b.onpointerdown = e => e.preventDefault(); b.onclick = () => send(s); li.append(b); sug.append(li); }); sug.hidden = false; }
@@ -583,15 +569,14 @@ $('mic').onclick = async () => {
 };
 
 /* Тест «Перевір своє медіа» */
-const CLIP = $('tc').querySelector('svg').outerHTML;
 let ck = { step: 0, ans: {}, site: '', raw: '' }; // step 0 початок, далі запитання, останній крок результат
 const cv = $('cv'), cn = $('cn'), N = CHECK.length;
 const btn = (c, t, fn) => { const b = el('button', c, t); b.type = 'button'; b.onclick = fn; return b; };
 const ibtn = (p, label, fn) => { const b = btn('rnd', '', fn); b.innerHTML = icon(p); b.setAttribute('aria-label', label); return b; };
-function openCheck(site) { if (site && !ck.site) { ck.raw = site; } stopMic(); B.classList.add('check'); $('check').hidden = false; addr('#check'); draw(); }
-function closeCheck(still) { B.classList.remove('check'); $('check').hidden = true; if (!still && location.hash === '#check') addr(here() || sharedNow); }
+function openCheck(site) { if (site && !ck.site) { ck.raw = site; } stopMic(); view('', 1); B.classList.add('check'); $('hc').setAttribute('aria-current', 'true'); $('check').hidden = false; addr('#check'); draw(); }
+function closeCheck(still) { B.classList.remove('check'); $('hc').removeAttribute('aria-current'); $('check').hidden = true; if (!still && location.hash === '#check') addr(here() || sharedNow); }
 addEventListener('popstate', route); addEventListener('hashchange', route);
-$('tc').onclick = $('hc').onclick = () => { if (narrow()) side(false); openCheck(); }; $('cx').onclick = closeCheck;
+$('hc').onclick = () => { if (narrow()) side(false); openCheck(); }; $('cx').onclick = closeCheck;
 const go = d => { ck.step = Math.max(0, Math.min(N + 1, ck.step + d)); draw(1); };
 function field(label, val, ph, on) { const d = el('div', 'fld'), l = el('label', '', label), i = el('input'), m = el('small'); i.id = 'cl'; l.htmlFor = 'cl'; i.type = 'url'; i.inputMode = 'url'; i.placeholder = ph; i.value = val || ''; i.autocapitalize = 'off'; i.spellcheck = false; i.oninput = () => { m.textContent = ''; on(i.value, m); }; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cn.querySelector('.pri')?.click(); } }; d.append(l, i, m); d.msg = (t, bad) => { m.textContent = t; m.className = bad ? 'bad' : ''; }; return d; }
 
@@ -653,11 +638,11 @@ const boot = async d => {
   if (d?.turns?.length && !turns.length) { turns = d.turns; chat = d.chat || null; Engine.restore(d.ctx); paint(); }
   // у артефакті адреса сторінки не зберігається, там відкритий чат пам'ятає вкладка
   if (window.claude && !location.hash && !turns.length && tab() && Chats.load(tab())) openChat(tab()); else if (location.hash) await route();
-  if (!narrow() && (sideSet() === '1' || sideSet() === null && turns.length)) side(true, 1); panel();
+  if (!narrow() && sideSet() === '0') side(false, 1); $('hb').setAttribute('aria-expanded', open()); panel(); title();
   if (d?.ck) ck = d.ck; if (d?.open) openCheck(); if (d?.draft && !q.value) { q.value = d.draft; size(); } document.documentElement.classList.remove('wait'); };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
 </script>
-<script src="layout.js?v=20261222d"></script>
+<script src="layout.js?v=20261223a"></script>
 </body>
 </html>
