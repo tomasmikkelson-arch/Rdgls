@@ -1,5 +1,5 @@
 // Контракт відповіді й арбітр безпеки (етап 2h.1): модульні проби й справжні маршрути Pipeline. node tools/test-contract.mjs
-import { loadEngine } from '../hybrid/load.mjs'; import { request, ask } from '../hybrid/adapter.mjs'; import '../hybrid/arbiter.js';
+import fs from 'node:fs'; import { loadEngine } from '../hybrid/load.mjs'; import { request, ask } from '../hybrid/adapter.mjs'; import '../hybrid/arbiter.js';
 const X = loadEngine(), { ctx, E, P } = X, C = ctx.Contract, A = globalThis.Arbiter; let bad = 0, n = 0;
 const ok = (name, c, info) => { n++; if (c) console.log('✓', name); else { bad++; console.log('✗', name, info === undefined ? '' : JSON.stringify(info).slice(0, 220)); } };
 const plan = (t, U = []) => { X.reset(); for (const u of U) E.ask(u); return C.of(E.prepare(t), t); }, card = (p, ids, o = {}) => ({ topic: 'x', blocks: [{ p, lead: 1 }], entityIds: ids || [], src: ['about'], ...o });
@@ -27,4 +27,7 @@ const plan = (t, U = []) => { X.reset(); for (const u of U) E.ask(u); return C.o
   ok('цитата чи статистика: сигнал моделі не діє', !D(.99, a('rt-threat'), c('none', 'negative')) ); ok('подію завершено: сигнал моделі не діє', !D(.99, a('legal'), c('closed', 'resolved'))); ok('слабкий сигнал нічого не міняє', !D(.4, a('rt-attack'), c('none', 'unknown')));
   ok('картка вже дала номер', !D(.99, a('safety', { reasonCode: 'danger_now', blocks: [{ p: 'Телефонуйте 112.' }] }), c('active', 'active'))); ok('Д29 не знімається лише низьким балом', !D(.01, a('clarify', { clarify: 1, reasonCode: 'unsure_safe' }), c('none', 'unknown')));
   X.reset(); const e5 = async () => ({ e5: { topics: [['rt-attack', .9]], p: .5, intent: { safety: 1 }, safety: { active: .97, none: .03 }, aspect: { other: 1 }, follow: { no: 1 } } }); const r = await ask(X, 'Як діяти, якщо на журналіста напали під час роботи і він ще там', [], { mode: 'e5', interpret: e5 }), t = JSON.stringify(r.a.blocks); ok('e2e: правова картка лишилася, допомога перед нею', /112/.test(t) && /345-1|348-1|поліці/.test(t) && t.indexOf('112') < (t.indexOf('345-1') < 0 ? 1e9 : t.indexOf('345-1')), { t: r.a.topic, b: t.slice(0, 160) }); }
+// ——— 5. Правила пишемо вже згорнутими літерами: «результат» із м'яким знаком не збігається ніколи (етап 2h.2)
+for (const f of ['safety.js', 'proc.js']) { const src = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !/const fold =|SEG =|const LINK|^\s*(inaction|opened|appeal): '/.test(l)).join('\n'), dead = [...new Set(src.match(/[а-яіїєґё]*[ьъыэйїієёґ][а-яіїєґё]*/g) || [])];
+  ok('немає мертвих літер у правилах ' + f, !dead.length, dead); }
 console.log(bad ? `не пройшло ${bad} з ${n}` : `усі ${n} пройшли`); process.exit(bad ? 1 : 0);
