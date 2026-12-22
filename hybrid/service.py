@@ -4,7 +4,7 @@
 import argparse, json, os, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-for k in ('HF_HUB_OFFLINE', 'TRANSFORMERS_OFFLINE'): os.environ[k] = '1'
+for k in ('HF_HUB_OFFLINE', 'TRANSFORMERS_OFFLINE', 'OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS'): os.environ[k] = '1'  # без мережі; numpy не крутить зайвих потоків, кількість потоків моделей задає --threads
 from interpret import Interpreter, BadRequest
 A = argparse.ArgumentParser(); A.add_argument('--models', default=os.path.expanduser('~/models')); A.add_argument('--use', default='e5,fg'); A.add_argument('--threads', type=int, default=2); A.add_argument('--port', type=int, default=8077); A.add_argument('--host', default='127.0.0.1')
 A.add_argument('--queue', type=int, default=16); A.add_argument('--wait', type=int, default=2500); A.add_argument('--parallel', type=int, default=1); A.add_argument('--fg-file'); A.add_argument('--zero-shot', action='store_true', help='модель без донавчання, повний опис функцій'); A.add_argument('--fp32', action='store_true'); a = A.parse_args()
@@ -36,5 +36,6 @@ class H(BaseHTTPRequestHandler):
         finally:
             if got: slots.release()
             with nl: n -= 1
+ThreadingHTTPServer.request_queue_size = 64  # короткий сплеск отримує 429 чи 503, а не обрив з'єднання
 print(f'готово за {I.load_ms} мс: {",".join(USE)}, http://{a.host}:{a.port}', flush=True)
 ThreadingHTTPServer((a.host, a.port), H).serve_forever()
