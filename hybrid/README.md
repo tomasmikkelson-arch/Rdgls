@@ -12,14 +12,17 @@
 | `oracle.mjs` | дає рушієві вже правильну одиницю: чи здатен він відповісти |
 | `recall.py`, `rrtest.py`, `errors.py`, `judge2.py` | якість пошуку, reranker, класи помилок, сліпе оцінювання |
 | `fit_pick.py` | правило, коли одиниця краща за готову відповідь. Лише на розробницьких даних |
+| `tune_search.py` | ваги злиття, лише на розробницьких даних |
 | `build.py` | одна команда для відтворення індексу, класифікатора й моделей |
+
+**Підсумок.** Режим `units` (пошук без reranker) кращий за рушій на закритій вибірці. Режими `rz` і `rr` (вихідний і донавчений reranker) пошуку не поліпшили. На сайт нічого не під'єднано.
 
 `POST /api/search`: `{text, prev, targets, about, own:{text}}` → `{units:[{id, f, e, r}], own, safety, intent, ms}`.
 
 ```
 python hybrid/build.py --models ../models --data <приватні дані>
-python hybrid/service.py --models ../models --use e5,search,rr --threads 2
-node hybrid/eval.mjs --in діалоги.jsonl --mode rr --out r.jsonl
+python hybrid/service.py --models ../models --use e5,search --e5 e5-ft --threads 1
+node hybrid/eval.mjs --in діалоги.jsonl --mode units --out r.jsonl
 ```
 
 ## Етап 2h

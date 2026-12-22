@@ -26,6 +26,10 @@
   "e5-ft": {
    "source": "multilingual-e5-small, донавчено на власних парах (finetune_e5.py)",
    "licence": "MIT, як у вихідної моделі"
+  },
+  "rr-ft": {
+   "source": "mmarco, донавчено на власних парах (finetune_rr.py)",
+   "licence": "Apache-2.0, як у вихідної моделі"
   }
  },
  "files": [
@@ -121,6 +125,27 @@
    "note": "токенізатор, той самий, що у вихідної моделі"
   },
   {
+   "path": "rr-ft/onnx_model_O2.onnx",
+   "bytes": 470840594,
+   "sha256": "174faa36d8a4b2ee994363189113b055021b8e9d40e82fca9e53a051ea9fcbb8",
+   "url": null,
+   "note": "reranker після донавчання; публічної адреси немає, відтворюється build.py, береться з власного сховища"
+  },
+  {
+   "path": "rr-ft/onnx_model_qint8_avx512_vnni.onnx",
+   "bytes": 118520111,
+   "sha256": "4bb2145f4ebccad12be1fa1788105f56fb80fc9eba74294d3fc7ed9727cd3aec",
+   "url": null,
+   "note": "reranker після донавчання; публічної адреси немає, відтворюється build.py, береться з власного сховища"
+  },
+  {
+   "path": "rr-ft/tokenizer.json",
+   "bytes": 17082660,
+   "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+   "url": null,
+   "note": "reranker після донавчання; публічної адреси немає, відтворюється build.py, береться з власного сховища"
+  },
+  {
    "path": "index/units.jsonl",
    "bytes": 1967705,
    "sha256": "2edb86c8cfb10f1cef3b33d7a0455104eee84db103b78e0eebdb30defe46f6bd",
@@ -159,6 +184,6 @@
  "active": {
   "e5": "e5-ft",
   "rr": null,
-  "note": "конфігурація етапу 2h.1; FunctionGemma призупинено"
+  "note": "етап 2h.1: пошук без reranker. mmarco і rr-ft перевірено, приросту немає. FunctionGemma призупинено"
  }
 }

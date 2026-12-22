@@ -1,5 +1,5 @@
 """Одна команда для відтворення індексу, класифікатора стану й донавчених моделей (етап 2h.1). Шляхи відносні, зерна сталі, мережа не потрібна.
-python hybrid/build.py --models ../models --data ../redagalus/tests/hybrid/2h1 [--train] [--check]
+python hybrid/build.py --models ../models --data ../redagalus/tests/hybrid/2h1/d2q [--train] [--check]
   без прапорців  units.jsonl → paraphrases.jsonl → safety.npz, kind.npz → вектори індексу
   --train        ще й донавчити E5 (e5-ft) і reranker (rr-ft): близько двох годин на 4 ядрах
   --check        нічого не будувати, лише звірити SHA-256 із manifest.json (те саме, що fetch.py --verify)
