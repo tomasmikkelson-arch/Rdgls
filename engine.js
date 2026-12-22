@@ -159,8 +159,8 @@ const Engine = (() => {
 
   /* Варіанти без повтору поспіль */
   const last = {};
-  let PEEK = 0; /* пробна відповідь: варіанти текстів не витрачаємо */
-  function pick(key, arr) { if (!arr || !arr.length) return ''; if (arr.length === 1 || PEEK) return arr[0]; let b = bags[key]; if (!b || !b.length || b.some(i => i >= arr.length)) { b = arr.map((_, i) => [Math.random(), i]).sort((x, y) => x[0] - y[0]).map(x => x[1]); if (b[b.length - 1] === last[key]) b.unshift(b.pop()); bags[key] = b; } last[key] = b.pop(); keep(); return arr[last[key]]; }
+  let PEEK = 0; const rnd = () => PEEK ? 0 : Math.random(); /* PEEK: пробна відповідь не витрачає ні варіантів текстів, ні випадкових чисел, інакше кеш підказок (KEYS) робив би перший показ не таким, як наступні */
+  function pick(key, arr) { if (!arr || !arr.length) return ''; if (arr.length === 1 || PEEK) return arr[0]; let b = bags[key]; if (!b || !b.length || b.some(i => i >= arr.length)) { b = arr.map((_, i) => [rnd(), i]).sort((x, y) => x[0] - y[0]).map(x => x[1]); if (b[b.length - 1] === last[key]) b.unshift(b.pop()); bags[key] = b; } last[key] = b.pop(); keep(); return arr[last[key]]; }
   // черга варіантів зберігається в браузері, щоб і після перезавантаження не почути те саме
   let bags = {}, kt; const LS = 'redagalus-bags'; try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.b) { bags = d.b; Object.assign(last, d.l); } } catch {}
   function keep() { clearTimeout(kt); kt = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ b: bags, l: last })); } catch {} }, 200); }
@@ -446,7 +446,7 @@ const Engine = (() => {
   const work = () => { for (let i = past.length - 1; i >= 0 && i > past.length - 4; i--) { const t = bizness(topic(past[i].t)); if (t) return t; } return null; };
   const kin = t => { const o = []; for (const q of more2(t)) { if (!used(q)) o.push(q); if (o.length > 2) break; } return o; };
   const chips = () => { const b = work(); if (b) return kin(b); const a = CORE.filter(q => q !== last.core && !/Романюк/.test(q)); // окремих людей не просуваємо
-    const i = Math.floor(Math.random() * a.length), j = (i + 1 + Math.floor(Math.random() * (a.length - 1))) % a.length; last.core = a[i]; return [a[i], a[j]]; };
+    const i = Math.floor(rnd() * a.length), j = (i + 1 + Math.floor(rnd() * (a.length - 1))) % a.length; last.core = a[i]; return [a[i], a[j]]; };
   const soft = p => { const b = work(); if (b) return kin(b); const l = CHAT.filter(q => !p.test(fold(q))); return [pick('soft', l), chips()[0]]; };
   const MILD = { 'me-menu': 'menu', 'me-go': 'menu', 'me-stop': 'menu', thx: 'thx', 'me-okay': 'ok', 'me-yes': 'ok', 'me-no': 'ok', 'me-good': 'good', 'me-helped': 'good', 'me-bad': 'bad', 'me-any': 'lost' };
   function say(id, p, next) { offer = null; const b = MILD[id] && work(); if (b) { p = pick('calm' + MILD[id], CALM[MILD[id]]); next = kin(b); } return { topic: id, title: '', len: 'm', chat: 1, blocks: p.split('\n').map(p => ({ p, lead: 1 })), src: [], next: next && next.length ? next : chips() }; }
@@ -554,7 +554,7 @@ const Engine = (() => {
   const keyOf = (t, x) => t.id + (t.part || '') + (x && t.fn ? ['', ...(x.years || []), x.month, x.all && 'all', x.region && x.region[0], x.base && x.base[0], ...(x.media || []).map(m => m[0])].filter(Boolean).map(v => ':' + v).join('') : '');
   function keyFor(q) { // на яку тему веде підказка
     if (KEYS.has(q)) return KEYS.get(q); const o = IMI_TOPICS.find(t => t.rx.test(fold(q))), t = o && !/(^| )(мап|карт|бил\S* спис)/.test(fold(q)) ? o : TOPICS.find(t => !t.fn && (t.q0 === q || t.w === q || (t.q || []).includes(q))); let k = t && t.id;
-    if (!k) { const s = [ctx, offer, hunch, asked, guest, redo, score, rival]; try { const a = answer(q); k = a && !a.none && !a.chat && ctx && ctx.t.id === a.topic ? keyOf(ctx.t, ctx.x) : 'q:' + q; } catch { k = 'q:' + q; } [ctx, offer, hunch, asked, guest, redo, score, rival] = s; } // пробний прогін підказки не має змінювати оцінку поточної відповіді
+    if (!k) { const s = [ctx, offer, hunch, asked, guest, redo, score, rival]; const z = snapS(); PEEK++; try { const a = answer(q); k = a && !a.none && !a.chat && ctx && ctx.t.id === a.topic ? keyOf(ctx.t, ctx.x) : 'q:' + q; } catch { k = 'q:' + q; } finally { PEEK--; backS(z); } [ctx, offer, hunch, asked, guest, redo, score, rival] = s; } // пробний прогін підказки не має змінювати оцінку поточної відповіді
     KEYS.set(q, k); return k; }
   const used = q => { const k = keyFor(q); return heard.includes(k) || adv.includes(k) || adv.includes('q:' + q); };
   const mark = q => { for (const k of [keyFor(q), 'q:' + q]) if (!adv.includes(k)) adv.push(k); };
@@ -562,7 +562,7 @@ const Engine = (() => {
   let SPARE; function* more2(t) { // запасні запитання: спершу з тієї самої теми, потім із близьких за змістом
     SPARE = SPARE || TOPICS.filter(t => !t.chat && !/^(w-|ppl|med|org)/.test(t.id)).map(t => [t.fam || t.id, (t.next || []).filter(q => !FOLK.test(q))]);
     const HEAVY = /(самогуб|цькують|обстріл|подали в суд|погрожують|злочин|загинуло|полоні)/i, ok = q => t && SERIOUS.test(t.id) || t && /^(freedom|baro|dead|captive|crimcode|info|refute|clarif)$/.test(t.id) || !HEAVY.test(q);
-    const f = t && (t.fam || t.id), C = circle(t), own = SPARE.filter(p => p[0] === f), rest = SPARE.filter(p => p[0] !== f && C.includes(p[0])).map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
+    const f = t && (t.fam || t.id), C = circle(t), own = SPARE.filter(p => p[0] === f), rest = SPARE.filter(p => p[0] !== f && C.includes(p[0])).map(p => [rnd(), p]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
     const was = new Set(); for (const [, l] of [...own, ...rest]) for (const q of l) if (!was.has(q) && ok(q)) { was.add(q); yield q; } }
   function tidy(a) { // прибираємо підказки, які вже звучали, і добираємо нові
     if (!a || a.tidy || !a.next || !a.next.length) return a; a.tidy = 1; const me = a.topic && ctx && ctx.t.id === a.topic ? keyOf(ctx.t, ctx.x) : a.topic, t = topic(a.topic);
@@ -1249,7 +1249,7 @@ const Engine = (() => {
     const A = B.ref.asp, own = B.ref.rest.length || B.free ? ownSay(e, q) : null; if (own && !(k === 'work' && person)) return out(own);
     if (k === 'founder' && !person && /(коли|когда|when|рок|год|year)/.test(fold(q))) { const a = fact(e, 'created', q); if (a) { a.blocks = [{ p: lackText(e, k), lead: 1 }, { p: a.blocks[0].p }]; return out(a); } }
     if (hard && !(k === 'site' && person)) return lack(e, k);
-    if (person && k === 'site') return out(polish(go(cardOf(e), slots('')), q));
+    if (person && k === 'site') { const z = snapS(), x = bound0(B, q); if (x.a && !x.a.none) return x; backS(z); return out(polish(go(cardOf(e), slots('')), q)); }
     if (person && /^(work|role)$/.test(k || '') && !A.includes('know')) { const z = snapS(), x = bound0(B, q); if (x.a && !x.a.none) return x; backS(z); const S = sentOf(e).slice(0, 1); if (S.length) { if (/кілька професійних ролей/.test(S[0].p)) S.push(...sentOf(e).filter(x => x.p !== S[0].p).slice(0, 2)); return out(say2(e, S)); } }
     const x = bound0(B, q); if (B.free && x.a && !x.a.none && !/^(work|role|people)$/.test(k || '') && !A.some(a => !/^(who|know)$/.test(a)) && Intent.content(q).some(w => w.length > 3)) return none2(e); return x; }
   // продовження про проєкт ІМІ: шукаємо відповідь лише серед тем цього проєкту. Немає, тоді чесне «немає даних» у межах теми
@@ -1327,7 +1327,7 @@ const Engine = (() => {
     const R = Intent.ref('А воно ' + base.replace(/^(а|і|и|and)\s+/i, '')); return R && { bind: { e, ref: R, why: 'bound' }, why: 'bound' }; }
   /* прохання про жарт, пораду чи розмову: окремі розмовні теми persona.js і talk.js, а не продовження */
   const talkOwn = s => [...ME, ...TALK].some(z => z.rx && (z.id === 'me-joke' || !GENERIC.test(z.id)) && z.id !== 'me-role' && z.rx.test(' ' + s + ' ') && !(z.nx && z.nx.test(' ' + s + ' ')));
-  function contPlan(base, s) { if (!Intent.phrase(base) && !Intent.ref(base) && talkOwn(s)) return null; if (!Intent.asking(base) || s.split(' ').length > 14) return null; { const x = slots(base); if ((x.years.length || x.month) && /(порушен|нарушен|violat|барометр|barometer)/.test(x.s)) return null; } /* число за період відповідає facts.js */ const R = Intent.ref(base), top = [...mem.ents].sort((a, b) => b.turn - a.turn)[0]; let k = Intent.phrase(base), e = focusEnt(k);
+  function contPlan(base, s) { if (!Intent.phrase(base) && !Intent.ref(base) && talkOwn(s)) return null; if (!Intent.asking(base) || s.split(' ').length > 14) return null; { const x = slots(base); if ((x.years.length || x.month) && /(порушен|нарушен|violat|барометр|barometer)/.test(x.s)) return null; if (x.region || x.base) return null; } /* число за період відповідає facts.js; «а в Тернополі хто?», «і Одесу теж?» міняють область, а не ставлять запитання про ту саму людину */ const R = Intent.ref(base), top = [...mem.ents].sort((a, b) => b.turn - a.turn)[0]; let k = Intent.phrase(base), e = focusEnt(k);
     if (!e && top && top.kind === 'topic' && top.turn === mem.turn && !(mem.unk && mem.unk.turn >= mem.turn) && topic(top.top || top.id.replace(/^topic:/, ''))) e = top; if (!e) return null;
     const mw = /(^| )(?:про|о|об|about|щодо|насчет) (\S+)/.exec(s), W = Intent.content(base).filter(w => w.length > 3 && !/^(журналист|редакц|медиа$)/.test(w));
     if (!k && mw && Intent.content(mw[2]).some(w => w.length > 3) || !k && ORD.some(([re]) => re.test(s))) return null; /* «розкажи про X»: власний предмет репліки */
@@ -1522,7 +1522,7 @@ const Engine = (() => {
       const ts = [...new Set(past.filter(p => !/^(hi|thx|me-(care|any|okay|what|yes|no|recall|sure|menu|go|stop|react|why|bye|fine|dying|sad|cry))$/.test(p.t || '')).map(p => '«' + p.u.replace(/[«»]/g, '').replace(/[?!.]+$/, '') + '»'))].slice(-3);
       return ts.length ? say('me-recall', pick('rc', BACK.recall).replace('{l}', ts.length > 1 ? ts.slice(0, -1).join(', ') + ' і ' + ts[ts.length - 1] : ts[0]), ts.map(t => t.slice(1, -1)).filter(u => u.length < 60)) : say('me-recall', pick('nr', BACK.norecall)); }
     if (!l) return null;
-    const L = l.t || '', two = past.slice(-2).map(p => p.t || '').join(' '), three = () => BACK.chips[Math.floor(Math.random() * 3)];
+    const L = l.t || '', two = past.slice(-2).map(p => p.t || '').join(' '), three = () => BACK.chips[Math.floor(rnd() * 3)];
     // подробиці про Клоді
     if (L === 'me-monkey') { const M = /(скилки|сколько).*(рок|лет)|вик( |$)|возраст/.test(s) ? 'age' : /(ист(ь|и|)( |$)|ее? ест|годуеш|кормиш|любит|люби)/.test(s) && /(що|что|чим|чем|вона|она)/.test(s) ? 'eat' : /(де|где).*(живе|живет|спит|сидит)/.test(s) ? 'home' : /(як|какая|яка).*(виглядае|вигляд|выгляд|порода|колир|цвет)/.test(s) ? 'look' : null; if (M) return say('me-monkey', pick('mk' + M, BACK.monkey[M]), soft(/$^/)); }
     if (L === 'legal' && n <= 6 && /^(а |и )(скилки|сколько|якщо|если|коли|когда|чи|можна|можно|який|який|треба) /.test(s) && !DOMAIN.test(' ' + s)) return say('legal', pick('lawmore', BACK.lawmore));
@@ -1558,7 +1558,7 @@ const Engine = (() => {
     // «а про що можемо?», «не знаю», «запропонуй», «обирай ти»
     const menu = /^(а |ну |и |то |тоди )*((про|о) (що|чем|чому) (ми |мы |з тобою |с тобои |ще |еще |можна |можно |ты |ти )*(можемо|можем|можна|можно|хочеш|поговорим\S*|говорит\S*|поговорит\S*|говорити|вмиеш|знаеш|любиш говор\S*|поговорити|спилкуват\S*|розкажеш|расскажеш|запропонуеш|предложиш)?( \S+){0,2}|що (е|есть|можна|можеш|пропонуеш|запропонуеш|порадиш|ти пропонуеш|ти запропонуеш|ти порадиш|ти хочеш)( \S+)?|(яки|какие) (е |есть |в тебе |у тебя )*(теми|темы|вариант\S*)( \S+)?|запропонуи( \S+){0,2}|предложи( \S+){0,2}|(обираи|вибираи|выбираи|вибери|обери|решаи|вириш\S*)( \S+){0,2}|(на твии|на твои|на ваш) (вибир|розсуд|выбор|смак|вкус)|(про )?(що|о чем|что) (завгодно|хочеш|угодно|небуд)|(мени |мне )?(все одно|все ривно|без разници|баидуже|однаково)|не знаю( \S+){0,3}|буд що|буд про що|ти скажи|скажи ти|ти перш\S*|давай ти|начинаи ты|починаи ти)$/;
     if (menu.test(s) && (l.k && l.k !== 'tell' || !/^не знаю/.test(s)) && !(offer && /^(не знаю|все одно)/.test(s))) { const c = pick('mc', BACK.chips.map((_, i) => String(i))); offer = null; return say('me-menu', F ? BACK.menuf[0] : pick('menu', BACK.menu), BACK.chips[+c]); }
-    if (/^(досит|хватит|закрили тему|змини\S* тему|иншу тему|інша тема|инша тема|давай (про )?инш(е|у)( тему)?|давай (о|про) друг(ом|ое)|смени тему|не хочу про це|другая тема)$/.test(s)) { ctx = null; offer = null; return say('me-menu', pick('stop', BACK.stop), BACK.chips[Math.floor(Math.random() * 3)]); }
+    if (/^(досит|хватит|закрили тему|змини\S* тему|иншу тему|інша тема|инша тема|давай (про )?инш(е|у)( тему)?|давай (о|про) друг(ом|ое)|смени тему|не хочу про це|другая тема)$/.test(s)) { ctx = null; offer = null; return say('me-menu', pick('stop', BACK.stop), BACK.chips[Math.floor(rnd() * 3)]); }
     // «а ти?», «а тобі?», «а в тебе?»
     if (/^(а |и |ну а )+(ти|ты|ти сам|ты сам|тоби|тебе|тебя|в тебе|у тебе|у тебя|твии|твоя|твое|твои|ти як|як ти|в тебе як|у тебя как)$/.test(s)) {
       const u = fold(l.u).replace(/^(а |ну |и )?(я |мени |мне |у мене |в мене |у меня |мои |моя |мий )/, ''), fit = /^(а |ну |и )?(я|мени|мне|у мене|в мене|у меня|мои|моя|мии) /.test(fold(l.u)), t = !fit || /^me-(tired|sad|happy|angry|ill|cry)$/.test(L) ? (/me-(how|mood|fine|tired|sad|happy|angry|okay)/.test(two) || l.k === 'how' ? self('який в тебе настрий') || chat('як твои справи') : null) : chat('ти ' + u.replace(/(люблю|обожнюю)/, 'любиш').replace(/^хочу/, 'хочеш').replace(/^пю/, 'пеш').replace(/^курю/, 'куриш')) || self('ти ' + u.replace(/(люблю|обожнюю)/, 'любиш'));
@@ -1575,7 +1575,7 @@ const Engine = (() => {
       if (/^(who|me-about|me-maker)$/.test(l.t || '')) return say('me-about', voice(ME.find(m => m.id === 'me-about')), soft(/$^/));
       if (world1) return worldCard(ctx.t, ctx.x);
       if (ctx) { const was = ctx.len, r = again('l'); if (was !== 's' && r) { const q = r.next.find(q => /\?$/.test(q)); if (q) return polish(answer(q), q); } return r; }
-      return say('me-tellmore', pick('menu', BACK.menu), BACK.chips[Math.floor(Math.random() * 3)]);
+      return say('me-tellmore', pick('menu', BACK.menu), BACK.chips[Math.floor(rnd() * 3)]);
     }
     // «чому?», «навіщо?», «а чому так?»
     if (/^(а |и |ну |але |но )*(чому|чого|чего|почему|навищо|зачем|нащо|з якого дива|як так|как так)( (так|це|це так|это|ти так|саме так|вин|вона|вони|саме|раптом|ни|нет))*$/.test(s)) {
@@ -1589,8 +1589,8 @@ const Engine = (() => {
     if (world1 && n <= 6 && /(^| )(вин|вона|вони|иого|иому|ним|неи|ним|ии|ий|их|он|она|его|ему|ее|ей)( |$)/.test(s) && !world(s)) { if (/(скилки|сколько|коли народ|де народ|дружин|дит(и|еи)|зарплат|статк|освит|зрист|вага|телефон|адрес|живе)/.test(s)) return say('me-nodetail', pick('nd', BACK.nodetail).replace('{t}', name), [name + ', розкажи ще раз'].slice(1)); return worldCard(ctx.t, Object.assign({}, ctx.x, { s })); }
     // відповідь на його запитання
     if (l.k && n <= 5 && !/\?/.test(raw)) {
-      if (/^(так|да|ага|угу|давай|даваи|звисно|авжеж|хочу)( (дуже|звисно|очен|конечно|хочу|авжеж|мабут|трохи))?$/.test(s) && !offer) return l.k === 'topic' ? say('me-menu', pick('menu', BACK.menu), BACK.chips[Math.floor(Math.random() * 3)]) : l.k === 'how' ? null : say('me-go', pick('byes', BACK.yes));
-      if (/^(ни|нет|неа|не хочу|не треба)$/.test(s) && !offer && !hunch) return say('me-stop', pick('bno', BACK.no), BACK.chips[Math.floor(Math.random() * 3)]);
+      if (/^(так|да|ага|угу|давай|даваи|звисно|авжеж|хочу)( (дуже|звисно|очен|конечно|хочу|авжеж|мабут|трохи))?$/.test(s) && !offer) return l.k === 'topic' ? say('me-menu', pick('menu', BACK.menu), BACK.chips[Math.floor(rnd() * 3)]) : l.k === 'how' ? null : say('me-go', pick('byes', BACK.yes));
+      if (/^(ни|нет|неа|не хочу|не треба)$/.test(s) && !offer && !hunch) return say('me-stop', pick('bno', BACK.no), BACK.chips[Math.floor(rnd() * 3)]);
     }
     return null;
   }
