@@ -8,6 +8,7 @@ class E5:
     def __init__(s, d, threads=2, quant=True):
         o = ort.SessionOptions(); o.intra_op_num_threads = threads; o.inter_op_num_threads = 1
         s.file = os.path.join(d, 'onnx_model_qint8_avx512_vnni.onnx' if quant else 'onnx_model.onnx')
+        s.sha = hashlib.sha256(open(s.file, 'rb').read()).hexdigest()  # донавчена модель має те саме ім'я файла, тож кеш векторів прив'язано до вмісту
         s.s = ort.InferenceSession(s.file, o, providers=['CPUExecutionProvider'])
         s.t = Tokenizer.from_file(os.path.join(d, 'onnx_tokenizer.json')); s.t.enable_truncation(256); s.names = {i.name for i in s.s.get_inputs()}
     def embed(s, texts, batch=32):
@@ -26,7 +27,7 @@ class Index:
     def __init__(s, e5, catalog, cache):
         T = json.load(open(catalog))['topics']; s.ids = [t['id'] for t in T]; s.ent = {t['id']: t['entity'] for t in T}; s.title = {t['id']: t['t'] for t in T}
         Q = [('query: ' + q, i) for i, t in enumerate(T) for q in ([t['t']] + t['q'])]; P = [('passage: ' + t['t'] + '. ' + t['body'], i) for i, t in enumerate(T)]
-        key = hashlib.sha256((os.path.basename(e5.file) + json.dumps([Q, P], ensure_ascii=False)).encode()).hexdigest()[:16]; f = os.path.join(cache, f'e5-{key}.npz')
+        key = hashlib.sha256((e5.sha + json.dumps([Q, P], ensure_ascii=False)).encode()).hexdigest()[:16]; f = os.path.join(cache, f'e5-{key}.npz')
         if os.path.exists(f): z = np.load(f); s.Q, s.P = z['Q'], z['P']
         else: s.Q, s.P = e5.embed([q for q, _ in Q]), e5.embed([p for p, _ in P]); os.makedirs(cache, exist_ok=True); np.savez(f, Q=s.Q, P=s.P)
         s.qi = np.array([i for _, i in Q]); s.pi = np.array([i for _, i in P]); s.n = len(T)

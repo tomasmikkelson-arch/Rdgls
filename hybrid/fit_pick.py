@@ -9,7 +9,7 @@ def load(run, gold, w):
     for r in rd(run):
         F = r['hybrid'].get('F'); g = G.get(r['id'])
         if not F or not g or g['kind'] == 'safety' and g['known'] != 'yes': continue
-        t = {top(u) for u in g['gold']}; ok = F['topic'] in t or F['id'] in g['gold']; o.append(dict(id=r['id'], x=F['x'], y=int(ok), base=int(r['hybrid']['base']['topic'] in t), weak=F['x'][6], same=F['x'][7], w=w, any=bool(t), u=r['u'], unit=F['id'], bt=r['hybrid']['base']['topic']))
+        t = {top(u) for u in g['gold']}; ok = F['topic'] in t or F['id'] in g['gold']; o.append(dict(id=r['id'], x=F['x'], y=int(ok), base=int(r['hybrid']['base']['topic'] in t), weak=F['x'][-3], same=F['x'][-2], w=w, any=bool(t), u=r['u'], unit=F['id'], bt=r['hybrid']['base']['topic']))
     return o
 D = load(opt('--dev'), opt('--gold'), 1.0); V = load(opt('--val'), opt('--valgold'), .5) if opt('--val') else []; A = D + V
 X = np.array([a['x'] for a in A]); y = np.array([a['y'] for a in A]); w = np.array([a['w'] for a in A]); g = [a['id'].split('#')[0] for a in A]
