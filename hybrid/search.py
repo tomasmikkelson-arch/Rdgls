@@ -42,7 +42,7 @@ class Search:
             for x in map(json.loads, open(extra)):
                 for g in (x.get('gold') or ['T:' + t for t in x['topics'][:1]]):
                     if g in at: at[g].setdefault('more', []).append(x['u'])
-        D = [' '.join([u['title']] * 2 + u['alias'] + u.get('more', []) + [u['text'], u['period']]) for u in s.U]; s.bm = BM([toks(d) for d in D]); s.ng = BM([grams(u['title'] + ' ' + ' '.join(u['alias'][:6]) + ' ' + u['text'][:300]) for u in s.U])
+        D = [' '.join([u['title']] * 2 + u['alias'] + u.get('more', []) + [u['text'], u['period']]) for u in s.U]; s.bm = BM([toks(d) for d in D]); s.ng = BM([grams(u['title'] + ' ' + ' '.join(u['alias'][:6] + u.get('more', [])[:12]) + ' ' + u['text'][:300]) for u in s.U])
         P = ['passage: ' + u['title'] + '. ' + u['text'][:900] for u in s.U]; Q = [('query: ' + q, i) for i, u in enumerate(s.U) if u['kind'] in ('topic', 'org', 'stat', 'person') for q in ([u.get('ask') or u['title']] + u['alias'])] + [('query: ' + q, i) for i, u in enumerate(s.U) for q in u.get('more', [])]
         key = hashlib.sha256((os.path.basename(e5.file) + json.dumps([P, Q], ensure_ascii=False)).encode()).hexdigest()[:16]; f = os.path.join(cache, f'units-{key}.npz')
         if os.path.exists(f): z = np.load(f); s.P, s.Q = z['P'], z['Q']
