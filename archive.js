@@ -98,6 +98,9 @@ const Archive = (() => {
     if (a && /^(about|cont|projects|imi-\S+|ai-\S+)$/.test(a.topic)) return a; // про сам інститут відповідаємо власним текстом, випадкова цитата тут тільки заважає
     if (!root || !a || a.chat || a.brief || a.grave || !a.none && QUIET.test(a.topic || '')) return a;
     if (a.none && /^\s*(а |і |и )?(хто|кто) (так|це|эт)/i.test(text)) return a; // про людей розповідаємо лише перевірене
+    /* розповідь від першої особи чи уривок діалогу не пошуковий запит: випадковий збіг слів у статті тут шкодить (етап 2t.2) */
+    if (a.none) { const f = ' ' + fold(text) + ' ', n = f.trim().split(' ').length, T = terms(text), asks = /\?/.test(text) || / (що|шо|что|хто|кто|як|как|де|где|коли|когда|чому|почему|чи|скилки|сколко|сколько|яки\S*|какои|какие|розкаж\S*|расскаж\S*|покаж\S*|статт\S*|стать\S*|матер\S*|новин\S*|новост\S*|what|who|how|why|where|when|which|is|are|do|does|can|tell|show|about|про|об) /.test(f);
+      if (n >= 3 && T.length < 2 || !asks && / (я|ми|мене|мени|мени|нам|нас|мы|мне|меня|мии|моя|мого|наш\S*|вин|вона|вони|он|она|они|це|ето|i|we|my|me|our|us|he|she|they|it|its) /.test(f)) return a; }
     if (a.none) { const l = await soon(search(text, { max: 3, sure: 1 }), 6000); return l.length ? answer(l, text, [], any(LEAD)) : a; }
     const t = TOPICS.find(t => t.id === a.topic), q = terms(text).length > 1 ? text : (t && t.t) || text, near = a.blocks.map(b => b.p || (b.list || b.steps || []).join(' ') || '').join(' ');
     let l = await soon(search(q, { max: 2, near, strict: q === text ? .7 : .8, sure: q !== text }), 3500); if (!l.length) return a;

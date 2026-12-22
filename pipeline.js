@@ -33,7 +33,8 @@ const Pipeline = (() => {
       if (ex && ex !== 'shorten' && !opts.quick && !a.clarify && !a.none && !a.keep) { /* a.keep: відповідь про бота чи за правилом, архів її не доповнює */ const q0 = plan.d.q || a.asked || text, r = Engine.rate(await Archive.enrich(q0, Engine.deep(q0, a))); return { a: seal(r, 'deep', plan), via: 'engine+deep', slow: false, grave: graveOf(r) }; }
       return { a: seal(a, 'engine', plan), via: 'engine', slow: false, grave: graveOf(a) }; } // уточнення чи «немає даних»: без пошуку
     const T = plan.d && plan.d.text && !(prev && prev.find) ? plan.query : plan.framed ? plan.base : text; /* продовження вже переписане з назвою предмета: пошук бачить те саме запитання, що й рушій. Без вступу про власну роботу */
-    const got = await Proof.reply(T, turns) || await Finder.reply(prev && prev.find ? T : plan.query, prev);
+    const live = typeof Intent !== 'undefined' && !!(Intent.situation(plan.base || text, '') || Intent.risk(plan.base || text)); /* жива ситуація: практична відповідь, а не пошук за словами */
+    const got = await Proof.reply(T, turns) || !live && await Finder.reply(prev && prev.find ? T : plan.query, prev);
     if (got) return { a: seal(Engine.hear(text, got, 0, plan), isFind(got) ? 'finder' : 'proof', plan), via: isFind(got) ? 'finder' : 'proof' };
     if (Archive.wants(T, prev)) return { a: seal(Engine.hear(text, await Archive.more(prev), 0, plan), 'archive', plan), via: 'archive' };
     const a = Engine.ask(text, plan), grave = graveOf(a), slow = !opts.quick && !a.chat && (!!opts.wide || Engine.unsure(a, T));
