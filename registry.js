@@ -20,7 +20,7 @@ const REG = (() => {
   const prep = () => { if (ready) return; ready = 1;
     MAP = D.map.map(([id, n, t, sc]) => ({ id, n, t, sc, f: F(n.replace(/[«».,:!?’'"]/g, ' ')).replace(/ +/g, ' ').trim() }));
     WL = D.wl.map(n => ({ n, f: F(n.replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim() }));
-    IMIP = new Set(PEOPLE.filter(p => p.person && /ІМІ|мережі Медіабаз|Медіабази/.test((p.person.r || '') + ' ' + [].concat((p.o || [])[0] || '').join(' ')) || p.person && typeof WORK !== 'undefined' && WORK[p.id.slice(4)]).map(p => p.person.n)); /* працівники ІМІ, а не всі, хто має картку */
+    IMIP = new Set(PEOPLE.filter(p => p.person && /ІМІ|Інститут\S* масової|Медіабаз/.test(p.person.r || '')).map(p => p.person.n)); /* працівники ІМІ, а не всі, хто має картку */
     const known = new Set(PEOPLE.map(p => p.person && p.person.n).filter(Boolean));
     PP = D.people.map(([n, rows]) => { const w = F(n).split(' '); return { n, rows, first: w[0], sur: w[w.length - 1], all: w, known: known.has(n) }; });
     SUR = {}; for (const p of PP) (SUR[p.sur] = SUR[p.sur] || []).push(p);
@@ -50,6 +50,19 @@ const REG = (() => {
   let LN = null; const latNames = () => { if (LN) return LN; LN = new Map(); const add = n => { const w = n.split(' ').map(soundKey); for (const k of w.length > 2 ? [[w[0], w[1]], [w[0], w[w.length - 1]], w] : [w]) { const a = k.join(' '); if (!LN.has(a)) LN.set(a, n); else if (LN.get(a) !== n) LN.set(a, ''); } };
     for (const n of new Set([...PP.map(p => p.n), ...PEOPLE.map(p => p.person && p.person.n).filter(Boolean)])) add(n); return LN; };
   const CAPL = /[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ʼ-]+(?: [A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ʼ-]+)+/g;
+  /* Назва медіа без лапок (контрольна вибірка, раунд 1): «Про Цукр можна детальніше?», «LIGA.net можно доверять?», «а люк?». Однозначні назви (крапка, латиниця, цифра,
+     внутрішня велика літера, два слова) упізнаємо в будь-якому регістрі. Назва, що збігається зі звичайним словом, потребує підказки: велика літера не на початку речення
+     або розмова про медіа (cue). Повертає { n, text } з назвою в лапках або null */
+  const PLAIN = /^(всим|вист|формат|тексти|букви|курс|е|змист|мост|мист|рубрика|репортер|видбудова|новинар|трибун|панорама|вчасно|вгору|гард|прихист|шелтер|нуш|нзл|кордон|интент|грунт|гривна|ворскла|шпалта|махала|острив|остров|сила правди|слово правди|море людеи|нове життя|на межи|сим днив|точка сходу|мисто и ричка|вчасни новини|справжне медиа|локатор медиа|медиа доказ|вилне радио|у полтави|украинскии тиждень|украинскии тижден)$/;
+  let BARE = null;
+  function bare(text, cue) { text = String(text || ''); if (/[«"“„]/.test(text)) return null; prep(); const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!BARE) BARE = MAP.filter(m => m.n.length > 1 && !/[«"(]/.test(m.n)).sort((a, b) => b.n.length - a.n.length).map(m => { const one = !/\s/.test(m.n), odd = /[.\dA-Za-z#]/.test(m.n) || /[а-яіїєґ][А-ЯІЇЄҐ]/.test(m.n), plain = PLAIN.test(m.f) || m.n.length < 3, st = one && /^[А-Яа-яІіЇїЄєҐґ'’]+$/.test(m.n) && m.n.length > 3 ? esc(m.n.replace(/[аяоеєиіїйуюьАЯ]$/, '')) + '[а-яіїєґ]{0,3}' : esc(m.n).replace(/['’]/g, "['’]?").replace(/\\\.\s*/g, '\\.\\s?');
+      return { m, strong: odd && !/^\d+$/.test(m.n) || !one && !plain, plain, re: new RegExp('(?<![A-Za-zА-Яа-яІіЇїЄєҐґ0-9.])(' + st + ')(?![A-Za-zА-Яа-яІіЇїЄєҐґ0-9]|\\.[a-z])', 'i') }; });
+    const t0 = text.replace(/^[\s,]*(а|і|й|и|ну|та|and)\s+/i, '');
+    for (const b of BARE) { const x = b.re.exec(text); if (!x) continue; const w = x[1], cap = /^[A-ZА-ЯІЇЄҐ#0-9]/.test(w), first = t0.startsWith(w), exact = w === b.m.n;
+      const ok = b.strong ? true : b.plain ? cue && cap && !first && exact : cap && (!first || cue || text.trim().split(/\s+/).length > 2) || cue; if (!ok) continue;
+      return { n: b.m.n, text: text.slice(0, x.index) + '«' + b.m.n + '»' + text.slice(x.index + w.length) }; }
+    return null; }
   const latin = text => { text = String(text || ''); if (!/[A-Za-z]{3}/.test(text)) return text; prep(); const M = latNames();
     return text.replace(CAPL, run => { const w = run.split(' '); for (const n of [3, 2]) for (let i = 0; i + n <= w.length; i++) { const L = w.slice(i, i + n), k = L.map(x => soundKey(x.replace(/['’]s$/, ''))), hit = M.get(k.join(' ')) || n === 2 && M.get(k[1] + ' ' + k[0]); if (hit) return [...w.slice(0, i), hit, ...w.slice(i + n)].join(' '); } return run; }); };
   /* репліка називає організацію каталогу точною назвою чи скороченням і більше нічого («ЮНЕСКО», «Що таке Уряд Японії?», «What is CPJ?») */
@@ -292,7 +305,7 @@ const REG = (() => {
     person(n) { prep(); const p = PP.find(x => x.n === n); return p ? personCard(p, '') : null; },
     org(n, o = {}) { prep(); const x = OR.find(z => z.n === n) || OR.find(z => z.keys.includes(F(String(n).replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim())); if (!x) return null; if (o.head) return orgHead(x, ''); if (o.url) return host(x.url) === 'imi.org.ua' && !/^Інститут масової/.test(x.n) ? null : { host: host(x.url), src: [src(x.n, x.url)], n: x.n }; return orgCard(x, 0, o.rel ? 1 : 0); },
     media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
-    latin, orgExact, orgsAt, only, orgNames: n => { prep(); const o = OR.find(z => z.n === n); return o ? [o.n, ...o.al] : [n]; },
+    latin, bare, orgExact, orgsAt, only, orgNames: n => { prep(); const o = OR.find(z => z.n === n); return o ? [o.n, ...o.al] : [n]; },
     mediaHead(n) { prep(); const L = headRows([plainF(n)]); return L.length ? card('reg-o', n, [`У «${n}» ${L.slice(0, 2).map(([p, r]) => lc(r[2]) + ' ' + p.n).join(' і ')}.`], [`Так зазначено на офіційній сторінці ${host(L[0][1][4])}, перевірено ${D.date}.`], [], [src(n + ', команда', L[0][1][4])], []) : null; },
     /* засновники установи: рядки реєстру, де посада прямо це називає */
     foundersOf(n) { prep(); const o = OR.find(z => z.n === n), keys = o ? o.keys : [plainF(n)], L = []; for (const p of PP) for (const r of p.rows) if (/засновни/i.test(r[2]) && partsOf(r[0]).some(k => keys.includes(k))) L.push([p, r]); if (!L.length) return null; const N = [...new Set(L.map(([p]) => p.n))];
