@@ -176,6 +176,6 @@ const Safety = (() => {
     if (t.kind === 'heard') return null;
     if (t.cls === 'any' && /(^| )(по нас|по нам|по наш\S*|в нас|at us|ми (лежимо|сидимо|ховаемос\S*|тут|в)|мы (лежим|сидим|прячемся|тут|в)|we(re| are)? (hiding|inside|under|lying))( |$)/.test(all)) return R('self', { hard: true, now: true, urgent: true, who: 'me' });
     if (t.cls === 'any') return R('other', { hard: false, now: true });
-    return R(t.cls, { hard: true, now: true, past: !!t.past, state: !!t.state, urgent: urgent || /(^| )(идут|иде|идет|бижат|бижит|бегут|бежит|женут\S*|едут|едет|идут|стежат|стежит|следят|следит|ломят\S*|ломит\S*|following|chasing|coming)( \S+)? (за|в|у|до|к|на|me|us|after|for)( |$)|(^| )(насува\S*|прут|лизут|лезут|smashing|breaking in|charging|вибивают|вибивае|вибивает|ломают двер\S*|накинул\S*)( |$)/.test(all), weapon: T.some(x => x.weapon) }); }
+    return R(t.cls, { hard: true, now: true, past: !!t.past, state: !!t.state, urgent: urgent || /(^| )(идут|иде|идет|бижат|бижит|бегут|бежит|женут\S*|едут|едет|идут|стежат|стежит|следят|следит|ломят\S*|ломит\S*|following|chasing|coming)( \S+)? (за|в|у|до|к|на|me|us|after|for)( |$)|(^| )(насува\S*|прут|лизут|лезут|smashing|breaking in|charging|вибивают|вибивае|вибивает|ломают двер\S*)( |$)/.test(all), weapon: T.some(x => x.weapon) }); }
   return { read, fold };
 })();
