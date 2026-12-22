@@ -137,7 +137,7 @@ const REG = (() => {
     if (relq && !rel && !cand && /^Інститут масової/.test(o.n)) return null;
     const lead = (typo ? 'Мабуть, ви мали на увазі RSF. ' : '') + (rel || `${o.n} це ${lc(o.cat)}.`);
     const m = []; if (!rel && cand) m.push('Зв’язку цієї організації з ІМІ в перевірених джерелах не підтверджено, тому про співпрацю чи фінансування я нічого не стверджую.');
-    if (!(rel && /ІМІ/.test(rel)) && !cand && relq) m.push(/IFRUM/.test(o.what + o.st) ? 'І ця організація, і ІМІ серед учасників Міжнародного фонду відновлення українських медіа (IFRUM). Іншого підтвердженого партнерства чи фінансового зв’язку з ІМІ в моїх джерелах немає.' : 'Підтвердженого партнерства чи фінансового зв’язку з ІМІ в моїх перевірених джерелах немає, тому я його не стверджую.');
+    if (!(rel && /ІМІ/.test(rel)) && !cand && relq) m.push(rel && /IFRUM/.test(rel) ? 'ІМІ теж серед учасників IFRUM. Іншого підтвердженого партнерства чи фінансового зв’язку з ІМІ в моїх джерелах немає.' : /IFRUM/.test(o.what + o.st) ? 'І ця організація, і ІМІ серед учасників Міжнародного фонду відновлення українських медіа (IFRUM). Іншого підтвердженого партнерства чи фінансового зв’язку з ІМІ в моїх джерелах немає.' : 'Підтвердженого партнерства чи фінансового зв’язку з ІМІ в моїх перевірених джерелах немає, тому я його не стверджую.');
     if (!rel && !cand && host(o.url) !== 'imi.org.ua') m.push(`Напрями й команду можна перевірити на офіційній сторінці ${host(o.url)}.`);
     const head = headRows(o.keys);
     if (head.length && !/Заславськ/.test(lead)) m.push('Серед керівництва ' + head.slice(0, 3).map(([p, r]) => p.n + ', ' + lc(r[2])).join('; ') + '.');
@@ -289,6 +289,9 @@ const REG = (() => {
     media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
     latin, orgExact, only,
     mediaHead(n) { prep(); const L = headRows([plainF(n)]); return L.length ? card('reg-o', n, [`У «${n}» ${L.slice(0, 2).map(([p, r]) => lc(r[2]) + ' ' + p.n).join(' і ')}.`], [`Так зазначено на офіційній сторінці ${host(L[0][1][4])}, перевірено ${D.date}.`], [], [src(n + ', команда', L[0][1][4])], []) : null; },
+    /* засновники установи: рядки реєстру, де посада прямо це називає */
+    foundersOf(n) { prep(); const o = OR.find(z => z.n === n), keys = o ? o.keys : [plainF(n)], L = []; for (const p of PP) for (const r of p.rows) if (/засновни/i.test(r[2]) && partsOf(r[0]).some(k => keys.includes(k))) L.push([p, r]); if (!L.length) return null; const N = [...new Set(L.map(([p]) => p.n))];
+      return card('reg-o', n, [`Серед ${/спів/i.test(L[0][1][2]) ? 'співзасновників' : 'засновників'} «${n}» ${N.length > 1 ? N.slice(0, -1).join(', ') + ' і ' + N[N.length - 1] : N[0]}.`], [`Так зазначено на офіційній сторінці ${host(L[0][1][4])}, перевірено ${D.date}.`], [], [src(n + ', команда', L[0][1][4])], []); },
     /* установи з рядків реєстру про людину (структуроване поле, а не текст картки) */
     placesOf(n) { prep(); const p = PP.find(z => z.n === n); return p ? [...new Set(p.rows.map(r => r[0]))] : []; },
     mediaNamed(t) { prep(); const f = ' ' + F(String(t).replace(/[«»"“”.,()?!]/g, ' ')).replace(/ +/g, ' ') + ' '; return [...new Set(MAP.filter(m => m.f.length > 3 && f.includes(' ' + m.f + ' ') && String(t).includes(m.n)).map(m => m.n))]; },

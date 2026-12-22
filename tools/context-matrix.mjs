@@ -168,7 +168,7 @@ for (let i = D.length - 1; i >= 0; i--) if (D[i].turns.some(t => t.u && HN.some(
 
 /* ————— розширення 2t.2 (окремий набір ext, ID починаються з x/): множини, порядок, виправлення, повернення, подяка, пов'язані установи, факти вільними словами,
    нова тема. Форми взято з типів помилок, а не з окремих прізвищ; сутності беремо по колу з усього каталогу ————— */
-const X = (id, turns) => D.push({ type: id.split('/')[1], id, turns, ext: 1 }), sayE = e => e.type === 'person' ? say.p(e) : e.type === 'media' ? say.m(e) : say.o(e), S1 = (u, want, k, lang) => ({ u, want, k, lang: lang || 'uk' });
+const X = (id, turns) => turns.some(t => t.u && HN.some(n => t.u.includes(n))) || D.push({ type: id.split('/')[1], id, turns, ext: 1 }), sayE = e => e.type === 'person' ? say.p(e) : e.type === 'media' ? say.m(e) : say.o(e), S1 = (u, want, k, lang) => ({ u, want, k, lang: lang || 'uk' });
 const LOC = (n, g) => g === 'f' ? n.replace(/ія$/, 'ію').replace(/я$/, 'ю').replace(/а$/, 'у') : /[йь]$/.test(n) ? n.replace(/[йь]$/, 'я') : /о$/.test(n) ? n.replace(/о$/, 'а') : /а$/.test(n) ? n.replace(/а$/, 'у') : n === 'Ігор' ? 'Ігоря' : n + 'а'; /* знахідний відмінок імені */
 const GENI = (n, g) => g === 'f' ? n.replace(/ія$/, 'ії').replace(/я$/, 'і').replace(/га$/, 'ги').replace(/а$/, 'и') : LOC(n, g);
 const uniqFirst = L => new Set(L.map(e => e.n.split(' ')[0].slice(0, 4))).size === L.length;
