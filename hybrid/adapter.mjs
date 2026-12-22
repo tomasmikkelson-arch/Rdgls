@@ -1,13 +1,16 @@
 // Адаптер (етап 2h): повний шлях Pipeline плюс локальний сервіс тлумачення. Збій, тайм-аут чи відсутність сервісу дають звичайну відповідь рушія без змін.
-import './arbiter.js';
+import './arbiter.js'; import fs from 'node:fs'; import { answerUnit } from './render.mjs';
 const A = globalThis.Arbiter;
-export function http(url, timeout = 3000) { return async q => { const r = await fetch(url + '/api/interpret', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal: AbortSignal.timeout(timeout) }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }; }
+export function http(url, timeout = 3000) { return async (q, path = '/api/interpret') => { const r = await fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal: AbortSignal.timeout(timeout) }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }; }
+const SEARCH = { units: false, rr: true }; /* режими етапу 2h.1: пошук атомарних одиниць без reranker і з ним */
+export const loadUnits = f => new Map(fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => { const u = JSON.parse(l); return [u.id, u]; }));
 const USE = { e5: ['e5'], fg: ['fg'], both: ['e5', 'fg'] };
 /** Структурований контекст (етап 2h.1): репліка, три попередні репліки людини, усі цілі плану й недавні предмети розмови, аспекти, період, стан події, до 8 тем від словникового пошуку. Жодних ідентифікаторів людини чи розмови */
 export function request(E, text, turns, mode, c) { const C = c || (E.contract ? E.contract(text) : null), cur = E.current()[0], last = turns[turns.length - 1], lex = E.lex(text, 5), ctx = cur ? E.lex(cur.n + ' ' + text, 5) : [], ids = [...new Set([...lex, ...ctx].sort((a, b) => b[1] - a[1]).map(x => x[0]))].slice(0, 8);
   const seen = new Set(), targets = [...(C ? C.targets : []).map(t => ({ ...t, from: 'plan' })), ...E.current().slice(0, 4).map(t => ({ ...t, from: 'memory' }))].filter(t => t.n && !seen.has(t.id) && seen.add(t.id)).slice(0, 6).map(t => ({ id: t.id, title: t.n, kind: t.kind || '', from: t.from }));
-  return { v: 2, use: USE[mode], text: text.slice(0, 600), prev: last ? String(last.u).slice(0, 200) : '', history: turns.slice(-3).map(t => String(t.u).slice(0, 200)), target: cur ? { id: cur.id, title: cur.n } : null, targets, plan: C ? { intent: C.intent, aspects: C.aspects, period: C.period, event: C.event, risk: C.risk, ambiguous: C.ambiguous } : null, lexical: ids }; }
-export async function ask(X, text, turns, { mode = 'off', interpret, K, trace } = {}) {
+  return { v: 2, use: USE[mode], text: text.slice(0, 600), prev: last ? String(last.u).slice(0, 200) : '', history: turns.slice(-3).map(t => String(t.u).slice(0, 200)), about: turns.slice(-3).filter(t => t.a && t.a.topic && !t.a.chat && !t.a.none && !t.a.clarify && E.known(t.a.topic)).map(t => ({ topic: t.a.topic, title: E.titleOf(t.a.topic) })).reverse().slice(0, 2), target: cur ? { id: cur.id, title: cur.n } : null, targets, plan: C ? { intent: C.intent, aspects: C.aspects, period: C.period, event: C.event, risk: C.risk, ambiguous: C.ambiguous } : null, lexical: ids }; }
+export async function ask(X, text, turns, { mode = 'off', interpret, K, trace, units } = {}) {
+  if (mode in SEARCH) return search(X, text, turns, { mode, interpret, K, trace, units });
   const { E, P, ctx } = X; if (mode === 'off') { const t = performance.now(), b = await P.ask(text, turns); return { ...b, ms: performance.now() - t }; }
   const z = E.snap(), c = ctx.Contract.of(E.prepare(text), text), cur = E.current()[0] || null, req = request(E, text, turns, mode, c);
   const t0 = performance.now(), base = await P.ask(text, turns);
@@ -20,3 +23,15 @@ export async function ask(X, text, turns, { mode = 'off', interpret, K, trace } 
   return { a: ctx.Envelope.finish(a, { route: 'engine' }), via: 'hybrid:' + D.do, slow: false, grave: false, ms: performance.now() - t0, hybrid: info }; }
 /* план після підказки: названі в репліці цілі обов'язкові; якщо модель прив'язала репліку до відомої цілі, перевіряємо саме її. Аспект і період лишаються з плану */
 function plan2(E, c, names, D) { const cur = E.current().find(e => e.id === D.entity), T = names.length ? names : D.entity ? [{ id: D.entity, n: cur ? cur.n : '' }].filter(t => t.n) : c.targets.filter(t => !/^s:/.test(t.id)); return { ...c, targets: T }; }
+
+const plain = a => [a.title || '', ...(a.blocks || []).flatMap(b => [b.person && b.person.n + ', ' + b.person.r, b.h, b.p, ...(b.list || []), ...(b.steps || [])])].filter(x => typeof x === 'string' && x).join(' ').replace(/\s+/g, ' ');
+/** Етап 2h.1. Пошук (і reranker) обирає одиницю знання, арбітр вирішує, чи варта вона більше за готову відповідь рушія, текст складає рушій, Contract перевіряє зміст.
+    Порядок: безпека → правила й політика → явна назва в репліці → модель. Без сервісу лишається звичайна відповідь */
+async function search(X, text, turns, { mode, interpret, K, trace, units }) { const { E, P, ctx } = X, z = E.snap(), c = ctx.Contract.of(E.prepare(text), text), req = request(E, text, turns, 'e5', c), t0 = performance.now(), base = await P.ask(text, turns), left = h => ({ ...base, ms: performance.now() - t0, hybrid: h });
+  let H = null, err = ''; try { H = A.validUnits(await interpret({ ...req, use: undefined, own: { text: plain(base.a).slice(0, 800) }, rerank: SEARCH[mode] }, '/api/search'), id => units.has(id)); } catch (e) { err = String(e.message || e); } if (!H) return left({ error: err || 'порожньо' });
+  const names = E.names(text), near = turns.slice(-3).some(t => t.a && (/^(danger|unsure_safe|safe)/.test(t.a.reasonCode || '') || /^(safety|safe|rt-(threat|attack)|attack|police)/.test(t.a.topic || ''))), KK = { ...A.T, ...A.TU[mode], ...(K || {}) };
+  const D = A.pick({ a: base.a, c, H, names, near, signs: ctx.Intent.signs(text), unit: id => units.get(id), clashed: u => A.clash(text, u.kind === 'person' || u.kind === 'map' || u.kind === 'org' ? 'ppl-' : u.topic, E.fold(u.title + ' ' + (u.alias || []).join(' ')), E.fold), K: KK }), info = { D, F: trace ? A.features({ a: base.a, H, c }) : undefined, H: trace ? { units: H.units.slice(0, 8), own: H.own, safety: H.safety, intent: H.intent } : undefined, base: { topic: base.a.topic, reason: base.a.reasonCode } };
+  if (!D) return left(info); const after = E.snap(); E.back(z); let a = null; try { a = D.do === 'first' ? (E.back(after), E.safeFirst(base.a)) : D.do === 'worry' ? E.worry(text) : answerUnit(X, text, units.get(D.unit)); } catch (e) { info.fail = String(e.message || e); }
+  const ok = a && (D.do !== 'unit' || !a.none && !a.clarify && (units.get(D.unit).kind === 'arch' || ctx.Contract.check(a, { ...c, targets: names.filter(n => !/^s:/.test(n.id)) }, 'engine').ok));
+  if (!ok) { E.back(after); info.rejected = 1; return left(info); }
+  return { a: ctx.Envelope.finish(a, { route: 'engine' }), via: 'hybrid:' + D.do, slow: false, grave: false, ms: performance.now() - t0, hybrid: info }; }

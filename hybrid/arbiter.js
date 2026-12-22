@@ -37,7 +37,7 @@ const Arbiter = (() => {
      і лише тут сильний сигнал моделі щось міняє. Він не ставить діагнозу: біля правової картки додає погоджене «Спершу безпека», решті ставить уточнення з номером 112.
      Один бал без жодної ознаки в тексті (signs) чи поряд у розмові (near) потребує вищого порога */
   const has112 = a => /(^|\D)(112|102)(\D|$)/.test(JSON.stringify(a.blocks || ''));
-  function danger({ a, c, R, near, signs, K }) { if (/^(negative|resolved)$/.test(c.risk || '') || a.grave || has112(a) || R.danger < (signs || near ? K.safety : K.alone)) return null; const t = a.topic || ''; return /^(rt-(threat|attack|obstruct|detain|seize|damage|police-no)|attack|police|legal)$/.test(t) ? { do: 'first', why: 'сигнал небезпеки біля правової картки' } : /^(ppl-priv|pol-)/.test(t) || a.keep === 'policy' ? null : { do: 'worry', why: 'сигнал небезпеки' }; }
+  function danger({ a, c, R, near, signs, K }) { if (/^(negative|resolved)$/.test(c.risk || '') || /^safe-ok/.test(a.topic || '') || a.grave || has112(a) || R.danger < (signs || near ? K.safety : K.alone)) return null; const t = a.topic || ''; return /^(rt-(threat|attack|obstruct|detain|seize|damage|police-no)|attack|police|legal)$/.test(t) ? { do: 'first', why: 'сигнал небезпеки біля правової картки' } : /^(ppl-priv|pol-)/.test(t) || a.keep === 'policy' ? null : { do: 'worry', why: 'сигнал небезпеки' }; }
   function decide({ clashed, near, signs, a, c, R, names, target, cur, title, K = T }) {
     if (!a || !R) return null; const dg = danger({ a, c, R, near, signs, K }); if (dg) return dg; if (a.reasonCode === 'unsure_safe') return null; /* Д29 стоїть за ознаками в тексті; низький бал класифікатора її не знімає (етап 2h.1) */
     if (ruled(a) || c.event === 'active' || (a.missingEntityIds || []).length) return null;
@@ -54,6 +54,22 @@ const Arbiter = (() => {
     if (!weak && R.pt >= K.strongTopic && !SAFE.test(topic) && !/^(exact)$/.test(c.d || '') && !(c.targets || []).some(t => title && t.id === cur)) return { do: 'topic', topic: R.topic, why: 'модель упевнена в іншій темі' };
     if (L && !a.clarify && R.topics.length > 1 && R.none < .5 && R.pt >= K.ask) return { do: 'ask', opts: R.topics.slice(0, 3).map(x => x[0]), why: 'неповна впевненість, пропонуємо найближчі запитання' };
     return null; }
-  return { T, valid, read, clash, decide, danger, lost };
+  /* Етап 2h.1: кандидати це одиниці знання. Ознаки однакові для режимів із reranker і без нього; ваги TU підібрано лише на DEV (hybrid/fit_pick.py), контрольна вибірка в цьому участі не бере */
+  const TU = /*TU*/{ units: { w: null, mix: 0, weak: .5, strong: .9 }, rr: { w: null, mix: 1, weak: .5, strong: .9 } }/*TU*/;
+  /* пороги відкаліброваного класифікатора стану (safety_head.py): у перехресній перевірці .75 дає близько 2% хибних на мирні репліки */
+  for (const m in TU) Object.assign(TU[m], { safety: .6, alone: .75 });
+  function validUnits(H, known) { if (!H || typeof H !== 'object' || !Array.isArray(H.units)) return null; const f = x => typeof x === 'number' && Number.isFinite(x); const U = H.units.filter(u => u && typeof u.id === 'string' && known(u.id) && f(u.f) && f(u.e)).slice(0, 20).map(u => ({ id: u.id, topic: String(u.topic || ''), kind: String(u.kind || ''), f: u.f, e: u.e, r: f(u.r) ? u.r : null })); return { units: U, own: f(H.own) ? H.own : null, safety: dist(H.safety), intent: dist(H.intent) }; }
+  const weakBase = (a, c) => lost(a) || /^(weak|none)$/.test(a.matchQuality || '') || a.confidence === 'low' || a.none || !!a.clarify || a.topic === 'archive' && !/^(archive|search|proof)$/.test(c.intent || '');
+  /* порядок кандидатів: стандартизована оцінка reranker плюс mix × оцінка пошуку */
+  const order = (U, mix) => { const z = k => { const v = U.map(u => u[k] === null ? 0 : u[k]), m = v.reduce((a, b) => a + b, 0) / v.length, s = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) + 1e-6; return v.map(x => (x - m) / s); }, F = z('f'), R = z('r'), rr = U.length && U[0].r !== null; return U.map((u, i) => ({ ...u, s: rr ? R[i] + mix * F[i] : F[i] })).sort((a, b) => b.s - a.s); };
+  function features({ a, H, c, mix = 1 }) { const L = order(H.units, mix); if (!L.length) return null; const t = L[0], n = L.find(u => u.topic !== t.topic) || t, rr = t.r !== null, best = Math.max(...L.map(u => u.r === null ? 0 : u.r)); return { id: t.id, topic: t.topic, x: [t.e, t.s - n.s, 10 * t.f, rr ? t.r / 5 : 0, rr && H.own !== null ? (t.r - H.own) / 5 : 0, rr ? (best - t.r) / 5 : 0, weakBase(a, c) ? 1 : 0, a.topic === t.topic ? 1 : 0, (H.intent.chat || 0) + (H.intent.other || 0) + (H.intent.bot || 0)], top: L.slice(0, 5).map(u => u.id) }; }
+  function pick({ a, c, H, names, near, signs, unit, clashed, K }) {
+    if (!a || !H) return null; const R = { danger: (H.safety.active || 0) + (H.safety.ambiguous || 0) }, dg = danger({ a, c, R, near, signs, K }); if (dg) return dg; if (a.reasonCode === 'unsure_safe') return null;
+    if (ruled(a) || c.event === 'active' || (a.missingEntityIds || []).length || a.chat && !lost(a)) return null;
+    if (((H.intent.chat || 0) >= .5 || (H.intent.bot || 0) >= .5)) return null; const F = features({ a, H, c, mix: K.mix }); if (!F || !K.w || F.topic && F.topic === a.topic) return null; const u = unit(F.id), own = (names || []).filter(e => !/^s:/.test(e.id));
+    if (!u || clashed(u) || own.length && !own.some(e => e.id === u.ent || e.id === u.topic || clashed && u.title && Contract.check({ topic: u.topic, blocks: [{ p: u.title + '. ' + u.text }], entityIds: [] }, { targets: [e], period: { years: [] }, limits: { proof: true } }, 'engine').ok)) return null;
+    const v = F.x.reduce((s, x, i) => s + x * K.w[i], K.w[F.x.length]), p = 1 / (1 + Math.exp(-v)), weak = !!F.x[6]; if (!weak && (/^(exact)$/.test(c.d || '') || SAFE.test(a.topic || ''))) return null;
+    return p >= (weak ? K.weak : K.strong) ? { do: 'unit', unit: F.id, p: Math.round(p * 1000) / 1000, why: weak ? 'рушій не розпізнав' : 'кращий кандидат' } : null; }
+  return { T, TU, validUnits, features, pick, weakBase, valid, read, clash, decide, danger, lost };
 })();
 if (typeof globalThis !== 'undefined') globalThis.Arbiter = Arbiter;

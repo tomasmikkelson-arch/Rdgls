@@ -4,7 +4,7 @@ from e5 import E5; from search import Search
 opt = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 rd = lambda f: [json.loads(l) for x in f.split(',') for l in open(x) if l.strip()]; topic = lambda u: u.split('#')[0].replace('F:', 'T:')
 def main():
-    M = sys.argv[1]; s = Search(E5(join(M, 'multilingual-e5-small'), 2), join(M, 'index/units.jsonl'), join(M, 'index')); G = {g['id']: g for g in rd(opt('--gold'))}; R = [r for r in rd(opt('--req')) if G.get(r['id'], {}).get('gold') and G[r['id']]['kind'] in ('fact', 'safety')]
+    M = sys.argv[1]; s = Search(E5(join(M, 'multilingual-e5-small'), 2), join(M, 'index/units.jsonl'), join(M, 'index'), opt('--extra')); G = {g['id']: g for g in rd(opt('--gold'))}; R = [r for r in rd(opt('--req')) if G.get(r['id'], {}).get('gold') and G[r['id']]['kind'] in ('fact', 'safety')]
     print('реплік', len(R)); CF = [('BM25', ('bm',), 0, 0), ('n-грами', ('ng',), 0, 0), ('E5', ('e5',), 0, 0), ('BM25+n-грами', ('bm', 'ng'), 0, 0), ('усі, RRF', ('bm', 'ng', 'e5'), 0, 0), ('E5 + контекст', ('e5',), 0, 1), ('усі + контекст', ('bm', 'ng', 'e5'), 0, 1), ('усі + контекст + сутність', ('bm', 'ng', 'e5'), 1, 1)]
     for lvl, f in (('точна одиниця', lambda u: u), ('картка', topic)):
         print(f'\n{lvl:28s} R@1   R@3   R@8   R@20  MRR   мс')

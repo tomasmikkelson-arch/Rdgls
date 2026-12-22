@@ -4,7 +4,6 @@ import json, os, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from e5 import E5, Index
-import fgemma
 
 MAX_TEXT, MAX_PREV, MAX_CANDS = 600, 200, 8
 
@@ -28,7 +27,7 @@ class Heads:
         return out
 
 class Interpreter:
-    def __init__(s, models, use=('e5', 'fg'), threads=2, quant=True, fg_file=None, short=True):
+    def __init__(s, models, use=('e5', 'fg'), threads=2, quant=True, fg_file=None, short=True, rr_dir='mmarco'):
         t0 = time.perf_counter(); s.cat = json.load(open(os.path.join(models, 'index/catalog.json')))['topics']; s.ids = {t['id'] for t in s.cat}; s.title = {t['id']: t['t'] for t in s.cat}; s.ent = {t['id']: t['entity'] for t in s.cat}
         s.e5 = s.fg = None
         # Кожна модель живе у власному потоці. onnxruntime і llama.cpp налаштовують матричні регістри AMX один раз на потік і псують їх одне одному: в одному потоці FunctionGemma після E5 дає хибні числа без жодної помилки (перевіряє hybrid/selftest.py)
@@ -36,7 +35,14 @@ class Interpreter:
         if 'e5' in use:
             s.e5 = s.te.submit(E5, os.path.join(models, 'multilingual-e5-small'), threads, quant).result(); s.ix = s.te.submit(Index, s.e5, os.path.join(models, 'index/catalog.json'), os.path.join(models, 'index')).result(); s.ix.fit()
             f = os.path.join(models, 'index/heads.npz'); s.heads = Heads(f) if os.path.exists(f) else None
-        if 'fg' in use: s.fg = s.tf.submit(fgemma.FG, fg_file or os.path.join(models, 'functiongemma-270m-it/ft-q8_0.gguf'), threads, 1536, short).result()
+        if 'fg' in use:
+            import fgemma; s.fg = s.tf.submit(fgemma.FG, fg_file or os.path.join(models, 'functiongemma-270m-it/ft-q8_0.gguf'), threads, 1536, short).result()
+        s.se = s.rr = s.sh = None; f = os.path.join(models, 'index/safety.npz')  # стан небезпеки: окремий відкалібрований класифікатор (safety_head.py)
+        if os.path.exists(f): z = np.load(f, allow_pickle=False); s.sh = (z['mu'], z['W'], z['b'], [str(x) for x in z['c']])
+        if 'search' in use or 'rr' in use:  # пошук атомарних одиниць (етап 2h.1); reranker лише перевпорядковує ті самі 20 кандидатів
+            from search import Search; x = os.path.join(models, 'index/paraphrases.jsonl'); s.se = s.te.submit(Search, s.e5, os.path.join(models, 'index/units.jsonl'), os.path.join(models, 'index'), x if os.path.exists(x) else None).result()
+        if 'rr' in use:
+            from rerank import Rerank; s.rr = s.te.submit(Rerank, os.path.join(models, rr_dir), threads, quant).result()
         s.load_ms = round((time.perf_counter() - t0) * 1000)
     def run(s, q, use):
         q = clean(q, s.ids); t0 = time.perf_counter(); r = {'v': 1, 'models': []}; cands = q['lexical']
@@ -51,3 +57,22 @@ class Interpreter:
             f = s.tf.submit(s.fg.interpret, q['text'], [(c, s.title[c]) for c in cands], q['title'], q['prev']).result()
             r['fg'] = f; r['models'].append('fg')
         r['ms'] = round((time.perf_counter() - t0) * 1000, 1); return r
+
+    def search(s, raw, rerank=True, n=20):
+        """units: кандидати з трьома оцінками (f злиття рангів, e схожість E5, r reranker); own: оцінка reranker для вже готової відповіді рушія на ту саму репліку"""
+        q = clean2(raw); return s.te.submit(s._search, q, rerank and s.rr is not None, n).result()
+    def state(s, a, b): mu, W, b0, c = s.sh; n = lambda v: v / np.linalg.norm(v); l = W @ np.concatenate([n(a - mu), n(b - mu)]) + b0; p = np.exp(l - l.max()); p /= p.sum(); return {k: round(float(x), 4) for k, x in zip(c, p)}
+    def _search(s, q, rerank, n):
+        from rerank import query, doc; t = [time.perf_counter()]; V = s.se.variants(q); E = s.e5.embed(['query: ' + x for x, _ in V]); C = s.se.rank(q, n=n, vec=E); t.append(time.perf_counter()); U = [s.se.U[s.se.at[c[0]]] for c in C]; R, own = [None] * len(C), None
+        if rerank and U:
+            o = q['own']; D = [doc(u) for u in U] + ([o['text']] if o['text'] else []); Z = s.rr(query(q), D); R = [round(float(z), 3) for z in Z[:len(U)]]; own = round(float(Z[len(U)]), 3) if o['text'] else None
+        t.append(time.perf_counter()); c = s.e5.embed(['query: ' + (q['prev'] or q['text'])])[0] if s.heads else None; h = s.heads(E[0], c) if s.heads else {}
+        if s.sh: h = {**h, 'safety': s.state(E[0], s.e5.embed(['query: ' + (q['prev'] + '. ' if q['prev'] else '') + q['text']])[0])}
+        return {'v': 2, 'safety': h.get('safety', {}), 'intent': h.get('intent', {}), 'units': [{'id': u['id'], 'kind': u['kind'], 'topic': u['topic'], 'ent': u['ent'], 'title': u['title'][:80], 'f': round(c_[1], 5), 'e': round(c_[2], 4), 'r': r_} for u, c_, r_ in zip(U, C, R)], 'own': own, 'ms': {'search': round(1000 * (t[1] - t[0]), 1), 'rerank': round(1000 * (t[2] - t[1]), 1)}}
+
+def clean2(q):
+    """Сувора перевірка структурованого запиту: лише відомі поля, обмежена довжина"""
+    if not isinstance(q, dict) or not isinstance(q.get('text'), str) or not q['text'].strip(): raise BadRequest('text')
+    if len(q['text']) > MAX_TEXT * 4: raise BadRequest('text too long')
+    st = lambda x, n: x[:n] if isinstance(x, str) else ''; ls = lambda x, n: x[:n] if isinstance(x, list) else []; own = q.get('own') if isinstance(q.get('own'), dict) else {}
+    return dict(text=q['text'].strip()[:MAX_TEXT], prev=st(q.get('prev'), MAX_PREV), targets=[dict(id=st(t.get('id'), 80), title=st(t.get('title'), 80), **{'from': st(t.get('from'), 8)}) for t in ls(q.get('targets'), 6) if isinstance(t, dict)], about=[dict(topic=st(t.get('topic'), 80), title=st(t.get('title'), 80)) for t in ls(q.get('about'), 2) if isinstance(t, dict)], own=dict(text=st(own.get('text'), 800)))

@@ -31,13 +31,19 @@ class BM:
             j = s.V.get(t)
             if j is not None: a, b = s.M.indptr[j], s.M.indptr[j + 1]; o[s.M.indices[a:b]] += s.M.data[a:b] * s.idf[j]
         return o
-W = dict(bm=1.0, ng=.5, e5=1.0, ctx=.6, boost=.25, arch=.6)
+W = dict(about=1.3, bm=1.0, ng=.5, e5=1.0, ctx=.6, boost=.25, arch=.6)
 class Search:
-    def __init__(s, e5, units, cache):
+    def __init__(s, e5, units, cache, extra=None):
+        """extra: файл перефразувань {u, topics} навчальної частини; вони лише додаткові запитання до наявних одиниць"""
         s.U = [json.loads(l) for l in open(units)]; s.ids = [u['id'] for u in s.U]; s.at = {k: i for i, k in enumerate(s.ids)}; s.e5 = e5
         s.kind = np.array([u['kind'] for u in s.U]); s.ent = [u['ent'] for u in s.U]; s.names = [fold(u['title']) for u in s.U]
-        D = [' '.join([u['title']] * 2 + u['alias'] + [u['text'], u['period']]) for u in s.U]; s.bm = BM([toks(d) for d in D]); s.ng = BM([grams(u['title'] + ' ' + ' '.join(u['alias'][:6]) + ' ' + u['text'][:300]) for u in s.U])
-        P = ['passage: ' + u['title'] + '. ' + u['text'][:900] for u in s.U]; Q = [('query: ' + q, i) for i, u in enumerate(s.U) if u['kind'] in ('topic', 'org', 'stat', 'person') for q in ([u.get('ask') or u['title']] + u['alias'])]
+        if extra:
+            at = {u['id']: u for u in s.U}
+            for x in map(json.loads, open(extra)):
+                for g in (x.get('gold') or ['T:' + t for t in x['topics'][:1]]):
+                    if g in at: at[g].setdefault('more', []).append(x['u'])
+        D = [' '.join([u['title']] * 2 + u['alias'] + u.get('more', []) + [u['text'], u['period']]) for u in s.U]; s.bm = BM([toks(d) for d in D]); s.ng = BM([grams(u['title'] + ' ' + ' '.join(u['alias'][:6]) + ' ' + u['text'][:300]) for u in s.U])
+        P = ['passage: ' + u['title'] + '. ' + u['text'][:900] for u in s.U]; Q = [('query: ' + q, i) for i, u in enumerate(s.U) if u['kind'] in ('topic', 'org', 'stat', 'person') for q in ([u.get('ask') or u['title']] + u['alias'])] + [('query: ' + q, i) for i, u in enumerate(s.U) for q in u.get('more', [])]
         key = hashlib.sha256((os.path.basename(e5.file) + json.dumps([P, Q], ensure_ascii=False)).encode()).hexdigest()[:16]; f = os.path.join(cache, f'units-{key}.npz')
         if os.path.exists(f): z = np.load(f); s.P, s.Q = z['P'], z['Q']
         else: s.P, s.Q = e5.embed(P), e5.embed([q for q, _ in Q]); np.savez(f, P=s.P, Q=s.Q)
@@ -50,6 +56,8 @@ class Search:
         miss = [t for t in use if fold(t).split()[-1:] and fold(t).split()[-1][:5] not in fold(q)]
         if miss: o.append((' '.join(miss) + '. ' + q, 1.0 if plan else W['ctx']))
         if r.get('prev') and (short or not plan): o.append((r['prev'] + ' ' + q, W['ctx'] if short else W['ctx'] / 2))
+        ab = [x['title'] for x in r.get('about', []) if x.get('title')][:1] # картка, яку людина щойно бачила: коротке продовження зазвичай про неї
+        if ab and not plan and fold(ab[0]) not in fold(o[-1][0]) and (short or len(words(q)) <= 9): o.append((ab[0] + '. ' + q, W['ctx'] if short else W['ctx'] / 2))
         return o
     def rank(s, r, use=('bm', 'ng', 'e5'), n=20, vec=None, filt=True, ctx=True):
         V = s.variants(r) if ctx else [(r['text'], 1.0)]; E = vec if vec is not None else s.e5.embed(['query: ' + q for q, _ in V]) if 'e5' in use else [None] * len(V); S = np.zeros(len(s.U)); best = np.zeros(len(s.U))
@@ -67,6 +75,10 @@ class Search:
                     own = s.ent[i] in pl or any(k and k in s.names[i] for k in tn)
                     if own: S[i] *= 1 + 2 * W['boost']
                     elif s.kind[i] == 'person' or s.ent[i].startswith('ppl-'): S[i] *= 1 - W['boost']
+            near = {x['topic'] for x in r.get('about', [])[:1]} if len(words(r['text'])) <= 7 and not pl else set()
+            if near:
+                for i in np.nonzero(S)[0]:
+                    if s.U[i]['topic'] in near: S[i] *= W['about']
         yrs = set(re.findall(r'\b(20[012]\d)\b', r['text']))
         if yrs:
             for i in np.nonzero(s.kind == 'stat')[0]: S[i] *= 1.5 if s.U[i]['period'][:4] in yrs else .5
