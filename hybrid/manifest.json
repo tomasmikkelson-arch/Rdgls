@@ -1,5 +1,5 @@
 {
- "v": 1,
+ "v": 2,
  "runtime": {
   "python": "3.13",
   "onnxruntime": "1.29.0",
@@ -15,7 +15,17 @@
   },
   "functiongemma-270m-it": {
    "source": "google/functiongemma-270m-it, GGUF від unsloth, взято з Docker Hub ai/functiongemma",
-   "licence": "Gemma Terms of Use (ai.google.dev/gemma/terms): комерційне й некомерційне використання дозволене з обмеженнями Prohibited Use Policy; передаючи ваги чи похідну модель далі, треба передати й ці умови"
+   "licence": "Gemma Terms of Use (ai.google.dev/gemma/terms): комерційне й некомерційне використання дозволене з обмеженнями Prohibited Use Policy; передаючи ваги чи похідну модель далі, треба передати й ці умови",
+   "status": "призупинено за рев’ю 6457866249"
+  },
+  "mmarco": {
+   "source": "huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+   "licence": "Apache-2.0"
+  },
+  "e5-ft": {
+   "source": "multilingual-e5-small, донавчено на власних парах (finetune_e5.py)",
+   "licence": "MIT, як у вихідної моделі"
   }
  },
  "files": [
@@ -67,6 +77,88 @@
    "sha256": "52966c33993b321f0b6726a0d1e767f44e0f2ebf8a096a24a0f28585c1917c61",
    "url": null,
    "note": "легкі класифікатори поверх E5 (hybrid/train_heads.py)"
+  },
+  {
+   "path": "mmarco/onnx_model_qint8_avx512_vnni.onnx",
+   "bytes": 118620017,
+   "sha256": "1825907d6c1a9001ff78124780bbde20a614a8c3df3b63409cf3c72c6fe5c8b4",
+   "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/onnx/model_qint8_avx512_vnni.onnx",
+   "note": "reranker, int8"
+  },
+  {
+   "path": "mmarco/onnx_model_O2.onnx",
+   "bytes": 470605122,
+   "sha256": "04aca53ef8e0c1a553b6958c8e4480f96667a68fad9b6c24f42ba4144052b342",
+   "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/onnx/model_O2.onnx",
+   "note": "reranker, fp32, запасний"
+  },
+  {
+   "path": "mmarco/tokenizer.json",
+   "bytes": 17082660,
+   "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+   "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/tokenizer.json",
+   "note": "токенізатор reranker"
+  },
+  {
+   "path": "e5-ft/onnx_model_qint8_avx512_vnni.onnx",
+   "bytes": 118332787,
+   "sha256": "f989e75f0c735349c098853fe3690a8698a5511ded5836e03159da25505646a6",
+   "url": null,
+   "note": "E5 після донавчання, int8, 268 кроків; публічної адреси немає, відтворюється build.py, береться з власного сховища"
+  },
+  {
+   "path": "e5-ft/onnx_model.onnx",
+   "bytes": 470271183,
+   "sha256": "e599595035677de7ab778202bc4713325b26d5ce83fa93ce83e5fd3d79e9f912",
+   "url": null,
+   "note": "E5 після донавчання, fp32; публічної адреси немає, відтворюється build.py, береться з власного сховища"
+  },
+  {
+   "path": "e5-ft/onnx_tokenizer.json",
+   "bytes": 17082730,
+   "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+   "url": null,
+   "note": "токенізатор, той самий, що у вихідної моделі"
+  },
+  {
+   "path": "index/units.jsonl",
+   "bytes": 1967705,
+   "sha256": "2edb86c8cfb10f1cef3b33d7a0455104eee84db103b78e0eebdb30defe46f6bd",
+   "url": null,
+   "note": "2498 одиниць знання з бази (units.mjs)"
+  },
+  {
+   "path": "index/paraphrases.jsonl",
+   "bytes": 304813,
+   "sha256": "06ad47ccfc58586792a137d5f58484bb9941f55055f0921a07fac7b86353a1c0",
+   "url": null,
+   "note": "запитання до одиниць, приватні; власне сховище"
+  },
+  {
+   "path": "index/safety.npz",
+   "bytes": 15120,
+   "sha256": "1aff4a2227d161c1f9838ba45ea311b3795c215adae4b738a0ec7d845f856c63",
+   "url": null,
+   "note": "класифікатор стану небезпеки поверх e5-ft (safety_head.py)"
+  },
+  {
+   "path": "index/kind.npz",
+   "bytes": 15120,
+   "sha256": "af6fa31351ce4f9592dc82703b7fb913ef15bed6c0b40905a792fd71b1af330d",
+   "url": null,
+   "note": "запитання, балачка, розмова про бота (safety_head.py --kind)"
   }
- ]
+ ],
+ "training": {
+  "torch": "2.16.0",
+  "transformers": "5.27.1",
+  "scikit-learn": "1.10.0",
+  "onnx": "1.24.0",
+  "safetensors": "0.8.0"
+ },
+ "active": {
+  "e5": "e5-ft",
+  "rr": null,
+  "note": "конфігурація етапу 2h.1; FunctionGemma призупинено"
+ }
 }
