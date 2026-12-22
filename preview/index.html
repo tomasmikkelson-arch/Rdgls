@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redagalus Preview — 2h.1</title>
+<meta name="redagalus-voice" content="">
+<meta name="redagalus-archive" content="../archive/fresh.json">
+<meta name="redagalus-share" content="">
+<meta name="description" content="Redagalus, довідник Інституту масової інформації у вигляді чату. Прототип.">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Redagalus Preview">
+<meta property="og:description" content="Довідник Інституту масової інформації у вигляді чату. Прототип.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css?v=preview-a236aae5">
+<script>if (/^#(chat-|check|r=)/.test(location.hash)) { document.documentElement.classList.add('wait'); setTimeout(() => document.documentElement.classList.remove('wait'), 4000); } // чат відкриваємо одразу, без миготіння головної</script>
+<style>.wait body{visibility:hidden}</style>
+
+<link rel="stylesheet" href="ui.css?v=preview-a236aae5">
+<style>#preview-notice{flex:none;margin:0 12px 6px;padding:7px 12px;border-radius:10px;background:#fff6df;border:1px solid #eddbad;color:#634615;font-size:12px;line-height:1.35;text-align:center;position:relative;z-index:3}#preview-notice a{color:inherit;font-weight:600;white-space:nowrap}</style>
+</head>
+<body>
+
+<div hidden><svg class="sign" viewBox="0 0 230 167" role="img" aria-label="ІМІ"><path d="M197 0H32.5C14.55 0 0 14.55 0 32.5V133.8C0 151.75 14.55 166.3 32.5 166.3H197C214.95 166.3 229.5 151.75 229.5 133.8V32.5C229.5 14.55 214.95 0 197 0Z" fill="#1A1818"/><path d="M141 62.7H162.3V131.5H142.4V87.6L115 121.2H114L86.6 87.6V131.5H67.2V62.7H89.1L114.9 95.7L140.9 62.7ZM29.3 62.7L48.6 82V131.4H29.3ZM198.1 131.5H178.8V82.1L198.1 62.8Z" fill="#fff"/><g fill="#405BFF"><circle cx="78.2" cy="37.6" r="11"/><circle cx="114.8" cy="37.6" r="11"/><circle cx="151.4" cy="37.6" r="11"/></g></svg></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="botBody" cx=".24" cy=".24" r=".9"><stop stop-color="#a6d2ff"/><stop offset=".36" stop-color="#4c90ff"/><stop offset=".74" stop-color="#1f66ff"/><stop offset="1" stop-color="#0a45d4"/></radialGradient>
+</defs></svg>
+
+<div id="scrim"></div>
+<aside id="side" aria-label="Ваші чати" tabindex="-1">
+  <div class="brand">
+    <button id="home" type="button" aria-label="Redagalus, на головну"><svg class="bot logo" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg><b>Redagalus</b></button>
+    <button class="ic" id="sx" type="button" aria-label="Сховати панель" title="Сховати панель"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></svg></button>
+  </div>
+  <button id="sn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg><span>Нова розмова</span></button>
+  <label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg><input id="find" type="search" placeholder="Пошук у чатах" aria-label="Пошук у чатах" autocomplete="off"></label>
+  <nav class="nav">
+    <button id="hm" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" /><path d="M16 13h2" /><path d="M16 9h2" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /><path d="M6 13h2" /><path d="M6 9h2" /></svg><span>Матеріали ІМІ</span></button>
+    <button id="hc" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m16 9-5.5 5.5L8 12" /></svg><span>Перевір своє медіа</span></button>
+    <button id="hs" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg><span>Збережені відповіді</span></button>
+    <button id="more" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg><span>Про Redagalus</span></button>
+  </nav>
+  <i class="rule"></i>
+  <div id="cl"></div>
+</aside>
+
+<div id="panel">
+  <header id="top">
+    <button class="ic box" id="hb" type="button" aria-label="Відкрити чати" title="Відкрити чати" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m14 9 3 3-3 3" /></svg></button>
+    <button id="mode" type="button" aria-haspopup="menu" aria-expanded="false"><span class="mi"><svg class="bot mini" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg></span><span class="mi lib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="18" x="3" y="3" rx="1" /><path d="M7 3v18" /><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z" /></svg></span><span class="mt">Redagalus</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+    <button id="mbrand" type="button" aria-label="Redagalus, на головну"><svg class="bot logo" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg><b>Redagalus</b></button>
+    <i class="sep"></i>
+    <button id="ttl" type="button" aria-haspopup="menu" aria-expanded="false"><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+    <span class="grow"></span>
+    <button class="ic" id="dots" type="button" aria-label="Ще" title="Ще" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg></button>
+    <button class="ic box" id="sh" type="button" aria-label="Поділитися розмовою" title="Поділитися розмовою"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" /><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" /><path d="m9 15 6-6" /></svg></button>
+    <button class="pill box" id="exp" type="button" aria-label="Експорт чату" title="Експорт чату"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg><span>Експорт чату</span></button>
+    <a class="pill dark" id="imi" href="https://imi.org.ua/" target="_blank" rel="noopener" aria-label="imi.org.ua"><span>imi.org.ua</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a>
+    <button class="ic soft" id="new" type="button" aria-label="Нова розмова" title="Нова розмова"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" /></svg></button>
+    <button class="ic soft" id="msh" type="button" aria-label="Поділитися" title="Поділитися"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /><line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></svg></button>
+  </header>
+  <aside id="preview-notice" aria-label="Тестова версія"><strong>Тестова збірка 2h.1 · a236aae5.</strong> Відповіді ще перевіряються. Не використовуйте для невідкладних ситуацій чи юридичних рішень. <a href="../">Поточна версія</a></aside>
+
+  <main id="main">
+    <section id="start">
+      <div class="hero"><svg class="bot" id="guide" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g><g class="dots"><circle r="8.5"/><circle r="8.5"/><circle r="8.5"/></g><g class="zz"><path d="M0 0h9L0 11h9"/><path d="M0 0h9L0 11h9"/></g></svg><i class="glow" aria-hidden="true"></i></div>
+      <h1><span>Привіт, я Redagalus</span>Чим можу допомогти?</h1>
+    </section>
+    <div id="log" role="log" aria-live="polite"></div>
+  </main>
+
+  <section id="arch" aria-label="Архів ІМІ" hidden>
+    <div class="col">
+      <form id="af" role="search"><span class="lead"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg></span><input id="aq" type="search" placeholder="Що шукаємо в архіві ІМІ?" aria-label="Пошук в архіві ІМІ" autocomplete="off" enterkeyhint="search"><button class="rb go" type="submit" aria-label="Шукати"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button></form>
+      <div class="filt"><div id="afl"></div><span id="acn" role="status"></span></div>
+      <div id="al"></div>
+    </div>
+  </section>
+
+  <section id="saved" aria-label="Збережені відповіді" hidden><div class="col"><h2>Збережені відповіді</h2><p class="sub">Тут лежать відповіді, які ви позначили закладкою. Вони зберігаються в цьому браузері й не змінюються.</p><div id="svl"></div></div></section>
+
+  <section id="about" aria-labelledby="aboutTitle" hidden>
+    <div class="ab">
+      <section class="hero2">
+        <div class="tx">
+          <h2 id="aboutTitle">Про Redagalus</h2>
+          <p>Цифровий асистент ІМІ – спеціалізована розмовна система знань про українські медіа. Він допомагає швидко знайти відповіді про свободу слова, стандарти журналістики та безпеку журналістів.</p>
+          <div class="tags"><button type="button">Мапа рекомендованих медіа</button><button type="button">Білий список</button><button type="button">Барометр свободи слова</button><button type="button">Злочини проти медіа</button><button type="button">Стандарти журналістики</button><button type="button">Юридичні питання</button></div>
+          <div class="btns"><button class="pill white" id="askb" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg><span>Поставити запитання</span></button><a class="pill ghost" href="https://imi.org.ua/" target="_blank" rel="noopener"><span>Сайт ІМІ</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a></div>
+        </div>
+        <div class="orb" aria-hidden="true"><div class="ring"><span class="rg-ring"></span><span class="rg-ring r2"></span><span class="rg-ring r3"></span><div class="disc"><svg class="bot big" viewBox="16 8 144 136" aria-hidden="true"><g class="all"><path class="body" fill="url(#botBody)" d="M24 70C25 21 48 11 96 17S156 43 153 82S139 136 91 138S20 114 24 70"/><g class="eyes"><g class="eye l"><path class="open" d="M65 83C65 73 68 65 72 65S79 74 79 83C79 88 75 84 72 84S65 88 65 83Z"/><path class="arc" d="M64 81Q72 68 80 81"/></g><g class="eye r"><path class="open" d="M101 83C101 73 104 65 108 65S115 74 115 83C115 88 111 84 108 84S101 88 101 83Z"/><path class="arc" d="M100 81Q108 68 116 81"/></g></g></g></svg></div></div></div>
+      </section>
+      <div class="cards3">
+        <div><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg></span><h3>Як працює пошук</h3><p>Поставте запитання своїми словами або продиктуйте його. «Розширений пошук» переглядає більше тем і статей, тож думає трохи довше</p></div>
+        <div><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg></span><h3>Де зберігаються чати</h3><p>Лише у вашому браузері, ми їх не бачимо. Щоб знайти чи видалити розмову, відкрийте бічну панель з чатами</p></div>
+        <div><span class="ib"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" /><path d="M16 13h2" /><path d="M16 9h2" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /><path d="M6 13h2" /><path d="M6 9h2" /></svg></span><h3>Звідки відповіді</h3><p>З матеріалів imi.org.ua. Спитайте «звідки це?», і побачите уривок із посиланням. Важливе перевіряйте за першоджерелом</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="check" aria-label="Перевір своє медіа" hidden>
+    <div id="cb"><b>Перевір своє медіа</b><span id="cc"></span><button class="rnd" id="cx" type="button" aria-label="Закрити тест"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button></div>
+    <div id="bar" role="progressbar" aria-label="Пройдено запитань" aria-valuemin="0"><i></i></div>
+    <div id="cv"></div>
+    <div id="cn"></div>
+  </section>
+
+  <div id="dock">
+    <button id="down" type="button" aria-label="До кінця розмови" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg></button>
+    <ul id="sug" hidden></ul>
+    <div class="shell">
+      <form id="f">
+        <textarea id="q" rows="1" aria-label="Ваше запитання" placeholder="Що хочете дізнатися?" autocomplete="off" enterkeyhint="send"></textarea>
+        <div class="tools">
+          <button id="wide" type="button" aria-pressed="false" aria-label="Розширений пошук" title="Розширений пошук"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1" /><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5" /><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5" /></svg><span>Розширений<em> пошук</em></span></button>
+          <span class="grow"></span>
+          <button id="mic" title="Надиктувати запитання" class="rb" type="button" aria-label="Надиктувати запитання"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></svg><i></i><i></i><i></i></button>
+          <button id="send" class="rb" type="submit" aria-label="Надіслати" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button>
+        </div>
+      </form>
+      <div id="quick"><span class="ql"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></svg><span>Швидкі запитання</span></span><div class="qb"></div></div>
+    </div>
+    <p id="hint" role="status" hidden></p>
+    <button id="go" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg><span></span></button>
+    <div id="ex" hidden></div>
+    <p id="note">Redagalus може помилятися<span class="lg">. Важливе перевіряйте за першоджерелом</span></p>
+  </div>
+  <p id="hfoot">Цифровий асистент Інституту масової інформації для журналістів і медіа. <button type="button" id="hab">Про Redagalus</button></p>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="icons.js?v=preview-a236aae5"></script>
+<script src="facts.js?v=preview-a236aae5"></script>
+<script src="kb.js?v=preview-a236aae5"></script>
+<script src="answers.js?v=preview-a236aae5"></script>
+<script src="questions.js?v=preview-a236aae5"></script>
+<script src="people.js?v=preview-a236aae5"></script>
+<script src="media.js?v=preview-a236aae5"></script>
+<script src="think.js?v=preview-a236aae5"></script>
+<script src="persona.js?v=preview-a236aae5"></script>
+<script src="talk.js?v=preview-a236aae5"></script>
+<script src="life.js?v=preview-a236aae5"></script>
+<script src="world.js?v=preview-a236aae5"></script>
+<script src="guess.js?v=preview-a236aae5"></script>
+<script src="talkback.js?v=preview-a236aae5"></script>
+<script src="imi.js?v=preview-a236aae5"></script>
+<script src="rights.js?v=preview-a236aae5"></script>
+<script src="team.js?v=preview-a236aae5"></script>
+<script src="thread.js?v=preview-a236aae5"></script>
+<script src="network.js?v=preview-a236aae5"></script>
+<script src="regdata.js?v=preview-a236aae5"></script>
+<script src="registry.js?v=preview-a236aae5"></script>
+<script src="intent.js?v=preview-a236aae5"></script>
+<script src="envelope.js?v=preview-a236aae5"></script>
+<script src="policy.js?v=preview-a236aae5"></script>
+<script src="self.js?v=preview-a236aae5"></script>
+<script src="engine.js?v=preview-a236aae5"></script>
+<script src="voice/voice.js?v=preview-a236aae5"></script>
+<script src="archive.js?v=preview-a236aae5"></script>
+<script src="find.js?v=preview-a236aae5"></script>
+<script src="proof.js?v=preview-a236aae5"></script>
+<script src="check.js?v=preview-a236aae5"></script>
+<script src="contract.js?v=preview-a236aae5"></script>
+<script src="pipeline.js?v=preview-a236aae5"></script>
+<script src="chats.js?v=preview-a236aae5"></script>
+<script>
+{
+const $ = id => document.getElementById(id), B = document.body, log = $('log'), q = $('q'), sug = $('sug'), hint = $('hint');
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const TEL = /(\(050\) 447-70-63)/;
+const rich = (e, txt) => { txt.split(TEL).forEach(p => { if (TEL.test(p)) { const a = el('a', 'tel', p); a.href = 'tel:+380504477063'; e.append(a); } else if (p) e.append(p); }); return e; };
+const ICON = icon('out');
+// значок сайту: знак ІМІ для imi.org.ua, глобус для решти
+const site = href => new URL(href).hostname.replace(/^www\./, '');
+const IMI_LOGO = '<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="511.197" height="511.197" rx="100.057" fill="#222"/><path d="M336.237 205.382H401.772V416.786H340.465V281.79L256.206 385.075H253.186L168.927 281.79V416.786H109.432V205.382H176.779L256.206 306.856L336.237 205.382Z" fill="#fff"/><circle cx="143.241" cy="128.221" r="33.8089" fill="#fff"/><circle cx="255.6" cy="128.221" r="33.8089" fill="#fff"/><circle cx="367.959" cy="128.221" r="33.8089" fill="#fff"/></svg>';
+const fav = href => { const v = el('span', /(^|\.)imi\.org\.ua$/.test(site(href)) ? 'imi' : 'globe'); v.setAttribute('aria-hidden', 'true'); if (v.className === 'imi') v.innerHTML = IMI_LOGO; else v.innerHTML = icon('globe'); return v; };
+// рядок джерела: знак, адреса і назва
+const srcRow = (href, t, tag) => { const l = el(tag || 'a', 'sh'); if (!tag) { l.href = href; l.target = '_blank'; l.rel = 'noopener'; } l.append(fav(href), el('b', '', site(href))); if (t) l.append(el('small', '', t)); return l; };
+const THEMES = { // теми під полем і запитання, які вони відкривають
+  'Білий список': ['Як потрапити до Білого списку?', 'Хто зараз у Білому списку?', 'Які критерії Білого списку?'],
+  'Мапа медіа': ['Як потрапити на Мапу рекомендованих медіа?', 'Які критерії Мапи?', 'Через що медіа не беруть на Мапу?'],
+  'Барометр': ['Барометр за листопад 2026 року', 'Барометр свободи слова за 2019 рік', 'Порівняй барометр за всі роки'],
+  'Мої права': ['Що робити, якщо перешкоджають знімати?', 'На нас подали в суд, що робити?', 'Як зв’язатися з юристами ІМІ?'],
+};
+if (Archive.ready()) THEMES['Знайти матеріал'] = ['Знайди барометр за липень 2019 року', 'Знайди Білий список за друге півріччя 2024 року', 'Знайди матеріали про SLAPP'];
+let turns = [], chat = null; // turns: {u: запитання, a: відповідь, v: оцінка, w: причина, d: розширений пошук, n: довжина}; chat: {id, title, named}
+const calmly = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
+
+const tabs = el('div'), qs = el('div'); tabs.id = 'tabs'; qs.id = 'qs'; $('ex').append(tabs);
+const TAB = { 'Білий список': 'list', 'Мапа медіа': 'map', 'Барометр': 'gauge', 'Люди': 'people', 'Мої права': 'rights', 'Знайти матеріал': 'find' };
+for (const name in THEMES) { const b = el('button'); b.type = 'button'; b.innerHTML = icon(TAB[name]); b.append(el('span', '', name)); b.setAttribute('aria-expanded', 'false');
+  b.onclick = () => { const open = b.getAttribute('aria-expanded') === 'true'; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-expanded', 'false')); qs.remove(); if (open) return;
+    b.setAttribute('aria-expanded', 'true'); qs.textContent = ''; THEMES[name].forEach(t => { const x = el('button'); x.type = 'button'; x.append(el('span', '', t)); x.insertAdjacentHTML('beforeend', icon('right')); x.onclick = () => send(t); qs.append(x); }); $('ex').append(qs); };
+  tabs.append(b); }
+
+/* Малюємо відповідь */
+// фото людини, а поки його немає, ініціали
+const face = p => { const f = el('span', 'face'); if (p.photo) { const i = el('img'); i.src = p.photo; i.alt = p.n; if (p.by) i.title = 'Фото: ' + p.by; f.append(i); } else { f.setAttribute('aria-hidden', 'true'); f.append(el('span', '', p.n.split(' ').map(w => w[0]).join(''))); } return f; };
+const when = d => new Date(d + 'T12:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року');
+const plural = n => n % 10 === 1 && n % 100 !== 11 ? 'тему' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'теми' : 'тем';
+const bare = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function card(a, live, u, deep) {
+  const c = el('article', 'a' + (live ? ' live' : '')); let n = 0; const head = el('div', 'ah'); head.innerHTML = bot('av'); head.append(el('b', '', 'Redagalus'));
+  if (!a.chat || deep) { const m = el('span', 'mode'); m.innerHTML = icon(deep ? 'deep' : 'zap'); m.append(el('span', '', deep ? 'Розширений пошук' : 'Швидка відповідь')); head.append(m); } c.append(head);
+  const later = e => { e.classList.add('bl'); e.style.animationDelay = Math.min(n * 22, 900) + 'ms'; n += 6; return e; };
+  if (a.title && bare(a.title) !== bare(u || '')) c.append(el('h2', '', a.title));
+  if (a.badge) c.append(el('span', 'badge', a.badge));
+  for (const b of a.blocks) {
+    if (b.person) { const h = el('div', 'who'), x = el('div'); x.append(el('h2', '', b.person.n), el('p', '', b.person.r)); h.append(face(b.person), x); c.append(h); }
+    if (b.people) { const d = el('div', 'crew'); b.people.forEach(p => { const k = el('button'), x = el('span'); k.type = 'button'; x.append(el('b', '', p.n), el('small', '', p.r)); k.append(face(p), x); k.onclick = () => send(p.n); d.append(k); }); c.append(later(d)); }
+    if (b.h) c.append(later(el('h3', '', b.h)));
+    if (b.p) { const p = el('p', b.lead ? 'lead' : '');
+      if (live && b.lead) b.p.match(/\(050\) 447-70-63\S*|\S+/g).forEach(w => { const s = rich(el('span', 'w'), w + ' '); s.style.animationDelay = n++ * 22 + 'ms'; p.append(s); }); else { rich(p, b.p); later(p); } c.append(p); }
+    if (b.list || b.steps) { const l = el(b.steps ? 'ol' : 'ul', b.steps ? '' : 'l'); (b.list || b.steps).forEach(t => { const li = el('li'); li.append(rich(el('span'), t)); l.append(later(li)); }); c.append(l); }
+    if (b.chips) { const d = el('div', 'names'); b.chips.forEach(t => d.append(el('span', b.mark.includes(t) ? 'on' : '', t))); c.append(later(d)); }
+    if (b.tiles) { const d = el('div', 'tiles'); b.tiles.forEach(([t, v]) => { const x = el('div'); x.append(el('b', '', v), t); d.append(x); }); c.append(later(d)); }
+    if (b.growth) { const d = el('div', 'bars grow'), mx = Math.max(...b.growth.map(x => x[1]));
+      b.growth.forEach(([y, v]) => { const r = el('div', 'r'), t = el('div', 't'), bar = el('div', 'b'); bar.style.width = `calc((100% - 46px) * ${v / mx})`; const i = el('i'); i.style.flex = 1; bar.append(i); t.append(bar, el('b', '', v)); r.append(el('span', '', y), t); d.append(r); }); c.append(later(d)); }
+    if (b.doc) { const d = el('figure', 'doc'), [t, , href] = SRC[b.doc.s], l = srcRow(href, t); l.setAttribute('aria-label', site(href) + ': ' + t); d.append(l); if (b.doc.q) { const q = el('blockquote', '', '«' + b.doc.q + '»'); if (b.doc.by) q.append(el('small', '', b.doc.by)); d.append(q); }
+      d.append(el('p', '', b.doc.n)); c.append(later(d)); }
+    if (b.cite && /^https:\/\/([\w-]+\.)*imi\.org\.ua\//.test(b.cite.u)) { const z = b.cite, d = el('figure', 'cite'), q = el('blockquote', '', z.p), l = el('a'), x = el('span'); if (z.old) q.append(el('small', '', 'Матеріал ' + z.d.slice(0, 4) + ' року. Відтоді закони для медіа змінювалися, тож звірте з юристами ІМІ.'));
+      const h = srcRow(z.u, z.t + (z.d ? ', ' + when(z.d) : '')); h.title = z.t; d.append(h, q); c.append(later(d)); }
+    if (b.found && /^https:\/\/([\w-]+\.)*imi\.org\.ua\//.test(b.found.u)) c.append(later(foundCard(b.found)));
+    if (b.chart) { const d = el('div', 'bars'), Y = DATA.years, mx = Math.max(...b.chart.map(y => Y[y].t));
+      b.chart.forEach(y => { const r = el('div', 'r'), t = el('div', 't'), bar = el('div', 'b'); bar.style.width = `calc((100% - 46px) * ${Y[y].t / mx})`;
+        if (Y[y].ru) { const i = el('i', 'ru'); i.style.flex = Y[y].ru; bar.append(i); } const i = el('i'); i.style.flex = Y[y].ua || Y[y].t; bar.append(i); t.append(bar, el('b', '', Y[y].t)); r.append(el('span', '', y), t); d.append(r); });
+      const k = el('div', 'key'); if (b.chart.some(y => Y[y].ru)) { const s = el('span', '', 'вчинила росія'); s.style.setProperty('--c', 'var(--fiery)'); k.append(s); } const s = el('span', '', b.chart.some(y => Y[y].ru) ? 'решта порушень' : 'усі порушення'); s.style.setProperty('--c', 'var(--accent)'); k.append(s); d.append(k); c.append(later(d)); }
+  }
+  for (const r of a.sourceRefs || []) if (r.key && !SRC[r.key] && /^rg:https:\/\//.test(r.key) && r.url === r.key.slice(3) && r.title) SRC[r.key] = [r.title, '', r.url]; // джерело реєстру у відновленому чаті
+  const shown = a.blocks.map(b => b.doc && b.doc.s), src = a.src.filter(id => SRC[id] && !shown.includes(id));
+  if (src.length) { const d = el('div', 'src'); src.forEach(id => { const [t, w, href] = SRC[id], l = srcRow(href, t); l.className = ''; l.title = w; d.append(l); }); c.append(later(d)); }
+  if (a.also && a.also.length) { const d = el('div', 'also'); d.append(el('h3', '', 'Ще знайшов по темі')); a.also.forEach(x => { const b = el('button'); b.type = 'button'; b.append(el('b', '', x.t)); if (x.p) b.append(el('small', '', x.p)); b.insertAdjacentHTML('beforeend', icon('right')); b.onclick = () => send(x.q, 1); d.append(b); }); c.append(later(d)); }
+  if (a.deep && a.topic) c.append(later(el('p', 'looked', `Розширений пошук: переглянув ${a.deep.t} ${plural(a.deep.t)}.`)));
+  if (a.offer) c.append(later(el('p', 'offer', a.offer)));
+  if (a.cta) { const b = el('button', 'cta'); b.type = 'button'; b.innerHTML = icon('check'); const s = el('span'); s.append(el('b', '', 'Перевір своє медіа'), el('small', '', '14 запитань і список, що виправити')); b.append(s); b.onclick = () => openCheck(a.site); c.append(later(b)); }
+  c.dataset.n = (a.blocks.filter(b => b.cite || b.doc).length + src.length) || '';
+  return c;
+}
+const kindOf = l => l || 'Матеріал';
+function foundCard(z, link) { // однакова картка в розмові й в архіві
+  const d = el(link ? 'a' : 'section', 'found'), body = el('div', 'fb'), meta = el('div', 'meta'), h = el('h3'), t = el('a', 'fh', z.t), fa = el('div', 'fa');
+  if (link) { d.href = z.u; d.target = '_blank'; d.rel = 'noopener'; h.textContent = z.t; } else { t.href = z.u; t.target = '_blank'; t.rel = 'noopener'; h.append(t); }
+  meta.append(fav(z.u), el('b', '', site(z.u))); const k = el('span', 'kind'); k.append(el('span', '', kindOf(z.l))); meta.append(k); if (z.d) { const w = el('time', '', when(z.d)); w.dateTime = z.d; meta.append(w); } if (z.a) meta.append(el('span', 'by', z.a));
+  body.append(meta, h); (z.ps || []).forEach(x => body.append(el('p', '', x))); if (z.off) body.append(el('p', 'gone', 'На сайті цієї сторінки зараз немає, в архіві вона збереглася.'));
+  const go = el(link ? 'span' : 'a'); go.innerHTML = icon('out'); go.setAttribute('aria-hidden', link ? 'true' : 'false'); if (!link) { go.href = z.u; go.target = '_blank'; go.rel = 'noopener'; go.setAttribute('aria-label', 'Відкрити на imi.org.ua'); go.title = 'Відкрити на imi.org.ua'; } else { go.className = 'go'; }
+  fa.append(go); if (!link) fa.append(copier(() => z.u, 'Копіювати посилання')); d.append(body, fa); return d; }
+const plain = a => [a.title, ...a.blocks.flatMap(b => (b.person ? b.person.n + ', ' + b.person.r : '') || (b.people || []).map(p => p.n + ', ' + p.r).join('\n') || b.h || b.p || (b.cite ? '«' + b.cite.p + '»\n' + b.cite.t + '\n' + b.cite.u : '') || (b.found ? b.found.t + (b.found.d ? ' (' + when(b.found.d) + ')' : '') + b.found.ps.map(x => '\n' + x).join('') + '\n' + b.found.u : '') || (b.doc ? (b.doc.q ? '«' + b.doc.q + '»' + (b.doc.by ? ' ' + b.doc.by : '') + '\n' : '') + b.doc.n + '\n' + SRC[b.doc.s][2] : '') || (b.growth || []).map(x => x[0] + ': ' + x[1]).join('\n') || (b.list || b.steps || []).map((t, i) => (b.steps ? i + 1 + '. ' : '- ') + t).join('\n') || (b.chips || []).join(', ') || (b.tiles || []).map(t => t[1] + ' ' + t[0]).join(', ') || (b.chart || []).map(y => y + ': ' + DATA.years[y].t).join('\n')), ...(a.also || []).filter(x => x.p).map(x => x.t + '\n' + x.p), ...a.src.filter(s => SRC[s]).map(s => SRC[s][0] + ': ' + SRC[s][2])].filter(Boolean).join('\n\n');
+
+const COPY = icon('copy'), OKI = icon('ok');
+const ico = (html, name, fn, c) => { const b = el('button', c || ''); b.type = 'button'; b.innerHTML = html; b.title = name; b.setAttribute('aria-label', name); b.onclick = () => fn(b); return b; };
+const write = async t => { try { await navigator.clipboard.writeText(t); return true; } catch {} // запасний спосіб для вбудованих браузерів
+  const x = el('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.append(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} x.remove(); return ok; };
+const copier = (get, name) => ico(COPY, name, async b => { const ok = await write(get()); if (!ok) return toast('Не вдалося скопіювати'); b.innerHTML = OKI; b.setAttribute('aria-label', 'Скопійовано'); setTimeout(() => { b.innerHTML = COPY; b.setAttribute('aria-label', name); }, 1600); });
+let gone; function toast(t, act, fn) { const x = $('toast'); clearTimeout(gone); x.textContent = ''; const k = el('span', 'ok'); k.innerHTML = icon(/^Не /.test(t) ? 'close' : 'ok'); x.append(k, el('span', '', t)); x.hidden = true; x.offsetWidth; x.hidden = false; if (act) { const b = el('button', '', act); b.type = 'button'; b.onclick = () => { x.hidden = true; fn(); }; x.append(b); } gone = setTimeout(() => x.hidden = true, act ? 6000 : 2600); }
+
+/* Репліки: запитання людини та відповідь, під кожною свої дії */
+function question_(t) {
+  const d = el('div', 'ask'), r = el('div', 'act'); d.append(el('div', 'u', t.u), r);
+  r.append(copier(() => t.u, 'Копіювати'), ico(icon('edit'), 'Редагувати', () => { q.value = t.u; size(); q.focus(); q.setSelectionRange(t.u.length, t.u.length); }));
+  return d;
+}
+const TENDER = /^(sos|me-(dying|care|cry|selflow|lonely|grief|friendsos))$/; // тут оцінки й поширення недоречні
+const WHY = ['Неправда', 'Не про те', 'Незрозуміло', 'Задовго', 'Замало деталей'];
+function controls(c, t) { // дії під відповіддю: у всіх однакові, в останньої ще й варіанти
+  const a = t.a, last = t === turns[turns.length - 1], soft = TENDER.test(a.topic || '') || a.grave; c.querySelector('.act')?.remove(); c.querySelector('.why')?.remove();
+  const r = el('div', 'act'); r.append(copier(() => plain(t.a), 'Копіювати'));
+  if (!soft) {
+    const vote = v => () => { t.v = t.v === v ? 0 : v; if (t.v !== -1) delete t.w; keep(); controls(c, t); if (t.v === -1) ask(); else if (t.v) toast('Дякую! Радий, що допоміг'); };
+    const ask = () => { const w = el('div', 'why', 'Що не так?'), d = el('div'); WHY.forEach(x => { const b = el('button', '', x); b.type = 'button'; b.onclick = () => { t.w = x; keep(); w.remove(); toast('Дякую, позначку збережено'); }; d.append(b); }); w.append(d); c.querySelector('.act').after(w); w.scrollIntoView({ block: 'nearest' }); };
+    const up = ico(icon('thumb'), 'Корисно', vote(1)), dn = ico(icon('thumbdn'), 'Некорисно', vote(-1), 'dn'); up.setAttribute('aria-pressed', t.v === 1); dn.setAttribute('aria-pressed', t.v === -1);
+    r.append(up, dn);
+  }
+  if (last) {
+    const redo = len => { const a2 = Pipeline.again(len, a); if (!a2) return; t.a = a2; t.n = a2.len; t.v = 0; delete t.w; const n = card(a2, 1, t.u, t.d); c.replaceWith(n); controls(n, t); chips(a2); keep(); n.scrollIntoView({ block: 'nearest' }); };
+    if (a.canVary !== false && a.topic && !a.chat && !/^(archive|find|proof)$/.test(a.topic)) r.append(ico(icon('redo'), 'Інша відповідь', () => redo())); // canVary з конверта: уточнення, «немає даних» і відмови не підміняються
+    const add = (n, len) => { if (!r.querySelector('.sep')) r.append(el('i', 'sep')); const b = el('button', 't', n); b.type = 'button'; b.onclick = () => redo(len); r.append(b); };
+    if (a.canMore && a.canVary !== false) add('Докладніше', 'l');
+  }
+  if (!soft) { r.insertBefore(ico(icon('share'), 'Поділитися', b => shareAnswer(t, b)), r.querySelector('.sep')); const on = Saved.has(t); const m = ico(icon('mark'), on ? 'Прибрати із збережених' : 'Зберегти відповідь', b => { const now = Saved.toggle(t, chat); if (now === null) return toast('Не вдалося зберегти: браузер не дозволяє запис. Можливо, відкрито приватне вікно або сховище переповнене'); b.setAttribute('aria-pressed', now); b.setAttribute('aria-label', now ? 'Прибрати із збережених' : 'Зберегти відповідь'); b.title = b.getAttribute('aria-label'); toast(now ? 'Відповідь збережено' : 'Прибрано із збережених'); }); m.setAttribute('aria-pressed', on); r.insertBefore(m, r.querySelector('.sep')); }
+  const nsrc = +c.dataset.n; if (nsrc && !soft) r.append(el('span', 'cnt', nsrc + ' ' + on3(nsrc, 'джерело', 'джерела', 'джерел')));
+  c.append(r);
+}
+function chips(a) { log.querySelectorAll('.next').forEach(e => e.remove()); if (!a.next.length) return; const d = el('div', 'next'); a.next.forEach(n => { const b = el('button', 'chip'); b.type = 'button'; b.innerHTML = icon('follow'); b.append(el('span', '', n)); b.title = n; b.onclick = () => send(n); d.append(b); }); log.append(d); }
+const on3 = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
+function paint(note) { // малюємо весь чат
+  log.textContent = ''; if (note) log.append(el('p', 'from', note));
+  turns.forEach(t => { let c; try { c = card(t.a, 0, t.u, t.d); } catch { c = el('article', 'a'); c.append(el('p', '', (t.a && t.a.blocks || []).map(b => b.p || '').join('\n'))); } t.el = c; log.append(question_(t), c); controls(c, t); });
+  if (turns.length) chips(turns[turns.length - 1].a); B.classList.toggle('chat', !!turns.length); view('');
+  const m = $('main'); m.scrollTop = 1e7; far(); title();
+}
+
+/* Чати в цьому браузері */
+const TITLE = () => { const t = turns.find(t => !/^(hi|thx|who|me-)/.test(t.a.topic || '') && !TENDER.test(t.a.topic || '') && !t.a.grave && !Engine.crisis(t.u)) || turns.find(t => !TENDER.test(t.a.topic || '') && !t.a.grave); const s = (t ? t.u : 'Розмова').replace(/\s+/g, ' ').trim(); return s.length > 60 ? s.slice(0, 58).trim() + '…' : s[0].toUpperCase() + s.slice(1); };
+const tab = v => { try { if (v === undefined) return sessionStorage.getItem('redagalus-preview-now'); v ? sessionStorage.setItem('redagalus-preview-now', v) : sessionStorage.removeItem('redagalus-preview-now'); } catch { return null; } };
+function keep() { if (!turns.length) return; chat ||= { id: Chats.id() }; if (!chat.named) chat.title = TITLE(); Chats.save({ ...chat, turns: turns.map(({ el: _, ...t }) => t), ctx: Engine.state() }); tab(chat.id); addr('#chat-' + chat.id); panel(); title(); }
+const title = () => { const t = chat && chat.title || (turns.length ? TITLE() : ''); $('ttl').firstChild.textContent = t; $('ttl').title = t; };
+// Кожен чат має власну адресу #chat-…, головна чисту. Тому оновлення сторінки лишає людину там, де вона була, а «Назад» працює
+const addr = (h, swap) => { if (location.hash !== h) try { history[swap ? 'replaceState' : 'pushState'](null, '', location.pathname + location.search + h); } catch {} };
+const here = () => chat && turns.length ? '#chat-' + chat.id : '';
+let sharedNow = '';
+let sharedNoSrc = false;
+async function route() { if (busy) return setTimeout(route, 250); const h = location.hash, id = /^#chat-([\w-]+)$/.exec(h), r = /^#r=([\w-]+)(~n)?$/.exec(h); sharedNoSrc = !!(r && r[2]); B.classList.toggle('nosrc', sharedNoSrc);
+  if (h === '#check') return openCheck(); if (B.classList.contains('check')) closeCheck(1);
+  if (VIEWS[h]) return view(VIEWS[h], 1); if (B.classList.contains('about') || B.classList.contains('arch') || B.classList.contains('saving')) view('', 1);
+  if (r) { if (sharedNow !== h || chat) { sharedNow = h; await shared(r[1]); panel(); } return; }
+  if (!id) return turns.length ? fresh() : undefined; if (chat && chat.id === id[1] && turns.length) return;
+  if (Chats.load(id[1])) return openChat(id[1]); addr('', 1); fresh(); toast('Цей чат зберігається в іншому браузері або його видалили'); }
+function openChat(id) { if (busy) return; const c = Chats.load(id); if (!c) { Chats.drop(id); addr('', 1); panel(); return toast('Цей чат не вдалося відкрити'); }
+  stopMic(); if (B.classList.contains('check')) closeCheck(1); turns = c.turns; chat = { id: c.id, title: c.title, named: c.named }; Engine.restore(c.ctx); turns = Pipeline.restore(turns); /* політика перевіряє й збережені відповіді */ tab(id); addr('#chat-' + id); paint(); panel(); narrow() && side(false); }
+function fresh() { if (busy) return; turns = []; chat = null; tab(''); sharedNow = ''; addr(''); log.textContent = ''; Engine.reset(); stopMic(); if (B.classList.contains('check')) closeCheck(1); B.classList.remove('chat', 'nosrc'); view(''); tabs.querySelector('[aria-expanded=true]')?.click(); panel(); title(); narrow() && side(false); if (!touch) q.focus(); }
+// від 1200 px панель стоїть поруч, вужче виїжджає поверх. Горизонтальний планшет теж тримає її поруч
+const WIDE = matchMedia('(min-width:1200px),((min-width:1024px) and (orientation:landscape) and (pointer:coarse))');
+const narrow = () => !WIDE.matches;
+const open = () => narrow() ? B.classList.contains('side') : !B.classList.contains('hide');
+function side(v, quiet) { if (narrow()) B.classList.toggle('side', v); else { B.classList.toggle('hide', !v); if (!quiet) try { localStorage.setItem('redagalus-preview-side', v ? 1 : 0); } catch {} } $('hb').setAttribute('aria-expanded', v);
+  if (v && !quiet && narrow()) $('side').focus({ preventScroll: true }); else if (!v && $('side').contains(document.activeElement)) $('hb').focus({ preventScroll: true }); }
+WIDE.addEventListener('change', () => { B.classList.remove('side'); $('hb').setAttribute('aria-expanded', open()); });
+const groupOf = at => { const d = new Date(), z = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), day = 864e5; return at >= z ? 'Сьогодні' : at >= z - day ? 'Вчора' : at >= z - 7 * day ? 'Цього тижня' : at >= z - 30 * day ? 'Цього місяця' : 'Раніше'; };
+let menu = null; const shut = () => { if (!menu) return; menu.at.setAttribute('aria-expanded', 'false'); menu.box.remove(); menu = null; };
+function pop(at, rows, wide, cls) { const same = menu && menu.at === at; shut(); if (same) return; const box = el('div', 'pop' + (wide && wide !== 'l' ? ' wide' : '') + (cls ? ' ' + cls : '')); box.append(...rows); document.body.append(box); at.setAttribute('aria-expanded', 'true'); menu = { at, box };
+  const a = at.getBoundingClientRect(), b = box.getBoundingClientRect(), left = cls === 'modes' || cls === 'list' || wide === 'l'; box.style.left = Math.max(12, Math.min(innerWidth - b.width - 12, left ? a.left : wide ? a.left + a.width / 2 - b.width / 2 : a.right - b.width)) + 'px'; box.style.top = (a.bottom + b.height + 14 > innerHeight ? Math.max(12, a.top - b.height - 6) : a.bottom + 6) + 'px'; box.querySelector('button')?.focus({ preventScroll: true }); }
+addEventListener('pointerdown', e => { if (menu && !menu.box.contains(e.target) && !menu.at.contains(e.target)) shut(); }, true);
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!open()) side(true); $('find').focus(); return; } if (e.key !== 'Escape') return; if (dlg) closeDlg(); else if (menu) { const a = menu.at; shut(); a.focus(); } else if (B.classList.contains('side')) { side(false); } });
+addEventListener('resize', shut);
+const item = (p, name, fn, c) => { const b = el('button', 'row ' + (c || '')); b.type = 'button'; b.innerHTML = p ? icon(p) : ''; b.append(el('span', '', name)); b.onclick = () => { shut(); fn(); }; return b; };
+function remove(id) { const c = Chats.load(id); Chats.drop(id); if (chat && chat.id === id) fresh(); panel(); toast('Чат видалено', c && 'Повернути', () => { Chats.back(c); panel(); }); }
+function panel() {
+  const all = Chats.list(), f = Engine.fold($('find').value).trim(), l = f ? all.filter(c => Engine.fold(c.title).includes(f) || Engine.fold((Chats.load(c.id)?.turns || []).map(t => t.u).join(' ')).includes(f)) : all, box = $('cl'); box.textContent = '';
+  if (!l.length) box.append(el('p', 'none', f ? 'Нічого не знайшов.' : Chats.works ? 'Тут з’являться ваші розмови. Вони зберігаються лише в цьому браузері.' : 'Цей браузер не дозволяє зберігати чати. Можливо, відкрито приватне вікно.'));
+  let g = '', grp = box; l.forEach(c => { const now = groupOf(c.at); if (now !== g) { grp = el('div', 'grp'); grp.append(el('h3', '', g = now)); box.append(grp); }
+    const d = el('div', 'ch' + (chat && chat.id === c.id ? ' on' : '')), o = el('button', 'o', c.title), m = ico(icon('dots'), 'Дії з чатом', () => pop(m, [
+      item('edit', 'Перейменувати', () => { const i = el('input'); i.value = c.title; i.maxLength = 80; i.setAttribute('aria-label', 'Назва чату'); let end = 0; const ok = s => { if (end++) return; const v = i.value.trim(); if (s && v && v !== c.title) { Chats.rename(c.id, v); if (chat && chat.id === c.id) { chat.title = v; chat.named = 1; } } panel(); }; i.onblur = () => ok(1); i.onkeydown = e => { if (e.key === 'Enter') ok(1); if (e.key === 'Escape') { e.stopPropagation(); ok(0); } }; d.replaceChildren(i); i.focus(); i.select(); }),
+      item('bin', 'Видалити', () => remove(c.id), 'bad')]), 'm');
+    o.type = 'button'; o.title = c.title; o.onclick = () => openChat(c.id); if (chat && chat.id === c.id) o.setAttribute('aria-current', 'true'); d.append(o, m); grp.append(d); });
+  const last = !turns.length && all[0]; $('go').hidden = !last; if (last) { $('go').lastElementChild.textContent = 'Продовжити: ' + last.title; $('go').onclick = () => openChat(last.id); }
+}
+$('find').oninput = panel; $('hb').onclick = () => side(!open()); $('sx').onclick = () => side(false); $('scrim').onclick = () => side(false); $('home').onclick = $('mbrand').onclick = $('new').onclick = $('sn').onclick = fresh;
+const wipe = at => { const b = el('button', 'row bad', ''); b.type = 'button'; b.innerHTML = icon('bin'); b.append(el('span', '', 'Так, видалити')); b.onclick = () => { shut(); Chats.clear(); fresh(); panel(); toast('Усі чати видалено'); }; pop(at, [el('p', '', 'Видалити всі чати? Повернути їх не вийде.'), b], 1); };
+addEventListener('storage', e => { if (e.key === Chats.LIST) panel(); });
+
+/* Поділитися */
+const whole = () => turns.map(t => 'Ви: ' + t.u + '\n\nRedagalus: ' + plain(t.a)).join('\n\n\n');
+const linkOf = async l => location.href.split('#')[0].split('?')[0] + '#r=' + await Chats.pack(l.slice(-40));
+const canLink = !window.claude && /^http/.test(location.protocol) && 'CompressionStream' in window;
+const sys = async d => { try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') toast('Не вдалося поділитися'); } };
+/* Вікно «Поділитися розмовою»: посилання, джерела і експорт. На телефоні це нижня шторка */
+// адресу для посилань можна змінити в мета-тегу redagalus-share, коли з'явиться власний домен
+const BASE = (document.querySelector('meta[name=redagalus-share]')?.content || '').trim().replace(/\/?$/, '/');
+const shareUrl = async l => (BASE !== '/' ? BASE : location.href.split('#')[0].split('?')[0]) + '#r=' + await Chats.pack(l.slice(-40));
+let dlg = null, keepSrc = true, fmt = 'pdf';
+function closeDlg() { if (!dlg) return; const d = dlg; dlg = null; d.veil.remove(); d.from?.focus({ preventScroll: true }); }
+function openDlg(build, from) { closeDlg(); const veil = el('div', 'veil'), box = el('div', 'dlg'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.append(el('i', 'grab'));
+  veil.append(box); veil.onclick = e => { if (e.target === veil) closeDlg(); }; document.body.append(veil); dlg = { veil, from }; build(box); box.querySelector('button')?.focus({ preventScroll: true });
+  box.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('button,a,input')].filter(x => !x.disabled && x.offsetParent), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }); }
+const FMT = { pdf: ['text', 'PDF', 'Для друку й листа', 'Завантажити PDF'], md: ['md', 'Markdown', 'Для нотаток', 'Завантажити Markdown'], txt: ['copy', 'Текст', 'У буфер обміну', 'Копіювати текст'] };
+async function shareDlg(from, only) {
+  if (!turns.length || busy) return; let url = canLink ? await shareUrl(turns).catch(() => '') : ''; if (url.split('#r=')[1]?.length > 12000) url = ''; // таке довге посилання не відкриється, тоді лишається експорт
+  openDlg(box => { const h = el('div', 'dh'), hs = el('span'), x = el('button', 'x'); x.type = 'button'; x.innerHTML = icon('close'); x.setAttribute('aria-label', 'Закрити'); x.onclick = closeDlg;
+    const cut = turns.length > 40, note = only ? 'Збережіть розмову файлом або скопіюйте її текст. Це ваша копія, а не офіційний документ ІМІ.' : url ? 'За посиланням відкриються ті самі запитання, і Redagalus відповість на них наново, тож відповіді й джерела можуть трохи відрізнятися. Текст запитань видно в самому посиланні.' + (cut ? ' У посилання потраплять лише останні 40 запитань.' : '') : 'Тут посилання не працює, але розмову можна зберегти файлом або скопіювати.';
+    hs.append(el('h2', '', only ? 'Експорт чату' : 'Поділитися розмовою'), el('small', '', note)); h.append(hs, x); box.append(h);
+    box.setAttribute('aria-label', only ? 'Експорт чату' : 'Поділитися розмовою');
+    if (url && !only) { const ln = el('div', 'ln'), u = el('div', 'url'), shown = url.replace(/^https?:\/\//, ''); u.innerHTML = icon('link'); u.append(el('span', '', shown)); u.title = url;
+      const c = el('button', 'pill blue'); c.type = 'button'; c.innerHTML = icon('copy'); c.append(el('span', '', touch && innerWidth < 768 ? 'Копіювати посилання' : 'Копіювати')); c.onclick = async () => toast(await write(keepSrc ? url : url + '~n') ? 'Посилання скопійовано' : 'Не вдалося скопіювати'); ln.append(u, c); box.append(ln); }
+    const tg = el('button', 'tg'), tx = el('span'); tg.type = 'button'; tg.setAttribute('role', 'switch'); tg.setAttribute('aria-checked', keepSrc); tx.append(el('b', '', 'Показувати джерела'), el('small', '', 'Цитати й посилання на imi.org.ua залишаться в експорті й на сторінці за посиланням')); tg.append(el('span', 'sw'), tx); tg.onclick = () => { keepSrc = !keepSrc; tg.setAttribute('aria-checked', keepSrc); }; box.append(tg, el('hr'));
+    const ex = el('div'), fm = el('div', 'fmt'); ex.style.cssText = 'display:flex;flex-direction:column;gap:12px'; ex.append(el('span', 'eh', 'Експорт чату'));
+    const go = el('button', 'pill ink'); go.type = 'button'; const setGo = () => { go.innerHTML = icon(fmt === 'txt' ? 'copy' : 'save'); go.append(el('span', '', FMT[fmt][3])); fm.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.f === fmt)); };
+    for (const k in FMT) { const b = el('button'), top = el('span'), ck = el('span', 'ck'), t = el('span'); b.type = 'button'; b.dataset.f = k; b.setAttribute('role', 'radio'); top.innerHTML = icon(FMT[k][0]); ck.innerHTML = icon('ok'); top.append(ck); t.append(el('b', '', FMT[k][1]), el('small', '', FMT[k][2])); b.append(top, t); b.onclick = () => { fmt = k; setGo(); }; fm.append(b); }
+    fm.setAttribute('role', 'radiogroup'); fm.setAttribute('aria-label', 'Формат'); ex.append(fm); box.append(ex);
+    const ft = el('div', 'ft'), no = el('button', 'pill plain'); no.type = 'button'; no.append(el('span', '', 'Скасувати')); no.onclick = closeDlg; go.onclick = () => exportChat(fmt); setGo(); ft.append(no, go); box.append(ft);
+  }, from);
+}
+// текст розмови для експорту; без джерел, якщо їх вимкнули
+const clean = t => keepSrc ? t : t.split('\n').filter(l => !/https?:\/\/|imi\.org\.ua/.test(l) && !/^«.*»/.test(l)).join('\n');
+const stamp = () => 'Експорт розмови з Redagalus від ' + new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року') + '. Це копія з браузера користувача, а не офіційний документ ІМІ. Важливе перевіряйте за першоджерелом на imi.org.ua.';
+const mdOf = () => '# ' + (chat && chat.title || 'Розмова з Redagalus') + '\n\n_' + stamp() + '_\n\n' + turns.map(t => '**Ви:** ' + t.u + '\n\n**Redagalus:**\n\n' + clean(plain(t.a)).replace(/^- /gm, '- ')).join('\n\n---\n\n') + '\n\n_Redagalus може помилятися. Важливе перевіряйте за першоджерелом._\n';
+const fileName = ext => ('Redagalus ' + (chat && chat.title || 'розмова')).replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 70) + '.' + ext;
+function download(name, text, type) { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
+async function exportChat(k) {
+  if (k === 'txt') { toast(await write(stamp() + '\n\n' + clean(whole())) ? 'Текст розмови скопійовано' : 'Не вдалося скопіювати'); return closeDlg(); }
+  if (k === 'md') { download(fileName('md'), mdOf(), 'text/markdown;charset=utf-8'); closeDlg(); return toast('Файл Markdown збережено'); }
+  closeDlg(); B.classList.toggle('nosrc', !keepSrc); $('log').dataset.stamp = stamp(); const t0 = document.title; document.title = fileName('pdf').replace(/\.pdf$/, '');
+  setTimeout(() => { print(); document.title = t0; if (!sharedNoSrc) B.classList.remove('nosrc'); }, 60); }
+$('sh').onclick = () => shareDlg($('sh')); $('msh').onclick = () => shareDlg($('msh')); $('exp').onclick = () => shareDlg($('exp'), 1);
+
+/* Меню «Ще», назва чату на телефоні й перемикач режимів */
+const chatMenu = at => pop(at, [
+  ...(turns.length && !B.classList.contains('arch') ? [item('share', 'Поділитися розмовою', () => shareDlg(at)), item('save', 'Експорт чату', () => shareDlg(at, 1)),
+    item('edit', 'Перейменувати', () => { if (!chat) return; if (!open()) side(true); setTimeout(() => $('cl').querySelector('.ch.on .m')?.click(), 60); }),
+    item('bin', 'Видалити розмову', () => chat && remove(chat.id), 'bad')] : []),
+  item('mark', 'Збережені відповіді', () => view('saving')), item('info', 'Про Redagalus', () => view('about')),
+  ...(Chats.list().length ? [item('bin', 'Видалити всі чати', () => wipe(at), 'bad')] : [])]);
+$('dots').onclick = () => chatMenu($('dots')); $('ttl').onclick = () => { if (innerWidth < 768) chatMenu($('ttl')); };
+$('mode').onclick = () => { const box = el('div', 'modes'), m = B.classList.contains('arch') ? 'arch' : 'chat'; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', 'Режим');
+  const opt = (k, ico, t, d) => { const b = el('button'), tx = el('span', 'tx'), ok = el('span', 'ok'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', k === m); b.insertAdjacentHTML('beforeend', ico); tx.append(el('b', '', t), el('small', '', d)); ok.innerHTML = icon('ok'); b.append(tx, ok); b.onclick = () => { shut(); view(k === 'arch' ? 'arch' : ''); if (k === 'chat' && !touch) q.focus(); }; box.append(b); };
+  opt('chat', bot('av'), 'Redagalus', 'Розмова з поясненням, цитатами й джерелами'); opt('arch', '<span class="lb">' + icon('lib') + '</span>', 'Архів ІМІ', 'Шукає матеріали ІМІ й дає посилання з датою та коротким уривком'); pop($('mode'), [box], 0, 'modes'); };
+
+/* Екрани поверх розмови: архів, збережені відповіді, «Про Redagalus» */
+const VIEWS = { '#about': 'about', '#archive': 'arch', '#saved': 'saving' };
+function view(v, quiet) { if (B.classList.contains('check') && v) closeCheck(1); ['about', 'arch', 'saving'].forEach(c => B.classList.toggle(c, c === v)); $('about').hidden = v !== 'about'; $('arch').hidden = v !== 'arch'; $('saved').hidden = v !== 'saving';
+  $('main').hidden = !!v; $('dock').hidden = !!v; $('hfoot').hidden = !!v; $('mode').querySelector('.mt').textContent = v === 'arch' ? 'Архів ІМІ' : 'Redagalus';
+  ['hm', 'hs'].forEach(i => $(i).removeAttribute('aria-current')); if (v === 'arch') $('hm').setAttribute('aria-current', 'true'); if (v === 'saving') $('hs').setAttribute('aria-current', 'true');
+  if (!quiet) addr(v ? Object.keys(VIEWS).find(k => VIEWS[k] === v) : here() || sharedNow, 1);
+  if (v === 'arch') Arch.show(); if (v === 'saving') Saved.paint(); if (v) { const s = $(v === 'saving' ? 'saved' : v); s.scrollTop = 0; } if (narrow() && v) side(false); if (!v && !quiet && !B.classList.contains('chat')) quickSet(); }
+$('more').onclick = $('hab').onclick = () => view('about'); $('askb').onclick = () => { view(''); q.focus(); };
+document.querySelectorAll('#about .tags button').forEach(b => b.onclick = () => { view(''); send(ABOUT_Q[b.textContent] || b.textContent); });
+const ABOUT_Q = { 'Мапа рекомендованих медіа': 'Що таке Мапа рекомендованих медіа?', 'Білий список': 'Що таке Білий список?', 'Барометр свободи слова': 'Що таке Барометр свободи слова?', 'Злочини проти медіа': 'Скільки злочинів проти медіа скоїла росія?', 'Стандарти журналістики': 'Які є стандарти журналістики?', 'Юридичні питання': 'Як зв’язатися з юристами ІМІ?' };
+document.querySelectorAll('#about .eye').forEach(e => e.classList.add('happy'));
+$('hm').onclick = () => view('arch'); $('hs').onclick = () => view('saving');
+
+/* Збережені відповіді: знімок запитання й відповіді, щоб він не змінювався */
+const Saved = (() => { const K = 'redagalus-preview-saved', key = t => t.u + '\u0000' + plain(t.a).slice(0, 400);
+  const all = () => { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch { return []; } }, put = l => { try { localStorage.setItem(K, JSON.stringify(l)); return true; } catch { return false; } };
+  const has = t => all().some(x => x.k === key(t));
+  function toggle(t, c) { const l = all(), k = key(t), i = l.findIndex(x => x.k === k); if (i >= 0) l.splice(i, 1); else l.unshift({ k, u: t.u, a: JSON.parse(JSON.stringify(t.a)), d: t.d ? 1 : 0, at: Date.now(), chat: c && c.id }); return put(l) ? i < 0 : null; }
+  function paint() { const box = $('svl'), l = all(); box.textContent = ''; if (!l.length) { box.append(el('p', 'empty', 'Поки що тут порожньо. Позначте відповідь закладкою під нею, і вона з’явиться тут.')); return; }
+    l.forEach(x => { const d = el('div', 'sv'), h = el('div', 'svh'), qb = el('b', '', x.u), del = el('button', 'ic'); qb.append(el('time', '', new Date(x.at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', ' року'))); del.type = 'button'; del.innerHTML = icon('bin'); del.setAttribute('aria-label', 'Прибрати із збережених'); del.title = 'Прибрати із збережених';
+      del.onclick = () => { if (!put(all().filter(y => y.k !== x.k))) return toast('Не вдалося змінити збережене'); paint(); toast('Прибрано із збережених'); }; h.append(qb, del); let c; try { c = card(x.a, 0, x.u, x.d); } catch { c = el('article', 'a'); }
+      const r = el('div', 'act'); r.append(copier(() => x.u + '\n\n' + plain(x.a), 'Копіювати')); if (x.chat && Chats.load(x.chat)) r.append(ico(icon('chats'), 'Відкрити розмову', () => openChat(x.chat))); c.append(r); d.append(h, c); box.append(d); }); }
+  return { has, toggle, paint }; })();
+
+/* Архів ІМІ: пошук матеріалів замість розмови. Ті самі мітки, що й у Finder: вид, рік, місяць */
+const Arch = (() => {
+  const st = { q: '', kind: '', y: 0, m: 0, order: 'new', list: [], shown: 0, busy: 0, first: 1 }, MN = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+  const KINDS = [['', 'Усі типи'], ['baro', 'Барометр'], ['baroyear', 'Підсумки барометра'], ['crimes', 'Злочини росії'], ['wl', 'Білий список'], ['map', 'Мапа медіа'], ['method', 'Методологія'], ['study', 'Дослідження'], ['law', 'Роз’яснення юристів'], ['advice', 'Поради'], ['interview', 'Інтерв’ю'], ['blog', 'Блоги'], ['news', 'Новини'], ['slapp', 'SLAPP'], ['dzhynsa', 'Джинса'], ['fakes', 'Дезінформація'], ['book', 'Посібники']];
+  const N = 8, fl = $('afl'), list = $('al'), cnt = $('acn'), now = new Date().getFullYear();
+  const chip = (label, on, fn) => { const b = el('button', on ? 'on' : ''); b.type = 'button'; b.append(el('span', '', label)); b.insertAdjacentHTML('beforeend', icon('chev')); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); b.onclick = () => fn(b); return b; };
+  const pick = (b, opts, cur, set) => pop(b, opts.map(([v, t]) => { const r = item('', t, () => { set(v); filters(); run(); }); r.querySelector('svg')?.remove(); r.setAttribute('role', 'menuitemradio'); r.setAttribute('aria-checked', v === cur); return r; }), 'l', 'list');
+  function filters() { fl.textContent = '';
+    fl.append(chip(KINDS.find(k => k[0] === st.kind)[1], !!st.kind, b => pick(b, KINDS, st.kind, v => st.kind = v)),
+      chip(st.y ? String(st.y) : 'Будь-який рік', !!st.y, b => pick(b, [[0, 'Будь-який рік'], ...Array.from({ length: now - 2002 }, (_, i) => [now - i, String(now - i)])], st.y, v => { st.y = v; if (!v) st.m = 0; })),
+      chip(st.m ? MN[st.m - 1] : 'Будь-який місяць', !!st.m, b => pick(b, [[0, 'Будь-який місяць'], ...MN.map((m, i) => [i + 1, m])], st.m, v => { st.m = v; if (v && !st.y) st.y = now; })),
+      chip(st.order === 'new' ? 'Спочатку нові' : st.order === 'old' ? 'Спочатку старі' : 'Найближчі за змістом', false, b => pick(b, [['new', 'Спочатку нові'], ['old', 'Спочатку старі'], ['rel', 'Найближчі за змістом']], st.order, v => st.order = v))); }
+  const label = x => { const k = KINDS.find(k => k[0] && x.kinds && x.kinds.includes(k[0]) && k[0] !== 'news'); return k ? k[1] : x.kinds && x.kinds.includes('news') ? 'Новина' : 'Матеріал'; };
+  async function run() {
+    if (!Archive.ready()) { list.textContent = ''; list.append(el('p', 'empty', 'Архів матеріалів зараз недоступний. Спробуйте трохи згодом.')); cnt.textContent = ''; return; }
+    const text = $('aq').value.trim(), id = ++st.busy; st.q = text; list.textContent = ''; for (let i = 0; i < 3; i++) list.append(el('div', 'skel')); cnt.textContent = 'Шукаю…';
+    let p = text ? Finder.parse('знайди ' + text) : null; if (!p) p = { text, kind: null, y: null, ys: [], m: 0, h: 0, q: 0, last: 0, region: null, rest: text ? Archive.parts.terms(Engine.fold(text)) : [] };
+    // мітки з рядка пошуку стають фільтрами, вибрані фільтри важливіші
+    if (st.first && text) { if (p.kind && !st.kind) st.kind = p.kind; if (p.y && !st.y) st.y = p.y; if (p.m && !st.m) st.m = p.m; filters(); }
+    p = { ...p, kind: st.kind || null, y: st.y || null, ys: st.y ? [st.y] : [], m: st.m || 0, h: st.m ? 0 : p.h, q: st.m ? 0 : p.q, skip: 0 };
+    const latest = !p.kind && !p.y && !p.rest.length && !p.region; if (latest) { p.y = now; p.ys = [now]; } // без запиту й фільтрів показуємо найсвіжіше
+    let out = [], fail = 0, many = 0; try { const r = await Finder.find(p); out = r.out || []; many = r.many || 0; } catch { fail = 1; } if (id !== st.busy) return;
+    if (fail) { list.textContent = ''; cnt.textContent = ''; const e = el('p', 'empty', 'Архів зараз не відповів, тож результатів не видно. Це не означає, що матеріалів немає. Спробуйте ще раз за хвилину.'); list.append(e); return; }
+    if (st.order === 'new') out.sort((a, b) => (b.d || '') > (a.d || '') ? 1 : -1); else if (st.order === 'old') out.sort((a, b) => (a.d || '') > (b.d || '') ? 1 : -1);
+    // пошук за словами віддає найближчі 60, категорія чи рік до 400 найсвіжіших, тому кажемо «показано», коли список обрізаний
+    const capped = p.rest.length ? out.length >= 40 : out.length >= 400 || many > out.length;
+    st.list = out; st.shown = 0; st.first = 0; st.gen = id; list.textContent = ''; cnt.textContent = !out.length ? '' : latest ? 'Найновіші матеріали ' + now + ' року' : (capped ? 'Показано ' + out.length + ' ' + (p.rest.length ? 'найближчих' : 'найсвіжіших') : 'Знайдено ' + out.length + ' ' + on3(out.length, 'матеріал', 'матеріали', 'матеріалів'));
+    if (!out.length) { list.append(el('p', 'empty', 'За цими словами й фільтрами нічого не знайшов. Спробуйте інший рік, тип або одне головне слово.')); return; }
+    more(); }
+  let loading = 0;
+  async function more() { if (loading) return; const gen = st.gen; loading = 1; list.querySelector('.more')?.remove(); const part = st.list.slice(st.shown, st.shown + N); st.shown += part.length;
+    // кожен уривок вантажиться окремо; якщо тим часом змінили запит, старі картки вже не домальовуємо
+    const ps = await Promise.all(part.map(x => Finder.about(x, 1).catch(() => []))); loading = 0; if (gen !== st.gen) return;
+    part.forEach((x, i) => { const u = /^http/.test(x.u) ? x.u : 'https://imi.org.ua' + x.u; list.append(foundCard({ t: Finder.tidy(x.t), d: x.d, a: x.a, l: label(x), ps: ps[i], u, off: x.off }, 1)); });
+    if (st.shown < st.list.length) { const b = el('button', 'pill box more'); b.type = 'button'; b.append(el('span', '', 'Показати ще')); b.onclick = more; list.append(b); } }
+  $('af').onsubmit = e => { e.preventDefault(); st.first = 1; st.kind = ''; st.y = 0; st.m = 0; run(); };
+  let shown = 0; return { show() { filters(); if (!shown++) { if (!$('aq').value) $('aq').value = ''; run(); } if (!touch) $('aq').focus(); }, filters, run };
+})();
+
+async function shareAnswer(t, b) { const text = t.u + '\n\n' + plain(t.a); if (navigator.share && touch) return sys({ title: 'Redagalus', text }); if (await write(text)) toast('Запитання й відповідь скопійовано'); else toast('Не вдалося скопіювати'); }
+async function shared(s) { // відкрили посилання: проходимо ті самі запитання ще раз
+  let l; try { l = await Chats.unpack(s); } catch { l = []; }
+  if (!l.length) { addr('', 1); toast('Посилання пошкоджене'); return false; }
+  turns = await Pipeline.replay(l); chat = null;
+  paint('Цією розмовою з вами поділилися. Можете продовжити її тут, вона збережеться у ваших чатах після першого повідомлення.'); $('main').scrollTop = 0; return true;
+}
+const far = () => { const m = $('main'); $('down').hidden = m.scrollHeight - m.scrollTop - m.clientHeight < 260; };
+$('main').addEventListener('scroll', far, { passive: true }); $('down').onclick = () => $('main').scrollTo({ top: 1e7, behavior: calmly ? 'auto' : 'smooth' });
+
+let busy = 0;
+// розширений пошук: вмикається кнопкою або сам, коли певної відповіді немає
+const NOTE = $('note').innerHTML; let wide = false; $('wide').onclick = () => { wide = !wide; $('wide').setAttribute('aria-pressed', wide); $('note').innerHTML = wide ? (innerWidth < 768 ? 'Розширений пошук думає трохи довше' : 'Розширений пошук переглядає більше матеріалів, тож думає трохи довше') : NOTE; if (!matchMedia('(pointer:coarse)').matches) q.focus(); };
+const mix = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+let lastSaid = [];
+function think(w, id, grave, end, lost, r) { // картка розширеного пошуку: підписи змінюються 5–7 секунд, кроки й лічильники беремо з того, що справді знайшлося
+  // ділові запитання отримують спокійні підписи, жартівливі лишаються для балачок
+  const t = id && TOPICS.find(t => t.id === id), chatty = !lost && (!t || t.chat);
+  const say = grave ? THINK.calm.slice(0, 2) : Engine.tone() === 'formal' ? THINK.formal : chatty ? [...mix(THINK.any.filter(x => !lastSaid.includes(x))).slice(0, 3), mix(THINK.end)[0]] : mix(THINK.work.filter(x => !lastSaid.includes(x))).slice(0, 3); lastSaid = say;
+  const found = [], seen = new Set(), add = (t, u, d) => { if (!u || seen.has(u)) return; seen.add(u); found.push({ t, u, d }); };
+  if (r) { r.blocks.forEach(b => { if (b.cite) add(b.cite.t, b.cite.u, b.cite.d); if (b.found) add(b.found.t, b.found.u, b.found.d); if (b.doc && SRC[b.doc.s]) add(SRC[b.doc.s][0], SRC[b.doc.s][2]); }); (r.src || []).forEach(k => SRC[k] && add(SRC[k][0], SRC[k][2])); }
+  const tops = r && r.deep && r.deep.t, cites = r ? r.blocks.filter(b => b.cite || b.doc).length : 0, steps = [['Переглянув теми бази знань', tops ? tops + ' ' + plural(tops) : ''], ['Знайшов матеріали на imi.org.ua', found.length ? found.length + ' ' + on3(found.length, 'матеріал', 'матеріали', 'матеріалів') : 'не знайшлося'], ['Дібрав уривки з матеріалів ІМІ', cites ? cites + ' ' + on3(cites, 'уривок', 'уривки', 'уривків') : 'без уривків'], ['Показую відповідь з посиланнями', '']];
+  const box = el('section', 'rs'), head = el('div', 'rh'), tt = el('div', 'rt'), ib = el('span', 'ibx'), tx = el('span'), cap = el('span', 'say'), stopB = el('button', 'stop'), bar = el('div', 'pb'), fill = el('i'), ol = el('ol');
+  box.setAttribute('aria-label', 'Розширений пошук триває'); ib.innerHTML = icon('deep'); tx.append(el('b', '', 'Розширений пошук'), cap); tt.append(ib, tx); stopB.type = 'button'; stopB.innerHTML = icon('stop'); stopB.append(el('span', '', 'Зупинити')); stopB.title = 'Показати відповідь одразу'; stopB.setAttribute('aria-label', 'Зупинити й показати відповідь'); head.append(tt, stopB); bar.append(fill);
+  const lis = steps.map(([n, c]) => { const li = el('li'), dot = el('i'); dot.innerHTML = icon('ok'); li.append(dot, el('span', '', n), el('small', '', c)); ol.append(li); return li; });
+  box.append(head, bar, ol);
+  if (found.length) { const fs = el('div', 'fs'), top = el('div'), fl = el('div', 'fl'); top.append(el('b', '', 'Знайдені джерела')); if (found.length > 4) top.append(el('em', '', 'ще ' + (found.length - 4))); fs.append(top, fl);
+    found.slice(0, 4).forEach((x, k) => { const a = el('a'), h = srcRow(x.u, '', 'span'); a.href = x.u; a.target = '_blank'; a.rel = 'noopener'; a.style.animationDelay = 300 + k * 140 + 'ms'; a.append(h, el('strong', '', x.t)); if (x.d) a.append(el('small', '', new Date(x.d + 'T12:00').toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' }).replace(' р.', ''))); else a.append(el('small', '', site(x.u))); fl.append(a); });
+    box.append(fs); }
+  const head2 = el('div', 'ah'); head2.innerHTML = bot('av'); head2.append(el('b', '', 'Redagalus')); const m = el('span', 'mode'); m.innerHTML = icon('deep'); m.append(el('span', '', 'Розширений пошук')); head2.append(m);
+  w.className = 'wrap'; w.removeAttribute('aria-label'); w.textContent = ''; w.append(head2, box); let i = 0, timer, over = 0;
+  const mark = n => lis.forEach((li, k) => { li.className = k < n ? 'done' : k === n ? 'now' : ''; li.querySelector('small').textContent = k < n ? steps[k][1] : ''; });
+  const stop = () => { if (over++) return; clearTimeout(timer); mark(4); fill.style.width = '100%'; setTimeout(end, calmly ? 0 : 260); };
+  const step = () => { if (i === say.length) return stop(); cap.textContent = say[i]; cap.style.animation = 'none'; cap.offsetWidth; cap.style.animation = ''; mark(Math.min(3, Math.round(i * 4 / say.length))); fill.style.width = Math.round((i + 1) / (say.length + 1) * 100) + '%'; const last = i++ === say.length - 1; timer = setTimeout(step, grave ? 800 : last ? 900 : 1450 + Math.random() * 450); };
+  stopB.onclick = stop; step(); const mm = $('main'); mm.scrollTop = mm.scrollHeight;
+}
+// швидкі запитання під полем: по черзі, щоб не повторювалися щоразу однакові
+/* Швидкі запитання: п'ять наборів по три, щоразу на головній наступний. Пара [напис, запитання], якщо вони різні */
+function quickSet() { const S = [
+    [['Що вміє Redagalus?', 'Що ти вмієш?'], 'Чим займається ІМІ?', 'Що таке джинса?'],
+    ['Розкажи про себе', 'Що таке Білий список?', 'Як подати запит?'],
+    ['Навіщо потрібен ІМІ?', 'Що таке SLAPP?', 'Дай пораду дня'],
+    [['Що вміє Redagalus?', 'Що ти вмієш?'], 'Хто очолює ІМІ?', 'Що таке Мапа?'],
+    ['Хто тебе створив?', 'Що таке Барометр?', 'На мене напали']], K = 'redagalus-preview-quick', qb = $('quick').querySelector('.qb');
+  let n = quickSet.n ?? -1; try { n = +(localStorage.getItem(K) ?? -1); } catch {}
+  n = quickSet.n = (n + 1) % S.length || 0; try { localStorage.setItem(K, n); } catch {}
+  qb.replaceChildren(...S[n].map(x => { const [t, ask] = [].concat(x), b = el('button', '', t); b.type = 'button'; b.onclick = () => send(ask || t); return b; })); quickFit(); }
+// показуємо лише ті, що вміщаються повністю, решту ховаємо, а не обрізаємо
+function quickFit() { const qb = $('quick').querySelector('.qb'), bs = [...qb.children]; bs.forEach(b => b.hidden = false); if (innerWidth < 768) return; const w = qb.clientWidth; let sum = 0; bs.forEach(b => { sum += b.offsetWidth + 6; b.hidden = sum - 6 > w; }); }
+new ResizeObserver(quickFit).observe($('quick')); quickSet();
+const WAIT = ['Шукаю в матеріалах ІМІ', 'Гортаю сторінки', 'Дивлюся, що є', 'Хвильку, перевіряю'];
+// помічник перелітає з першого екрана на своє місце біля відповіді
+function fly(e, a) { const b = e.getBoundingClientRect(); if (!b.width) return; e.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 720, easing: 'cubic-bezier(.22,1,.3,1)' }); }
+function send(text, quick) {
+  text = text.trim(); if (!text || busy) return; busy = 1; stopMic(); mute = 1; if (matchMedia('(pointer:coarse)').matches) q.blur();
+  const first = !B.classList.contains('chat'), y0 = $('f').getBoundingClientRect().top, from = first && $('guide').getBoundingClientRect().width ? $('guide').getBoundingClientRect() : null;
+  B.classList.add('chat'); view('', 1); q.value = ''; size(); hideSug(); if (!loading) hint.hidden = true;
+  if (first && !matchMedia('(prefers-reduced-motion:reduce)').matches) $('f').animate([{ transform: `translateY(${y0 - $('f').getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.22,1,.3,1)' });
+  log.querySelectorAll('.next').forEach(e => e.remove()); if (!turns.length && !chat) { const t = text.replace(/\s+/g, ' '); $('ttl').firstChild.textContent = t.length > 60 ? t.slice(0, 58).trim() + '…' : t[0].toUpperCase() + t.slice(1); }
+  const u = question_({ u: text }); log.append(u); const w = el('div', 'load'); w.innerHTML = bot('av') + '<span>' + mix(WAIT)[0] + '</span>'; w.setAttribute('aria-label', 'Шукаю відповідь'); log.append(w); B.classList.add('busy'); if (first && from && !calmly) fly(w.querySelector('.bot'), from);
+  const main = $('main'); main.scrollTop = main.scrollHeight;
+  const done = (a, d) => { const t = { u: text, a, ...d && { d: 1 } }, p = turns[turns.length - 1]; turns.push(t); const c = t.el = card(t.a, 1, text, d); w.replaceWith(c); if (p && p.el) controls(p.el, p); controls(c, t); chips(a); busy = 0; B.classList.remove('busy'); keep(); requestAnimationFrame(far);
+    main.scrollTo({ top: Math.max(0, u.offsetTop - main.offsetTop - 34 + (log.offsetParent === main ? main.offsetTop : 0)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+  setTimeout(async () => { const { a: r, slow, grave } = await Pipeline.ask(text, turns, { quick, wide }); // увесь шлях запитання в pipeline.js, той самий, що перевіряють тести
+    if (!slow) return done(r); think(w, r.topic, grave, () => done(r, 1), !r.topic, r); }, calmly ? 300 : first ? 950 : 700);
+}
+const sideSet = () => { try { return localStorage.getItem('redagalus-preview-side'); } catch { return null; } };
+
+/* Поле й підказки */
+function size() { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 150) + 'px'; $('send').disabled = !q.value.trim(); B.classList.toggle('typed', !!q.value.trim()); }
+let on = -1;
+function hideSug() { sug.hidden = true; sug.textContent = ''; on = -1; }
+function showSug() { const l = Engine.suggest(q.value); hideSug(); $('ex').style.visibility = l.length ? 'hidden' : ''; if (!l.length) return; l.slice(0, B.classList.contains('chat') ? 3 : 4).forEach(s => { const li = el('li'), b = el('button', '', s); b.type = 'button'; b.tabIndex = -1; b.onpointerdown = e => e.preventDefault(); b.onclick = () => send(s); li.append(b); sug.append(li); }); sug.hidden = false; }
+q.addEventListener('input', () => { size(); showSug(); if (!loading) hint.hidden = true; });
+q.addEventListener('blur', () => setTimeout(() => { hideSug(); $('ex').style.visibility = ''; }, 150));
+// Екранні клавіатури можуть надіслати лише beforeinput.
+let multiline = false;
+q.addEventListener('keyup', () => { multiline = false; });
+q.addEventListener('blur', () => { multiline = false; });
+q.addEventListener('beforeinput', e => {
+  if (!multiline && !e.isComposing && ['insertParagraph', 'insertLineBreak'].includes(e.inputType)) {
+    e.preventDefault();
+    send(q.value);
+  }
+});
+q.addEventListener('keydown', e => {
+  multiline = e.shiftKey && e.key === 'Enter';
+  const bs = [...sug.querySelectorAll('button')];
+  if (bs.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); on = (on + (e.key === 'ArrowDown' ? 1 : -1) + bs.length + (on < 0 && e.key === 'ArrowUp' ? 1 : 0)) % bs.length; bs.forEach((b, i) => b.classList.toggle('on', i === on)); }
+  else if (e.key === 'Escape') hideSug();
+  else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(on >= 0 ? bs[on].textContent : q.value); }
+});
+$('f').addEventListener('submit', e => { e.preventDefault(); send(q.value); });
+
+/* Мікрофон: як саме розпізнаємо мову, описано у voice/voice.js */
+let dict = null, base = '', listening = 0;
+const say = t => { hint.textContent = t; hint.hidden = !t; };
+const heard = (t, fin) => { q.value = (base + ' ' + t).trim(); if (fin) base = q.value; size(); };
+const setMic = v => { listening = v; B.classList.toggle('listen', !!v); $('mic').setAttribute('aria-label', v ? 'Зупинити запис' : 'Надиктувати запитання'); if (v) say('Слухаю. Натисніть ще раз, щоб зупинити.'); else if (/^Слухаю/.test(hint.textContent)) say(''); };
+function stopMic() { if (!listening) return; try { dict ? dict.stop() : stopVoice?.(); } catch {} setMic(0); }
+window.claude?.use?.('dictation').then(d => { if (!d) return; dict = d; d.onPartial(({ text }) => listening && heard(text)); d.onFinal(({ text }) => listening && heard(text, 1)); d.onState(({ state }) => setMic(state === 'listening')); }).catch(() => {});
+let stopVoice = null, loading = 0, mute = 0;
+const voiceOn = { text: (t, fin) => { if (mute) return; q.value = (base ? base + ' ' : '') + t; size(); q.scrollTop = 1e6; if (fin) { base = ''; hideSug(); say(''); if (!matchMedia('(pointer:coarse)').matches) q.focus(); } },
+  state: s => { stopVoice = s === 'listening' ? stopVoice : null; if (s === 'listening') setMic(1); else { setMic(0); if (!mute) say(s === 'thinking' ? 'Розпізнаю…' : ''); } B.classList.toggle('thinking', s === 'thinking' && !mute); }, fail: t => mute || say(t), none: () => { setMic(0); say(matchMedia('(pointer:coarse)').matches ? 'У цьому браузері диктування поки не працює. Натисніть мікрофон на клавіатурі або відкрийте сторінку в Safari.' : 'У цьому браузері диктування поки не працює. Спробуйте Chrome, Edge або Safari.'); } };
+let there = false; Voice.server().then(v => there = v);
+$('mic').onclick = async () => {
+  if (loading) return; if (listening || stopVoice) { if (dict) stopMic(); else stopVoice?.(); return; }
+  mute = 0; base = q.value.trim(); hideSug();
+  if (dict) { dict.start().catch(e => { setMic(0); say(e?.code === 'not_granted' || /not_granted/.test(e) ? 'Доступ до мікрофона не надано. Можна писати текстом.' : 'Не вдалося почати запис. Спробуйте ще раз.'); }); return; }
+  if (there) { loading = 1; const s = await Voice.remote(voiceOn); loading = 0; if (listening) stopVoice = s; return; }
+  if (Voice.native()) { stopVoice = Voice.browser(voiceOn); return; }
+  voiceOn.none();
+};
+
+/* Тест «Перевір своє медіа» */
+let ck = { step: 0, ans: {}, site: '', raw: '' }; // step 0 початок, далі запитання, останній крок результат
+const cv = $('cv'), cn = $('cn'), N = CHECK.length;
+const btn = (c, t, fn) => { const b = el('button', c, t); b.type = 'button'; b.onclick = fn; return b; };
+const ibtn = (p, label, fn) => { const b = btn('rnd', '', fn); b.innerHTML = icon(p); b.setAttribute('aria-label', label); return b; };
+function openCheck(site) { if (site && !ck.site) { ck.raw = site; } stopMic(); view('', 1); B.classList.add('check'); $('hc').setAttribute('aria-current', 'true'); $('check').hidden = false; addr('#check'); draw(); }
+function closeCheck(still) { B.classList.remove('check'); $('hc').removeAttribute('aria-current'); $('check').hidden = true; if (!still && location.hash === '#check') addr(here() || sharedNow); }
+addEventListener('popstate', route); addEventListener('hashchange', route);
+$('hc').onclick = () => { if (narrow()) side(false); openCheck(); }; $('cx').onclick = closeCheck;
+const go = d => { ck.step = Math.max(0, Math.min(N + 1, ck.step + d)); draw(1); };
+function field(label, val, ph, on) { const d = el('div', 'fld'), l = el('label', '', label), i = el('input'), m = el('small'); i.id = 'cl'; l.htmlFor = 'cl'; i.type = 'url'; i.inputMode = 'url'; i.placeholder = ph; i.value = val || ''; i.autocapitalize = 'off'; i.spellcheck = false; i.oninput = () => { m.textContent = ''; on(i.value, m); }; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cn.querySelector('.pri')?.click(); } }; d.append(l, i, m); d.msg = (t, bad) => { m.textContent = t; m.className = bad ? 'bad' : ''; }; return d; }
+
+function draw(focus) {
+  const s = ck.step; cv.textContent = ''; cn.textContent = ''; cv.scrollTop = 0;
+  $('bar').firstChild.style.width = Math.min(s, N + 1) / (N + 1) * 100 + '%'; $('bar').setAttribute('aria-valuemax', N); $('bar').setAttribute('aria-valuenow', Math.max(0, Math.min(s - 1, N)));
+  $('cc').textContent = s && s <= N ? `${s} з ${N}` : '';
+  if (!s) intro(); else if (s <= N) question(CHECK[s - 1]); else result();
+  if (focus) { const h = cv.querySelector('h1,h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+function intro() {
+  cv.append(el('h1', '', 'Чи готове ваше медіа до Мапи рекомендованих?'), el('p', 'h', 'Дайте відповідь на 14 запитань за методологією Мапи. Наприкінці побачите, що вже добре, а що варто виправити. Тримайте відкритою стрічку новин: кілька разів доведеться порахувати.'));
+  const f = field('Сайт вашого медіа', ck.raw, 'mysite.com.ua', v => { ck.raw = v; }); cv.append(f); f.msg('Можна пропустити. Відповіді й посилання залишаються на цій сторінці, ми їх не збираємо.');
+  cn.append(btn('pri', Object.keys(ck.ans).length ? 'Продовжити' : 'Почати', () => { const u = checkUrl(ck.raw); if (!u.ok) return f.msg('Схоже на помилку в адресі. Приклад: mysite.com.ua', 1); ck.site = u.url; go(1); }));
+}
+function question(c) {
+  const x = ck.ans[c.id] ||= {}; cv.append(el('p', 'g', c.g), el('h2', '', c.q), el('p', 'h', c.h));
+  let f = null; const next = btn('pri', 'Далі', () => { if (f) { const u = checkUrl(x.link, ck.site); if (!u.ok) return f.msg('Схоже на помилку в посиланні. Скопіюйте його з адресного рядка.', 1); x.link = u.url; } go(1); });
+  const ready = () => { next.disabled = x.v == null; };
+  if (c.type !== 'num') {
+    const many = c.type === 'many', box = el('div', 'opt'), slot = el('div'); if (many) x.v = Array.isArray(x.v) ? x.v : []; else box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', c.q);
+    const has = i => many ? x.v.includes(i) : x.v === i;
+    const link = () => { slot.textContent = ''; f = null; if (many || !c.link || !c.a[x.v]?.[3]) return; f = field(c.link, x.link, 'https://', (v, m) => { x.link = v; const u = checkUrl(v, ck.site); if (u.ok && u.other) { m.className = ''; m.textContent = 'Посилання веде на інший сайт. Якщо так і має бути, залиште.'; } }); f.msg('Необов’язково. Додамо у звіт.'); slot.append(f); };
+    c.a.forEach((a, i) => { const b = btn('', '', () => { if (many) { x.v = has(i) ? x.v.filter(k => k !== i) : [...x.v, i].sort(); } else x.v = i; [...box.children].forEach((k, j) => k.setAttribute('aria-checked', has(j))); ready(); link(); if (f) f.scrollIntoView({ block: 'nearest' }); else if (!many) setTimeout(() => CHECK[ck.step - 1] === c && x.v === i && go(1), 220); });
+      b.setAttribute('role', many ? 'checkbox' : 'radio'); b.setAttribute('aria-checked', has(i)); b.append(el('span', '', a[0])); b.insertAdjacentHTML('beforeend', `<i>${icon('ok')}</i>`); box.append(b); });
+    cv.append(box, slot); link();
+  } else {
+    if (typeof x.v !== 'number') { x.t = x.v; x.v = undefined; }
+    const d = el('div', 'num'), row = el('div', 'n'), b = el('b'), o = el('small', '', `із ${c.n}`), t = el('span'), i = el('input'); i.type = 'range'; i.min = 0; i.max = c.n; i.setAttribute('aria-label', c.q);
+    const set = v => { x.v = Math.max(0, Math.min(c.n, v)); b.textContent = x.v; i.value = x.v; mn.disabled = x.v === 0; pl.disabled = x.v === c.n; ready(); };
+    const start = c.zero ? 0 : c.n / 2, cur = () => x.v ?? start, over = set, touch = v => { row.classList.remove('idle'); over(v); };
+    const mn = ibtn('minus', 'Менше', () => touch(cur() - 1)), pl = ibtn('plus', 'Більше', () => touch(cur() + 1));
+    t.append(b, o); row.append(mn, t, pl); d.append(row, i); i.oninput = i.onclick = () => touch(+i.value); i.value = cur(); b.textContent = cur(); if (x.v == null) row.classList.add('idle'); else set(x.v);
+    cv.append(d); const quick = c.zero ? [c.zero, 0] : c.none && [c.none[0], 'none']; if (quick) { const z = btn('sec', quick[0], () => { x.v = quick[1]; go(1); }); z.style.cssText = 'margin-top:8px;width:100%;background:var(--card);color:var(--text)'; cv.append(z); }
+    ready();
+  }
+  if (c.type !== 'num') ready();
+  cn.append(ibtn('left', 'Назад', () => go(-1)), next); if (!(c.type === 'one' && c.a.some(a => /впевнен/.test(a[0])))) cn.append(btn('sec', 'Не знаю', () => { x.v = 'idk'; go(1); }));
+}
+const GR = [['stop', 'Стоп-фактори', 'стоп'], ['fix', 'Варто підправити', 'підправити'], ['ask', 'З’ясуйте', 'з’ясувати'], ['ok', 'Уже добре', 'добре']];
+function report(res, v) { return [`Перевір своє медіа${ck.site ? ': ' + ck.site : ''}`, v.h + '. ' + v.p, ...GR.filter(g => v.c[g[0]]).map(g => g[1] + '\n' + res.filter(x => x.r === g[0]).map(x => `- ${x.t}: ${x.d}${x.link ? ' ' + x.link : ''}`).join('\n')), 'Це самоперевірка. Рішення ухвалюють експерти ІМІ та «Детектора медіа».', 'Методологія: ' + SRC.mapMeth[2]].join('\n\n'); }
+function result() {
+  const res = checkScore(ck.ans), v = checkVerdict(res);
+  if (ck.site) cv.append(el('p', 'g', checkUrl(ck.site).host)); cv.append(el('h2', '', v.h)); const p = el('p', 'h', v.p); p.style.marginBottom = 0; cv.append(p);
+  const s = el('div', 'sum'); GR.forEach(([k, , w]) => { if (!v.c[k]) return; const d = el('div', k); d.append(el('b', '', v.c[k]), w); s.append(d); }); cv.append(s);
+  for (const [k, h] of GR) { const l = res.filter(x => x.r === k); if (!l.length) continue;
+    if (k === 'ok') { const d = el('details', 'ri'), u = el('ul'); d.style.marginTop = '28px'; d.append(el('summary', '', `${h}: ${l.length}`)); l.forEach(x => u.append(el('li', '', `${x.t}. ${x.d}`))); d.append(u); if (l.length === res.length) d.open = true; cv.append(d); continue; }
+    cv.append(el('h3', '', h)); l.forEach(x => { const d = el('div', 'ri'); d.append(el('b', '', x.t), rich(el('p'), x.d)); if (x.ask) d.append(btn('', 'Пояснити докладніше', () => { closeCheck(); send(x.ask); })); cv.append(d); }); }
+  const ln = res.filter(x => x.link); if (ln.length) { cv.append(el('h3', '', 'Ваші посилання')); const d = el('div', 'ri'); ln.forEach(x => { const q = el('p'), a = el('a', '', x.link.replace(/^https?:\/\/(www\.)?/, '')); a.href = x.link; a.target = '_blank'; a.rel = 'noopener'; q.append(x.t + ': ', a); d.append(q); }); d.append(el('p', '', 'Автоматично сторінки поки не перевіряються, посилання потрапляють лише до звіту.')); cv.append(d); }
+  const fine = el('p', 'fine', 'Це самоперевірка за вашими відповідями, а 20 новин дають лише приблизну картину. Рішення ухвалюють експерти ІМІ та «Детектора медіа». '), a = el('a', '', 'Методологія та анкета'); a.href = SRC.mapMeth[2]; a.target = '_blank'; a.rel = 'noopener'; fine.append(a); cv.append(fine);
+  const cp = btn('pri', 'Скопіювати звіт', async () => { try { await navigator.clipboard.writeText(report(res, v)); cp.textContent = 'Скопійовано'; } catch { cp.textContent = 'Не вдалося скопіювати'; } setTimeout(() => cp.textContent = 'Скопіювати звіт', 1800); });
+  cn.append(ibtn('left', 'Назад', () => go(-1)), cp, btn('sec', 'Спочатку', () => { ck = { step: 0, ans: {}, site: '', raw: '' }; draw(1); }));
+}
+
+/* Зберігаємо розмову під час оновлення сторінки */
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ turns: turns.map(({ el: _, ...t }) => t), chat, ctx: Engine.state(), draft: q.value, ck, open: B.classList.contains('check') }));
+const boot = async d => {
+  if (d?.turns?.length && !turns.length) { turns = d.turns; chat = d.chat || null; Engine.restore(d.ctx); turns = Pipeline.restore(turns); paint(); }
+  // у артефакті адреса сторінки не зберігається, там відкритий чат пам'ятає вкладка
+  if (window.claude && !location.hash && !turns.length && tab() && Chats.load(tab())) openChat(tab()); else if (location.hash) await route();
+  if (!narrow() && sideSet() === '0') side(false, 1); $('hb').setAttribute('aria-expanded', open()); panel(); title();
+  if (d?.ck) ck = d.ck; if (d?.open) openCheck(); if (d?.draft && !q.value) { q.value = d.draft; size(); } document.documentElement.classList.remove('wait'); };
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script>
+<script src="layout.js?v=preview-a236aae5"></script>
+</body>
+</html>

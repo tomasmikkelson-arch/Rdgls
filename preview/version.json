@@ -1,0 +1,8 @@
+{
+  "source_commit": "a236aae575f1cb9a47bd266ba824798950ee1810",
+  "source_branch": "etap-2h1",
+  "scope": "browser-only preview; no model API",
+  "archive": "../archive/",
+  "status": "development preview; not an approved release",
+  "storage": "redagalus-preview-*"
+}
