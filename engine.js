@@ -1242,7 +1242,7 @@ const Engine = (() => {
     if (e.sub) { const S = THREAD.S.find(z => z.n === e.n), L = S ? TOPICS.filter(t => S.id.test(t.id) && !t.chat) : []; return topic(topOf(S && S.more[0]) || '') || L[0] || topic(e.top); }
     return topic(e.id) || topic(e.top) || null; }
   /* аспект, про який запис самої сутності все ж каже: речення з її картки («Організацію створили журналісти у 2004 році») */
-  const FACT = { founder: x => /(^| )(заснував|заснувал\S*|створил\S*|створив|запустил\S*|запустив|засновни\S*)( |$)/.test(x), created: x => /(^| )(засну\S*|заснов\S*|створ(ил|ен)\S*|запустил\S*|запрацю\S*|започатк\S*|зявив\S*|зявил\S*|основа(н|л)\S*|працюе (з|вид)|иснуе( з| вид)|веде историю|виходит\S*|видкри(л|т)\S*)( |$)/.test(x) && /(^| )(19|20)\d\d( |$)/.test(x), owner: x => /(^| )(власни\S*|належит\S*|спиввласн\S*)( |$)/.test(x), boss: x => /(^| )(очолюе|керуе|головн\S* редактор\S*|директорк?\S*|голова)( |$)/.test(x) };
+  const FACT = { founder: x => /(^| )(заснував|заснувал\S*|створил\S*|створив|запустил\S*|запустив|засновни\S*)( |$)/.test(x), created: x => /(^| )(починал\S* (\S+ ){0,3}(19|20)\d\d|засну\S*|заснов\S*|створ(ил|ен)\S*|запустил\S*|запрацю\S*|започатк\S*|зявив\S*|зявил\S*|основа(н|л)\S*|працюе (з|вид)|иснуе( з| вид)|веде историю|виходит\S*|видкри(л|т)\S*)( |$)/.test(x) && /(^| )(19|20)\d\d( |$)/.test(x), owner: x => /(^| )(власни\S*|належит\S*|спиввласн\S*)( |$)/.test(x), boss: x => /(^| )(очолюе|керуе|головн\S* редактор\S*|директорк?\S*|голова)( |$)/.test(x) };
   function cardFact(e, k) { const c = FACT[k] && !e.sub && e.kind !== 'person' && cardOf(e); if (!c) return null; const f1 = x => [].concat(x)[0], all = [f1(c.o || []), ...(c.m || []).map(f1), ...(c.l || []).map(f1)].filter(Boolean).flatMap(x => String(x).split(/(?<=[.!?])\s+(?=[«А-ЯІЇЄҐA-Z])/)), F = all.filter(x => FACT[k](' ' + fold(x) + ' ')).slice(0, 2);
     return F.length ? { topic: /^(org|med)-/.test(e.top || '') ? e.top : c.id || e.id, title: e.n, len: 's', chat: 0, fixed: 1, brief: 1, blocks: [{ p: F.join(' '), lead: 1 }], src: (c.src || []).slice(0, 2), next: e.q ? [e.q] : [] } : null; }
   const isAbout = (e, a) => !!a && !a.none && !a.clarify && !a.chat && entsOf(a).some(z => z.id === e.id);
@@ -1347,7 +1347,7 @@ const Engine = (() => {
     if (person && /^(work|role)$/.test(k || '') && !A.includes('know')) { const z = snapS(), x = bound0(B, q); if (x.a && !x.a.none) return x; backS(z); const S = sentOf(e).slice(0, 1); if (S.length) { if (/кілька професійних ролей/.test(S[0].p)) S.push(...sentOf(e).filter(x => x.p !== S[0].p).slice(0, 2)); return out(say2(e, S)); } }
     const x = bound0(B, q); if (B.free && x.a && !x.a.none && !/^(work|role|people)$/.test(k || '') && !A.some(a => !/^(who|know)$/.test(a)) && Intent.content(q).some(w => w.length > 3)) return none2(e); return x; }
   // продовження про проєкт ІМІ: шукаємо відповідь лише серед тем цього проєкту. Немає, тоді чесне «немає даних» у межах теми
-  const MADE = /(запустил|заснувал|створил|започаткувал|зявил|зявив|видкрил|стартувал|засновано|створено|запущено|започатковано)\S*( \S+){0,4} \d{4}/;
+  const MADE = /(починал|запустил|заснувал|створил|започаткувал|зявил|зявив|видкрил|стартувал|засновано|створено|запущено|започатковано)\S*( \S+){0,4} \d{4}/;
   function subjFact(S, k) { const L = TOPICS.filter(t => S.id.test(t.id) && !t.chat);
     if (k === 'before') { const g = L.find(t => t.growth); return g ? g.id : null; }
     if (k === 'created') { const c = L.find(t => MADE.test(fold(body(t)))); return c ? c.id : null; }

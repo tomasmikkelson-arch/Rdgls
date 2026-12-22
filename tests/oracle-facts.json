@@ -270,7 +270,7 @@
 "media:Еспресо": {"n":"Еспресо","site":["espreso.tv"],"src":["espreso.tv"],"wl":true,"rel":[]},
 "media:Бабель": {"n":"Бабель","site":["babel.ua"],"boss":["Катерина Коберник"],"made":["2018"],"src":["babel.ua"],"wl":true,"rel":["Репортер"]},
 "media:Радіо Свобода": {"n":"Радіо Свобода","site":["radiosvoboda.org"],"src":["radiosvoboda.org"],"wl":true,"rel":["Україна"]},
-"media:hromadske": {"n":"hromadske","site":["hromadske.ua"],"boss":["Дарина Феденко"],"src":["hromadske.ua"],"wl":true,"rel":["Громадське радіо","Репортер"]},
+"media:hromadske": {"n":"hromadske","site":["hromadske.ua"],"boss":["Дарина Феденко"],"made":["2013"],"src":["hromadske.ua"],"wl":true,"rel":["Громадське радіо","Репортер"]},
 "media:Українська правда": {"n":"Українська правда","site":["pravda.com.ua"],"boss":["Севгіль Мусаєва"],"founder":["заснував"],"made":["2000"],"src":["pravda.com.ua"],"wl":true,"rel":["Україна"]},
 "media:NV": {"n":"NV","site":["nv.ua"],"boss":["Віталій Сич"],"made":["2014"],"src":["nv.ua"],"wl":true,"map":373,"rel":["Білий список"]},
 "media:Тексти": {"n":"Тексти","site":["texty.org.ua"],"src":["texty.org.ua"],"wl":true,"map":701,"rel":[]},

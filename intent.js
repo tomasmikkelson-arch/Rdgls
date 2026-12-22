@@ -499,7 +499,7 @@ const Intent = (() => {
     const k = RISK1.findIndex(has); if (k >= 0) return { type: 'ambiguous', soft: 1, now: true, victim: /^[0134]$/.test(k) && has(WHO1) && !has(DME) ? 'other' : 'me', kind: k === 5 ? 'online' : 'threat' };
     /* «зник колега», «journalist is missing»: дієслово зникнення й названа людина, час не обов'язковий; «зник запис з диктофона» сюди не потрапляє */
     if (has(LOSTMAN) && !has(LOSTTHING)) return { type: 'ambiguous', soft: 1, now: true, victim: 'other', kind: 'abduct' };
-    if (has(GONE) && has(WHO1) && has(TIME1)) return { type: 'ambiguous', soft: 1, now: true, victim: 'other', kind: 'abduct' };
+    if (has(GONE) && has(WHO1) && has(TIME1) && !/(^| )(хто|кто|who|which) (з|из|зи|of) /.test(f)) return { type: 'ambiguous', soft: 1, now: true, victim: 'other', kind: 'abduct' };
     if (has(STRANGER) && has(DOOR)) return { type: 'ambiguous', soft: 1, now: true, victim: has(DME) || has(NEAR1) ? 'me' : 'other', kind: 'threat' };
     if (has(STRANGER) && has(NEAR1) && (has(YELL) || has(/(^| )(стоят\S*|ломит\S*|ломят\S*|standing)( |$)/))) return { type: 'ambiguous', soft: 1, act: 1, now: true, victim: 'me', kind: 'threat' };
     if (has(STRANGER) && has(LURK) && has(NEAR1) || has(SABOT) && has(DME)) return { type: 'ambiguous', soft: 1, now: true, victim: 'me', kind: 'threat' };
