@@ -2,7 +2,7 @@
 import './arbiter.js'; import fs from 'node:fs'; import { answerUnit } from './render.mjs';
 const A = globalThis.Arbiter;
 export function http(url, timeout = 3000) { return async (q, path = '/api/interpret') => { const r = await fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal: AbortSignal.timeout(timeout) }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }; }
-const SEARCH = { units: false, rr: true }; /* режими етапу 2h.1: пошук атомарних одиниць без reranker і з ним */
+const SEARCH = { units: false, rz: true, rr: true }; /* режими етапу 2h.1: пошук атомарних одиниць без reranker, з вихідним reranker і з донавченим */
 export const loadUnits = f => new Map(fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => { const u = JSON.parse(l); return [u.id, u]; }));
 const USE = { e5: ['e5'], fg: ['fg'], both: ['e5', 'fg'] };
 /** Структурований контекст (етап 2h.1): репліка, три попередні репліки людини, усі цілі плану й недавні предмети розмови, аспекти, період, стан події, до 8 тем від словникового пошуку. Жодних ідентифікаторів людини чи розмови */

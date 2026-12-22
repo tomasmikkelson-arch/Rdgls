@@ -1,0 +1,9 @@
+# донавчання E5 і reranker, класифікатори стану (етап 2h.1). gguf лише для призупиненої FunctionGemma
+-r requirements.txt
+torch==2.16.0
+transformers==5.27.1
+scikit-learn==1.10.0
+scipy==1.18.1
+onnx==1.24.0
+safetensors==0.8.0
+gguf==0.19.0
