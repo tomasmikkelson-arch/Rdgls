@@ -44,6 +44,7 @@ const Envelope = (() => {
   function sources(a) {
     const S = reg(), out = [], seen = new Set(), add = r => { const k = r.url || r.key; if (k && !seen.has(k)) { seen.add(k); out.push(r); } };
     for (const k of a.src || []) { const s = S[k]; add(s ? { key: k, title: s[0], url: s[2] || '' } : { key: k, title: '', url: '' }); }
+    for (const b of a.blocks || []) if (b.doc && b.doc.s) { const s = S[b.doc.s]; add({ key: b.doc.s, title: s ? s[0] : '', url: s ? s[2] || '' : '' }); } /* документ, з якого взято цитату, теж джерело: інакше впевненість залежала від того, яку додаткову частину випадково додано до картки */
     for (const b of a.blocks || []) { const f = b.found || b.cite; if (f && f.u) add({ title: f.t || '', url: f.u }); }
     return out;
   }
