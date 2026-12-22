@@ -24,7 +24,7 @@ const Arbiter = (() => {
       R.topics = P; R.topic = P[0][0]; R.pt = e.p || 0; /* відкалібрована ймовірність, що перша тема правильна */ R.chat = I.chat || 0; R.bot = I.bot || 0; R.danger = (S.active || 0) + (S.ambiguous || 0); R.active = S.active || 0; R.follow = (e.follow || {}).yes || 0; if (A) [R.aspect, R.pa] = A; R.intent = (Object.entries(I).sort((a, b) => b[1] - a[1])[0] || [])[0]; R.none = I.other || 0; }
     if (f && mode !== 'e5') { const p = f.p, both = e && mode === 'both', w = both ? .5 : 1, mix = (a, b) => both ? a * (1 - w) + b * w : b;
       R.chat = mix(R.chat, p.small_talk || 0); R.danger = mix(R.danger, (p.safety_help || 0) * (f.state === 'closed' ? 0 : 1)); R.none = mix(R.none, p.no_topic || 0);
-      if (f.fn === 'show_topic') { const q = new Map((f.topics || []).map(([k, v]) => [k, v * p.show_topic])); if (both) { const L = R.topics.map(([k, v]) => [k, (v * R.pt / (R.topics[0][1] || 1) + (q.get(k) || 0)) / 2]).sort((a, b) => b[1] - a[1]); R.topics = L; [R.topic, R.pt] = L[0]; } else { R.topics = [...q]; R.topic = f.topic; R.pt = f.p_topic * p.show_topic; }
+      if (f.fn === 'show_topic') { const q = new Map((f.topics || []).map(([k, v]) => [k, v * p.show_topic])); if (both) R.pt = Math.max(0, Math.min(1, R.pt + (f.topic === R.topic ? .05 : -.15))); /* тему обирає E5, FunctionGemma лише підтверджує чи послаблює (на dev згода 64%, незгода 36%) */ else { R.topics = [...q]; R.topic = f.topic; R.pt = .7 * f.p_topic * p.show_topic; /* на dev вибір теми FunctionGemma правильний лише у 19–28% випадків, тож сама вона картку майже не змінює */ }
         if (!both || f.p_aspect > R.pa) { R.aspect = f.aspect; R.pa = f.p_aspect; } R.follow = mix(R.follow, f.follow ? 1 : 0); if (!both) R.intent = f.intent; }
       else if (both) R.pt *= .5; else { R.topic = null; R.pt = 0; } }
     return R; }
@@ -43,7 +43,7 @@ const Arbiter = (() => {
     if (R.chat >= .35 || (R.bot || 0) >= .5) return null;
     /* відома ціль і новий аспект */
     const tg = own.length === 1 ? own[0].id : !names.length && target && !/^s:/.test(target) && R.follow >= K.follow ? target : null, asp = ASP[R.aspect];
-    if (tg && asp && R.pa >= K.aspect && (asp !== 'who' || R.topics.slice(0, 3).some(x => x[0] === tg)) && (weak || a.reasonCode !== 'aspect' && asp !== 'who' && !(c.aspects || []).length)) return { do: 'entity', entity: tg, aspect: asp, why: 'аспект відомої цілі' };
+    if (tg && asp && R.pa >= K.aspect && (asp === 'who' || !/^(aspect|context)_no_info$/.test(a.reasonCode || '')) /* рушій уже знає ціль і аспект і чесно каже, що даних немає */ && (asp !== 'who' || R.topics.slice(0, 3).some(x => x[0] === tg)) && (weak || a.reasonCode !== 'aspect' && asp !== 'who' && !(c.aspects || []).length)) return { do: 'entity', entity: tg, aspect: asp, why: 'аспект відомої цілі' };
     if (own.length || !R.topic || clashed && clashed(R.topic) || /^ppl-/.test(R.topic) && !weak) return null;
     if (topic === R.topic) return null;
     if (a.reasonCode === 'aspect_no_info' || a.reasonCode === 'context_no_info') return R.pt >= K.strongTopic ? { do: 'topic', topic: R.topic, why: 'тема замість «немає даних»' } : null;

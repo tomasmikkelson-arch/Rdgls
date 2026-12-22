@@ -1,6 +1,7 @@
 """Тлумачення репліки двома локальними моделями (етап 2h). Повертає лише дозволені значення: id тем із каталогу, намір, аспект, стан події, ймовірності.
 Тексту відповіді тут немає. Стану між запитами немає: усе потрібне приходить у самому запиті, тож сесії не можуть перемішатися."""
-import json, os, time, threading
+import json, os, time
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from e5 import E5, Index
 import fgemma
@@ -27,24 +28,26 @@ class Heads:
         return out
 
 class Interpreter:
-    def __init__(s, models, use=('e5', 'fg'), threads=2, quant=True, fg_file=None):
+    def __init__(s, models, use=('e5', 'fg'), threads=2, quant=True, fg_file=None, short=True):
         t0 = time.perf_counter(); s.cat = json.load(open(os.path.join(models, 'index/catalog.json')))['topics']; s.ids = {t['id'] for t in s.cat}; s.title = {t['id']: t['t'] for t in s.cat}; s.ent = {t['id']: t['entity'] for t in s.cat}
-        s.e5 = s.fg = None; s.lock = threading.Lock()
+        s.e5 = s.fg = None
+        # Кожна модель живе у власному потоці. onnxruntime і llama.cpp налаштовують матричні регістри AMX один раз на потік і псують їх одне одному: в одному потоці FunctionGemma після E5 дає хибні числа без жодної помилки (перевіряє hybrid/selftest.py)
+        s.te, s.tf = ThreadPoolExecutor(1), ThreadPoolExecutor(1)
         if 'e5' in use:
-            s.e5 = E5(os.path.join(models, 'multilingual-e5-small'), threads, quant); s.ix = Index(s.e5, os.path.join(models, 'index/catalog.json'), os.path.join(models, 'index')); s.ix.fit()
+            s.e5 = s.te.submit(E5, os.path.join(models, 'multilingual-e5-small'), threads, quant).result(); s.ix = s.te.submit(Index, s.e5, os.path.join(models, 'index/catalog.json'), os.path.join(models, 'index')).result(); s.ix.fit()
             f = os.path.join(models, 'index/heads.npz'); s.heads = Heads(f) if os.path.exists(f) else None
-        if 'fg' in use: s.fg = fgemma.FG(fg_file or os.path.join(models, 'functiongemma-270m-it/ft-q8_0.gguf'), threads)
+        if 'fg' in use: s.fg = s.tf.submit(fgemma.FG, fg_file or os.path.join(models, 'functiongemma-270m-it/ft-q8_0.gguf'), threads, 1536, short).result()
         s.load_ms = round((time.perf_counter() - t0) * 1000)
     def run(s, q, use):
         q = clean(q, s.ids); t0 = time.perf_counter(); r = {'v': 1, 'models': []}; cands = q['lexical']
         if 'e5' in use and s.e5:
-            ctx = (q['title'] + '. ' if q['title'] else '') + (q['prev'] + '. ' if q['prev'] else ''); V = s.e5.embed(['query: ' + q['text'], 'query: ' + (q['title'] + ': ' if q['title'] else '') + q['text'], 'query: ' + ctx + q['text']])
+            ctx = (q['title'] + '. ' if q['title'] else '') + (q['prev'] + '. ' if q['prev'] else ''); V = s.te.submit(s.e5.embed, ['query: ' + q['text'], 'query: ' + (q['title'] + ': ' if q['title'] else '') + q['text'], 'query: ' + ctx + q['text']]).result()
             H = s.heads(V[0], V[2]) if s.heads else {}; fol = H.get('follow', {}).get('yes', 0) if q['title'] else 0
             fol = fol if q['title'] else H.get('follow', {}).get('yes', 0) if q['prev'] else 0; S = (1 - fol) * s.ix.topics(V[0]) + fol * .5 * (s.ix.topics(V[1]) + s.ix.topics(V[2]))
             if q['target'] and fol > .5: S = S + .12 * fol * np.array([e == q['target'] for e in s.ix.entl])
             o = np.argsort(-S)[:MAX_CANDS]; F = [S[o[0]], S[o[0]] - S[o[1]], float(bool(q['lexical']) and q['lexical'][0] == s.ix.ids[o[0]]), fol]; p = 1 / (1 + np.exp(-(s.heads.cal[:4] @ np.array(F) + s.heads.cal[4]))) if s.heads and s.heads.cal is not None else 0
             r['e5'] = {'topics': [[s.ix.ids[i], round(float(S[i]), 4)] for i in o], 'p': round(float(p), 4), **H, 'ms': round((time.perf_counter() - t0) * 1000, 1)}; r['models'].append('e5'); cands = [s.ix.ids[i] for i in o]
         if 'fg' in use and s.fg:
-            with s.lock: f = s.fg.interpret(q['text'], [(c, s.title[c]) for c in cands], q['title'], q['prev'])
+            f = s.tf.submit(s.fg.interpret, q['text'], [(c, s.title[c]) for c in cands], q['title'], q['prev']).result()
             r['fg'] = f; r['models'].append('fg')
         r['ms'] = round((time.perf_counter() - t0) * 1000, 1); return r

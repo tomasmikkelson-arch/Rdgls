@@ -53,6 +53,20 @@
    "sha256": "2d9469b8ea30c0aaa73f4119ca52426acc2edbf34cda4847f11644f4d0cd0193",
    "url": "https://registry-1.docker.io/v2/ai/functiongemma/blobs/sha256:2d9469b8ea30c0aaa73f4119ca52426acc2edbf34cda4847f11644f4d0cd0193",
    "note": "bf16, основа для донавчання; для роботи сайту не потрібна"
+  },
+  {
+   "path": "functiongemma-270m-it/ft-q8_0.gguf",
+   "bytes": 291558336,
+   "sha256": "e832c6e8bf426f925444adb5d189b1e2c0517e1c19d28867bc676a38b288db30",
+   "url": null,
+   "note": "FunctionGemma, донавчена на 415 авторських прикладах і питаннях каталогу (1079 кроків на процесорі, 48 хв); публічної адреси немає, береться з власного сховища"
+  },
+  {
+   "path": "index/heads.npz",
+   "bytes": 131268,
+   "sha256": "52966c33993b321f0b6726a0d1e767f44e0f2ebf8a096a24a0f28585c1917c61",
+   "url": null,
+   "note": "легкі класифікатори поверх E5 (hybrid/train_heads.py)"
   }
  ]
 }

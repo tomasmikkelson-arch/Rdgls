@@ -7,8 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 for k in ('HF_HUB_OFFLINE', 'TRANSFORMERS_OFFLINE'): os.environ[k] = '1'
 from interpret import Interpreter, BadRequest
 A = argparse.ArgumentParser(); A.add_argument('--models', default=os.path.expanduser('~/models')); A.add_argument('--use', default='e5,fg'); A.add_argument('--threads', type=int, default=2); A.add_argument('--port', type=int, default=8077); A.add_argument('--host', default='127.0.0.1')
-A.add_argument('--queue', type=int, default=16); A.add_argument('--wait', type=int, default=2500); A.add_argument('--parallel', type=int, default=1); A.add_argument('--fg-file'); A.add_argument('--fp32', action='store_true'); a = A.parse_args()
-USE = tuple(x for x in a.use.split(',') if x in ('e5', 'fg')); I = Interpreter(a.models, USE, a.threads, not a.fp32, a.fg_file); slots = threading.Semaphore(a.parallel); n = 0; nl = threading.Lock()
+A.add_argument('--queue', type=int, default=16); A.add_argument('--wait', type=int, default=2500); A.add_argument('--parallel', type=int, default=1); A.add_argument('--fg-file'); A.add_argument('--zero-shot', action='store_true', help='модель без донавчання, повний опис функцій'); A.add_argument('--fp32', action='store_true'); a = A.parse_args()
+USE = tuple(x for x in a.use.split(',') if x in ('e5', 'fg')); I = Interpreter(a.models, USE, a.threads, not a.fp32, a.fg_file, not a.zero_shot); slots = threading.Semaphore(a.parallel); n = 0; nl = threading.Lock()
 class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(s, *_): pass
