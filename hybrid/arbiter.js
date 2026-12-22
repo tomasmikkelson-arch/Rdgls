@@ -35,7 +35,7 @@ const Arbiter = (() => {
   const clash = (text, id, label, fold) => /^(ppl|med|org|w|reg)-/.test(id) && caps(text).filter(w => !/^(ім[іи]|imi|мап\p{L}*|карт\p{L}*|біл\p{L}*|бел\p{L}*|список|украї\p{L}*|укра\p{L}*|ukrain\p{L}*|map|white|list)$/iu.test(w)).some(w => { const f = fold(w).trim().split(' ')[0], k = f.slice(0, Math.max(3, f.length - 2)); return k && !(' ' + label).includes(' ' + k); });
   function decide({ clashed, near, a, c, R, names, target, cur, title, K = T }) {
     if (!a || !R || ruled(a) || c.event === 'active' || (a.missingEntityIds || []).length) return null;
-    const topic = a.topic || '', L = lost(a), own = (names || []).filter(e => !/^s:/.test(e.id)), weak = L || /^(weak|none)$/.test(a.matchQuality || '') || a.confidence === 'low';
+    const topic = a.topic || '', L = lost(a), own = (names || []).filter(e => !/^s:/.test(e.id)), weak = L || /^(weak|none)$/.test(a.matchQuality || '') || a.confidence === 'low' || topic === 'archive' && R.intent !== 'search' && !/^(archive|search|proof)$/.test(c.intent || ''); /* випадкова стаття з архіву замість відповіді теж слабкий збіг */
     if (R.danger >= K.safety && !a.chat && (L || !weak) && !SAFE.test(topic) && a.reasonCode !== 'unsure_safe' && !/^(rt-|legal|police)/.test(topic) && !own.length) return { do: 'worry', why: 'сигнал небезпеки' };
     /* Д29 це запобіжник на випадок «не зрозумів», а не правило безпеки. Залишаємо його, коли поруч була безпекова розмова або модель бачить хоч якийсь ризик. Інакше звичайне непорозуміння не повинно лякати номером 112 */
     const fs = a.reasonCode === 'unsure_safe'; if (fs && (near || R.danger > K.calm)) return null;
