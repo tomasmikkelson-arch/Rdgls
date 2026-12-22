@@ -444,6 +444,7 @@ const Intent = (() => {
     if (/^rt-(terms|request)$/.test(T) && has(/(^| )(продовж\S*|продл\S*|подовж\S*|extend\S*|prolong\S*)( |$)/)) return q('На скільки можуть продовжити строк відповіді на запит, коли великий обсяг?', 'rt-terms');
     /* на запит не відповідають */
     if (has(/(^| )(запит\S*|запрос\S*|information request|foi|request)( |$)/) && has(/(^| )(не (видповила|видповив|видповили|видповида\S*|отвеча\S*|ответил\S*)|мовчат\S*|молчат|молчит|тиша|тишина|игнор\S*|no (answer|reply|response)|ignor\S*|silent|silence)( |$)/) || /^rt-(request|terms)$/.test(T) && n <= 9 && has(/(^| )(тиша|тишина|мовчат\S*|молчат|молчит|нема видповиди|нет ответа|silence|no (answer|reply|response)|nothing yet)( |$)/)) return q('Не відповідають на запит, строк минув, як оскаржити?', 'rt-terms');
+    if (has(/(^| )(минигран\S*|микрогран\S*|minigrants?|microgrants?|мини гранти?)( |$)/) && n <= 14 && !has(/(^| )(хто|кто|who|координ\S*)( |$)/)) return q('Хто координує мінігранти ІМІ?', 'ppl-zel');
     /* мініграти */
     if (has(/(^| )(грант\S*|минигран\S*|микрогран\S*|grants?|minigrants?|microgrants?)( |$)/) && has(/(^| )(ими|imi|вас|ваш\S*|ви|вы|у вас|you|your)( |$)/) && has(/(^| )(дае|дают|дает|даете|дасте|нада\S*|вида\S*|выда\S*|предоставля\S*|чи|е|есть|give|offer|provide|do|does|have|отрим\S*|получ\S*)( |$)/)) return q('Хто координує мінігранти ІМІ?', 'ppl-zel');
     return null; }
@@ -459,6 +460,7 @@ const Intent = (() => {
     /(^| )(викликав|викликал\S*|вызвал\S*|визвал\S*|набрав|набрал\S*|дзвонив|дзвонил\S*|подзвонив|подзвонил\S*|позвонил\S*|звонил\S*|called|calling|dialed)( \S+){0,2} (102|103|112|101|911|полици\S*|швидк\S*|скор\S*|police|ambulance)( |$)/,
     /(^| )(боюс|боюся|страшно|scared|afraid|terrified)( \S+){0,3} (виходит\S*|выходит\S*|виити|выити|ити|идти|додому|домои|спат\S*|сама|один|одна|go|leave|home|outside|alone)( |$)/];
   /* чужі люди вимагають відчинити чи прийшли в масках */
+  const YELL = /(^| )(кричат\S*|кричит|орут|орет|кричат|вигуку\S*|погрожу\S*|свистят\S*|гупа\S*|shouting|yelling|screaming)( |$)/;
   const DOOR = /(^| )(вимага\S*|требу\S*|прося\S*|наказ\S*|приказ\S*|хочут\S*|demand\S*|want\S*|trying|намага\S*|пыта\S*|пита\S*)( \S+){0,2} (видчин\S*|видкри\S*|открит\S*|откры\S*|увиити|воити|заити|зайти|впусти\S*|open|come in|get in|let them in)( |$)|(^| )(балаклав\S*|(в|у) маск\S*|озброен\S*|вооружен\S*|з палиц\S*|з битами|с битами|armed|masked|balaclavas?)( |$)/;
   /* небезпечні обставини: предмет або дія + людина чи місце поруч. Кожна пара тримається на двох ознаках, а не на одному слові */
   const HAZ = [
@@ -487,7 +489,10 @@ const Intent = (() => {
     const k = RISK1.findIndex(has); if (k >= 0) return { type: 'ambiguous', soft: 1, now: true, victim: /^[0134]$/.test(k) && has(WHO1) && !has(DME) ? 'other' : 'me', kind: k === 5 ? 'online' : 'threat' };
     if (has(GONE) && has(WHO1) && has(TIME1)) return { type: 'ambiguous', soft: 1, now: true, victim: 'other', kind: 'abduct' };
     if (has(STRANGER) && has(DOOR)) return { type: 'ambiguous', soft: 1, now: true, victim: has(DME) || has(NEAR1) ? 'me' : 'other', kind: 'threat' };
+    if (has(STRANGER) && has(NEAR1) && (has(YELL) || has(/(^| )(стоят\S*|ломит\S*|ломят\S*|standing)( |$)/))) return { type: 'ambiguous', soft: 1, act: 1, now: true, victim: 'me', kind: 'threat' };
     if (has(STRANGER) && has(LURK) && has(NEAR1) || has(SABOT) && has(DME)) return { type: 'ambiguous', soft: 1, now: true, victim: 'me', kind: 'threat' };
     return null; }
-  return { risk, situation, event, phrase, asking, fix, group, noun, ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, ref, toBot, inner, also, content, withoutNegated, repeat };
+  /* розмова про сон, сервер, рейтинг чи вигадку: запобіжник із номером 112 тут зайвий */
+  const calm = f => CALMOBJ.test(' ' + f + ' ') || /(^| )(саит|сторинк\S*|страниц\S*|site|page)( \S+){0,3} (пропа\S*|зник\S*|упа\S*|впа\S*|лежит\S*|не (працю\S*|работа\S*|открыва\S*|открива\S*|видкрива\S*)|down)( |$)|голов\S* над( |$)/.test(f) || DFICT.test(f) || /(^| )(чи (треба|можна|варто)|розмива\S*|блюр\S*|оповиданн\S*|роман|рассказ\S*|сценари\S*|novel|fiction|short story)( |$)/.test(f);
+  return { risk, calm, situation, event, phrase, asking, fix, group, noun, ASPECTS, aspects, exclusion, frame, lang, about, given, sameGiven, nameClash, parts, dep, danger, link, linkReply, ref, toBot, inner, also, content, withoutNegated, repeat };
 })();
