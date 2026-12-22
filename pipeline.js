@@ -67,7 +67,7 @@ const Pipeline = (() => {
   }
   function restore(turns) {
     if (typeof Policy === 'undefined' || !Array.isArray(turns)) return turns;
-    return turns.map(t => { if (!t || !t.a || !t.u) return t; const d = Policy.decide(t.u); if (!d) return t; const v = Policy.verify(t.a, d);
+    return turns.map(t => { if (!t || !t.a || !t.u) return t; const s = Engine.urgentFix && Engine.urgentFix(t.u, t.a); if (s) return { ...t, a: seal(s, 'restore') }; const d = Policy.decide(t.u); if (!d) return t; const v = Policy.verify(t.a, d);
       return v.replace ? { ...t, a: Engine.render(v.replace, t.u, d) } : t; });
   }
   return { ask, again, replay, restore };

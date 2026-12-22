@@ -6,6 +6,7 @@
 //   node tools/test-scenarios.mjs --save NAME        зберегти tests/results/NAME.json (baseline оновлювати лише з причиною в tests/results/CHANGES.md)
 //   node tools/test-scenarios.mjs --engine           сценарії лише через Engine.ask(); сценарії з архівом відкладаються
 //   node tools/test-scenarios.mjs --quick            без розширеного пошуку
+//   node tools/test-scenarios.mjs --shard 0/4     частина прогону для паралельного запуску (усі частини разом = повний прогін)
 //   node tools/test-scenarios.mjs --only A11         лише сценарії, чий id починається з A11 (без знімка й системних)
 //   node tools/test-scenarios.mjs --drafts FILE      з чернетками редакційних шаблонів (приватний JSON, лише для перевірки пропозицій; на сайті їх немає)
 //   node tools/test-scenarios.mjs --matrix FILE      записати матрицю покриття правил політики (ruleId → сценарії → статус)
@@ -218,10 +219,12 @@ async function uiStep(k, q, turns) {
   } catch (e) { return { a: fail(e), via: 'error' }; }
 }
 
+/* --shard i/n: частина прогону для паралельного запуску. Сценарії, системні тести й знімок діляться по черзі, перевірки за всіма відповідями (S25, S26) ідуть у кожній частині; разом частини дають повний прогін */
+const [shI, shN] = (opt('--shard') || '0/1').split('/').map(Number), shC = { s: 0, y: 0, q: 0 }, mine = k => shC[k]++ % shN === shI;
 const only = opt('--only'), res = [], bad = [], CRIT = [], ALL = []; // bad: порушення конверта; CRIT: відповіді критичних сценаріїв (для перевірки впевненості)
 const t0 = Date.now();
 for (const s of scen) {
-  if (only && !s.id.startsWith(only)) continue;
+  if (only && !s.id.startsWith(only) || !mine('s')) continue;
   E.reset(1); seed = 1;
   if (s.pending || s.pipeline && !PIPE || s.turns.some(t => /^\[/.test(t) && !/^\[новий чат\]/.test(t) && !UI_STEP.test(t)) || s.turns.some(t => UI_STEP.test(t)) && !PIPE || !s.decl && !CHECKS[s.id]) { res.push({ id: s.id, category: s.category, rules: s.rules, neg: !!s.neg, editorial: s.editorial, status: 'pending', critical: !!s.critical, expected: s.expected, reason: s.pending || (s.pipeline && !PIPE ? 'потрібен архів (повний шлях)' : WHY_PENDING[s.id] || 'функціоналу ще немає') }); continue; }
   const A = [], R = [], V = [], turns = [];
@@ -236,7 +239,7 @@ const tScen = Date.now() - t0;
 
 // ——— системні тести: ті самі шляхи, що в інтерфейсі, поза звичайною розмовою ———
 const SYS = [];
-const sys = async (id, note, fn) => { if (only || !PIPE) return; E.reset(1); seed = 1; let why = []; try { why = await fn(); } catch (e) { why = ['виняток: ' + String(e && e.message || e)]; } SYS.push({ id, note, status: why.length ? 'fail' : 'pass', why }); };
+const sys = async (id, note, fn) => { if (only || !PIPE || !mine('y')) return; E.reset(1); seed = 1; let why = []; try { why = await fn(); } catch (e) { why = ['виняток: ' + String(e && e.message || e)]; } SYS.push({ id, note, status: why.length ? 'fail' : 'pass', why }); };
 const env = (a, tag) => check(a).map(p => `${tag}: ${p}`);
 const seq = async qs => { const turns = []; for (const q of qs) { const { a } = await PL.ask(q, turns, { quick: true }); turns.push({ u: q, a }); } return turns; };
 await sys('S01', 'Архів недоступний (мережа): відповідь є, без винятку, конверт правильний', async () => {
@@ -374,6 +377,7 @@ let SNAP_C = ctx; const SNAP_E = (() => { if (flag('--shared-snapshot')) return 
   if (DRAFTS && c2.POL && c2.POL.useDrafts) c2.POL.useDrafts(JSON.parse(fs.readFileSync(DRAFTS, 'utf8'))); return c2.E; })();
 const askS = q => { try { return SNAP_E.ask(q); } catch (e) { return fail(e); } };
 if (!only) for (const line of fs.readFileSync(at('tests/snapshot_queries.txt'), 'utf8').split('\n').filter(Boolean)) {
+  if (!mine('q')) continue;
   SNAP_E.reset(1); seed = 1; let a; for (const q of line.split(' > ')) a = askS(q);
   ALL.push({ w: `знімок «${line}»`, a });
   snap[line] = { id: a.topic || 'none', mode: kind(a), sig: sig(text(a)), src: srcs(a, SNAP_C.SRC_), conf: a.confidence }; // джерела й конверт перевіряємо в контексті знімка: реєстр додає ключі джерел у свій SRC

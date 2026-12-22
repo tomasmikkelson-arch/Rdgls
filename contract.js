@@ -27,7 +27,7 @@ const Contract = (() => {
     money: { q: /(^| )(хто|кто|who|чии|чьи|за чии|за чьи)( \S+){0,3} (финансу\S*|финансир\S*|платит\S*|funds?|pays?|спонсор\S*)( |$)/, e: /финанс|донор|кошт|грант|партнер|пидтрим|проект/ } };
   const aspOf = s => Object.keys(ASP).filter(k => ASP[k].q.test(' ' + s + ' '));
   /* чотири стани ризику за правилами: active, resolved, negative (цитата, розповідь, статистика, заперечення) і unknown, коли правило нічого не каже. Невідоме не означає безпечне */
-  function riskOf(text, ev) { if (typeof Intent === 'undefined') return 'unknown'; const f = Engine.fold(text), d = Intent.danger(f, text); if (Intent.acute && Intent.acute(text) || d && d.now && /^(personal|other|other_danger)$/.test(d.type)) return 'active';
+  function riskOf(text, ev) { if (typeof Intent === 'undefined') return 'unknown'; const F = typeof Safety !== 'undefined' ? Safety.read(text) : null; if (F && F.hard && /^(self|other|harm|suic)$/.test(F.cls)) return 'active'; const f = Engine.fold(text), d = Intent.danger(f, text); if (Intent.acute && Intent.acute(text) || d && d.now && /^(personal|other|other_danger)$/.test(d.type)) return 'active';
     if (ev && ev.safe) return Intent.risk(text) ? 'unknown' : 'resolved'; if (ev && ev.now) return 'active'; if (d && /^(quote|story|negated)$/.test(d.type) || /(^| )(скилки|сколко|статистик\S*|how many|в играх?|у гри|тиммеит\S*|teammates?)( |$)/.test(f)) return 'negative'; return 'unknown'; }
   function of(plan, text) {
     const d = plan.d, s = Engine.fold(text), named = Engine.names(plan.query || text), seen = new Set(), targets = [...idsOf(d), ...named].filter(e => !seen.has(e.id) && seen.add(e.id));
