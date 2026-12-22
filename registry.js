@@ -25,7 +25,7 @@ const REG = (() => {
     PP = D.people.map(([n, rows]) => { const w = F(n).split(' '); return { n, rows, first: w[0], sur: w[w.length - 1], all: w, known: known.has(n) }; });
     SUR = {}; for (const p of PP) (SUR[p.sur] = SUR[p.sur] || []).push(p);
     for (const p of PEOPLE) if (p.person) { const w = F(p.person.n).split(' '), s = w[w.length - 1]; if (!(SUR[s] || []).some(x => x.n === p.person.n)) (SUR[s] = SUR[s] || []).push({ n: p.person.n, known: 1, rows: [] }); }
-    OR = D.orgs.map(o => ({ n: o[0], al: o[1].map(a => a.replace(/\s*\(помилка\)/, '')), typo: o[1].filter(a => /помилка/.test(a)).map(a => F(a.replace(/\s*\(помилка\)/, ''))), cat: o[2], url: o[3], what: o[4], st: o[5], k: o[6] }))
+    OR = D.orgs.map(o => ({ n: o[0], al: [...o[1], ...(/^КримSOS/.test(o[0]) ? ['Кримсос'] : [])].map(a => a.replace(/\s*\(помилка\)/, '')), typo: o[1].filter(a => /помилка/.test(a)).map(a => F(a.replace(/\s*\(помилка\)/, ''))), cat: o[2], url: o[3], what: o[4], st: o[5], k: o[6] }))
       .map(o => ({ ...o, keys: [o.n, ...o.al, ...(/^[^ ]+\.(info|media|ua)$/i.test(o.n) ? [o.n.split('.')[0]] : [])].map(a => F(a.replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim()).filter(k => k.length > 1) }));
   };
 
@@ -131,6 +131,11 @@ const REG = (() => {
     'Organized Crime and Corruption Reporting Project': 'OCCRP це міжнародна мережа журналістів-розслідувачів. Її партнерський центр в Україні «Слідство.Інфо».',
   };
   const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), stem = k => k.split(' ').map(w => w.length > 4 ? esc(w.slice(0, -1)) + '\\S{0,3}' : esc(w)).join(' ');
+  /* організація каталогу, названа будь-де в репліці, будь-яким регістром (етап 2t.2). Скорочення, що збігаються зі звичайним словом чи надто короткі, самі не рахуються */
+  const LOOSE = /^(japan|сич|sense|ес|eu|ned|ims|irf|ccl|дм|dm|зміна|змина|мае сенс|iмi|ими|imi|уряд японии|internews)$/;
+  /* російські назви тих самих установ: слова, що різняться */
+  const RUORG = [[/гражданск(их|ие|ого|ая|ои)/g, 'громадянських'], [/прав(а|о)? человека/g, 'прав людини'], [/репортеры? без границ|репортери? без границ\S*/g, 'репортери без кордонів'], [/репортер(ов|ам|ами) без границ/g, 'репортери без кордонів'], [/национальн\S* союз\S* журналистов( украины)?/g, 'нсжу'], [/львовск\S* медиафорум/g, 'львивськии медиафорум'], [/комис+и\S* по журналистск\S* этик\S*/g, 'кже']];
+  const orgsAt = s0 => { prep(); const s = RUORG.reduce((x, [a, b]) => x.replace(a, F(b)), s0), out = []; for (const o of OR) { if (/^Інститут масової/.test(o.n)) continue; for (const k of [...o.keys, ...(/^[а-яa-z]{8,} \S+$/.test(F(o.n).replace(/-/g, ' ')) && /-/.test(o.n) ? [F(o.n).split(/[ -]/)[0]] : [])]) { if (k.length < 3 || LOOSE.test(k)) continue; const m = new RegExp('(^| )' + stem(k) + '( |$)').exec(s); if (m) { out.push({ n: o.n, at: m.index, len: k.length }); break; } } } return out.sort((a, b) => a.at - b.at || b.len - a.len).filter((x, i, L) => !L.some((y, j) => j !== i && y.at <= x.at && y.at + y.len >= x.at + x.len && y.len > x.len)); };
   const orgFind = s => { prep(); let best = null; for (const o of OR) for (const k of o.keys) { const re = new RegExp('(^| )' + stem(k) + '( |$)'); if (re.test(s) && (!best || k.length > best.k.length)) best = { o, k, typo: o.typo.includes(k) }; } return best; };
   function orgCard(o, typo, relq) {
     const rel = REL[o.n], cand = o.k === 'c';
@@ -287,7 +292,7 @@ const REG = (() => {
     person(n) { prep(); const p = PP.find(x => x.n === n); return p ? personCard(p, '') : null; },
     org(n, o = {}) { prep(); const x = OR.find(z => z.n === n) || OR.find(z => z.keys.includes(F(String(n).replace(/[«».,]/g, ' ')).replace(/ +/g, ' ').trim())); if (!x) return null; if (o.head) return orgHead(x, ''); if (o.url) return host(x.url) === 'imi.org.ua' && !/^Інститут масової/.test(x.n) ? null : { host: host(x.url), src: [src(x.n, x.url)], n: x.n }; return orgCard(x, 0, o.rel ? 1 : 0); },
     media(n) { prep(); const L = MAP.filter(m => m.n === n); return L.length ? mapCard(L, '') : null; },
-    latin, orgExact, only,
+    latin, orgExact, orgsAt, only, orgNames: n => { prep(); const o = OR.find(z => z.n === n); return o ? [o.n, ...o.al] : [n]; },
     mediaHead(n) { prep(); const L = headRows([plainF(n)]); return L.length ? card('reg-o', n, [`У «${n}» ${L.slice(0, 2).map(([p, r]) => lc(r[2]) + ' ' + p.n).join(' і ')}.`], [`Так зазначено на офіційній сторінці ${host(L[0][1][4])}, перевірено ${D.date}.`], [], [src(n + ', команда', L[0][1][4])], []) : null; },
     /* засновники установи: рядки реєстру, де посада прямо це називає */
     foundersOf(n) { prep(); const o = OR.find(z => z.n === n), keys = o ? o.keys : [plainF(n)], L = []; for (const p of PP) for (const r of p.rows) if (/засновни/i.test(r[2]) && partsOf(r[0]).some(k => keys.includes(k))) L.push([p, r]); if (!L.length) return null; const N = [...new Set(L.map(([p]) => p.n))];
