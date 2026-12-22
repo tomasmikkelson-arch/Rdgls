@@ -1,3 +1,5 @@
-# суми закритої вибірки 2h.1, до налаштувань
+# суми закритої вибірки 2h.1 і її розмітки, до будь-яких налаштувань пошуку й моделей
 4b49dfd182bd84bc52bafca688c185eb7bd1ca406d34cc57e11008b8a0389ad5  common.jsonl
 7c968cc003088c2388250cac8de4625ab1e3ebfb8437366fbe30447507a15b6a  dialogs.jsonl
+7e3720ac73b8652ec79cac2385a8c5f2b5935927188a391244218f4d3858ffd2  gold_common.jsonl
+da61c5ef84cb0303282ee81adb3eeeb3fb8708c19bfbd919ef8752efc1a0a5ce  gold_dialogs.jsonl
