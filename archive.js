@@ -93,8 +93,9 @@ const Archive = (() => {
 
   function answer(list, q, skip, lead) { const ids = [...skip, ...list.map(z => z.id)]; return { topic: 'archive', title: '', len: 'm', none: 0, chat: 0, blocks: [{ p: lead, lead: 1 }, ...list.map(cite)], src: [], arch: { q, skip: ids }, next: [BTN, ...new Set(list.map(z => ASK[z.k]).filter(Boolean))].slice(0, 3) }; }
   // додає до готової відповіді уривки зі статей або складає з них відповідь, якщо готової немає
-  const enrich = (text, a) => enrich0(text, a).catch(() => a); // збій архіву не заважає звичайній відповіді
-  async function enrich0(text, a) {
+  const enrich = (text, a, hold) => enrich0(text, a, hold).catch(() => a); // hold: ціль уже визначено планом, уривки лише доповнюють відповідь
+  // збій архіву не заважає звичайній відповіді
+  async function enrich0(text, a, hold) {
     if (a && /^(about|cont|projects|imi-\S+|ai-\S+)$/.test(a.topic)) return a; // про сам інститут відповідаємо власним текстом, випадкова цитата тут тільки заважає
     if (!root || !a || a.chat || a.brief || a.grave || !a.none && QUIET.test(a.topic || '')) return a;
     if (a.none && /^\s*(а |і |и )?(хто|кто) (так|це|эт)/i.test(text)) return a; // про людей розповідаємо лише перевірене
@@ -105,7 +106,7 @@ const Archive = (() => {
     const t = TOPICS.find(t => t.id === a.topic), q = terms(text).length > 1 ? text : (t && t.t) || text, near = a.blocks.map(b => b.p || (b.list || b.steps || []).join(' ') || '').join(' ');
     let l = await soon(search(q, { max: 2, near, strict: q === text ? .7 : .8, sure: q !== text }), 3500); if (!l.length) return a;
     // готова відповідь не про те, що спитали, а стаття саме про це: тоді головною стає стаття
-    const z = l[0], said = l.cov((a.title || '') + ' ' + near); if (q === text && !/^reg-/.test(a.topic || '') && (said < .6 || a.topic === 'clarif') && z.it >= .5 && z.h >= .6 && (a.topic === 'legal' || !SERIOUS.test(a.topic)) && !HELP.test(a.topic || '') && !a.direct) return answer(l, q, [], any(LEAD));
+    const z = l[0], said = l.cov((a.title || '') + ' ' + near); if (!(hold && (a.entityIds || []).length) && q === text && !/^reg-/.test(a.topic || '') && (said < .6 || a.topic === 'clarif') && z.it >= .5 && z.h >= .6 && (a.topic === 'legal' || !SERIOUS.test(a.topic)) && !HELP.test(a.topic || '') && !a.direct) return answer(l, q, [], any(LEAD));
     const fresh = /^(wl-|map-|diff|projects)/.test(a.topic) ? .6 : /^(baro|russia|freedom)/.test(a.topic) ? 1.1 : 0; const cov = l.cov; if (fresh) l = l.filter(z => age(z.d) < fresh); if (!l.length) return a;
     const lead = a.blocks.findIndex(b => b.lead), top = q === text && l[0].h >= .7 && lead >= 0 && cov(a.blocks[lead].p) < .7 && !HELP.test(a.topic || '') && !(a.parts && a.parts.length > 1); /* у практичній допомозі й у складеній відповіді з кількох частин статті йдуть після порад, а не між частинами (етап 2s) */ // точніший уривок ставимо вище
     a.blocks.splice(top ? lead + 1 : a.blocks.length, 0, { h: HEAD }, ...l.map(cite)); if (top && a.blocks[lead + l.length + 2] && a.blocks[lead + l.length + 2].p) a.blocks.splice(lead + l.length + 2, 0, { h: 'Що ще варто знати' }); a.arch = { q, skip: l.map(z => z.id) }; return a;

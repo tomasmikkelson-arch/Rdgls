@@ -222,7 +222,7 @@ const only = opt('--type'), SET = opt('--set'), T = D.filter(d => (!only || only
 const slim = a => ({ topic: a && a.topic || null, why: a && a.reasonCode || null, conf: a && a.confidence || null, ids: (a && a.resolvedEntityIds || []).filter(real), ev: (a && a.entityIds || []).filter(real), src: (a && a.src || []).slice(0, 4), t: text(a).slice(0, 260) });
 const exp = w => !w ? null : w.safe ? { safe: 1 } : w.ask ? { ask: 1 } : w.leave ? { leave: w.leave.n } : { is: (w.set || [w.e]).map(e => e.n), slot: w.slot || null, aspect: w.aspect || 0 };
 function verdict(d, i, t, a, via) { const r = judge(a, { ...t.want, k: t.k }); return { id: d.id + '#' + i, type: d.type, k: t.k, lang: t.lang, set: d.ext ? 'ext' : 'core', u: d.turns.slice(0, i + 1).filter(x => x.u).map(x => x.u).join(' || '), v: r.v === 'bound' && t.k === 'first' ? 'first' : r.v, why: r.why, m: r.m, exp: exp(t.want), via, a: slim(a) }; }
-async function run(d, full) { const R = []; seed = 1; E.reset(); let turns = [];
+async function run(d, full) { const R = []; seed = 1; E.reset(1); /* повний скид: інакше ротація варіантів тексту залежить від попередніх діалогів потоку, а з нею й рішення enrich (етап 2h) */ let turns = [];
   for (let i = 0; i < d.turns.length; i++) { const t = d.turns[i];
     if (t.cmd === 'new') { E.reset(); turns = []; continue; }
     if (t.cmd === 'save') { const s = JSON.parse(JSON.stringify(E.state())); E.reset(); E.ask('Що таке SLAPP?'); E.reset(); E.restore(s); continue; }

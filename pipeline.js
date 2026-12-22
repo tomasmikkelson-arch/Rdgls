@@ -28,19 +28,22 @@ const Pipeline = (() => {
       if (prev0) { const r = JSON.parse(JSON.stringify(prev0.a)); r.repeat = 1; return { a: seal(r, 'repeat', plan), via: 'repeat', slow: false, grave: graveOf(r) }; }
       const r = Engine.ask(text, plan); return { a: seal(r, 'engine', plan), via: 'engine', slow: false, grave: graveOf(r) }; }
     const ex = plan.d && plan.d.expand;
+    if (plan.ready && plan.d && plan.d.bind && !plan.d.bind.rel) { /* «А де докази?» після картки: ціль відома, але просять підтвердження, а не ту саму картку вдруге (етап 2h) */
+      const c = Contract.of(plan, text), m = Contract.mask(text, c.targets); if (c.limits.proof && (!plan.d.bind.ref.asp.length || /(^| )(доказ\S*|пидтвердженн\S*|подтвержден\S*|джерел\S*|источник\S*|пруф\S*|proof|evidence|sources?)( |$)/.test(Engine.fold(m))) && Proof.wants(m, turns)) { const z = await Proof.reply(text, turns); if (z && Contract.check(z, c, 'proof').ok) return { a: seal(Engine.hear(text, z, 0, plan), 'proof', plan), via: 'proof' }; } }
     if (plan.ready) { const a = Engine.ask(text, plan);
       // «подумай ще», «пошукай краще», «tell me more»: довша версія попередньої відповіді й розширений пошук за її запитанням, а не за словами команди
-      if (ex && ex !== 'shorten' && !opts.quick && !a.clarify && !a.none && !a.keep) { /* a.keep: відповідь про бота чи за правилом, архів її не доповнює */ const q0 = plan.d.q || a.asked || text, r = Engine.rate(await Archive.enrich(q0, Engine.deep(q0, a))); return { a: seal(r, 'deep', plan), via: 'engine+deep', slow: false, grave: graveOf(r) }; }
+      if (ex && ex !== 'shorten' && !opts.quick && !a.clarify && !a.none && !a.keep) { /* a.keep: відповідь про бота чи за правилом, архів її не доповнює */ const q0 = plan.d.q || a.asked || text, r = Engine.rate(await Archive.enrich(q0, Engine.deep(q0, a), true)); return { a: seal(r, 'deep', plan), via: 'engine+deep', slow: false, grave: graveOf(r) }; }
       return { a: seal(a, 'engine', plan), via: 'engine', slow: false, grave: graveOf(a) }; } // уточнення чи «немає даних»: без пошуку
     const T = plan.d && plan.d.text && !(prev && prev.find) ? plan.query : plan.framed ? plan.base : text; /* продовження вже переписане з назвою предмета: пошук бачить те саме запитання, що й рушій. Без вступу про власну роботу */
-    const live = typeof Intent !== 'undefined' && !!(Intent.situation(plan.base || text, '') || Intent.risk(plan.base || text)); /* жива ситуація: практична відповідь, а не пошук за словами */
-    const got = await Proof.reply(T, turns) || !live && await Finder.reply(prev && prev.find ? T : plan.query, prev);
+    const c = Contract.of(plan, T), live = !c.limits.proof; /* жива ситуація: практична відповідь, а не пошук за словами */
+    /* Proof вмикає намір, а не слово у власній назві («Медіа Доказ»). Кожен кандидат проходить ту саму перевірку, що й решта маршрутів */
+    const wantsProof = !live && Proof.wants(Contract.mask(T, c.targets), turns), p0 = wantsProof ? await Proof.reply(T, turns) : null, p1 = p0 && Contract.check(p0, c, 'proof').ok ? p0 : null, f0 = p1 || live ? null : await Finder.reply(prev && prev.find ? T : plan.query, prev), got = p1 || (f0 && Contract.check(f0, c, 'finder').ok ? f0 : null);
     if (got) return { a: seal(Engine.hear(text, got, 0, plan), isFind(got) ? 'finder' : 'proof', plan), via: isFind(got) ? 'finder' : 'proof' };
     if (Archive.wants(T, prev)) return { a: seal(Engine.hear(text, await Archive.more(prev), 0, plan), 'archive', plan), via: 'archive' };
     const a = Engine.ask(text, plan), grave = graveOf(a), slow = !opts.quick && !a.chat && (!!opts.wide || Engine.unsure(a, T));
     if (a.none && !a.grave && !a.keep) { const z = await Proof.near(T, turns); if (z) return { a: seal(Engine.hear(text, z, 1, plan), 'proof', plan), via: 'proof' }; }
     const on = a.none && Engine.orgName(T); if (on) { const z = await Finder.reply('знайди «' + on + '»', null); if (z) return { a: seal(Engine.hear(text, z, 1, plan), 'finder', plan), via: 'finder' }; } // невідома організація: шукаємо згадки в архіві ІМІ
-    const tq = a.asked || T, r = Engine.rate(await Archive.enrich(tq, slow ? Engine.deep(tq, a) : a)); // уривки зі статей ІМІ; запитання вже з урахуванням пам'яті розмови
+    const tq = a.asked || T, r = Engine.rate(await Archive.enrich(tq, slow ? Engine.deep(tq, a) : a, !c.limits.archive)); // уривки зі статей ІМІ; запитання вже з урахуванням пам'яті розмови
     return { a: seal(r, slow ? 'deep' : 'engine', plan), via: r !== a || r.arch ? 'engine+archive' : 'engine', slow, grave };
   }
   // «Інша відповідь», «Коротше», «Докладніше»: перебудовуємо саме prev за його рецептом. Незмінювана відповідь (уточнення, «немає даних», відмова, пошук) дає null
