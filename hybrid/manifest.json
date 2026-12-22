@@ -1,0 +1,58 @@
+{
+ "v": 1,
+ "runtime": {
+  "python": "3.13",
+  "onnxruntime": "1.29.0",
+  "tokenizers": "0.23.3",
+  "llama_cpp_python": "0.3.38",
+  "numpy": "2.5.5"
+ },
+ "models": {
+  "multilingual-e5-small": {
+   "source": "huggingface.co/intfloat/multilingual-e5-small",
+   "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+   "licence": "MIT"
+  },
+  "functiongemma-270m-it": {
+   "source": "google/functiongemma-270m-it, GGUF від unsloth, взято з Docker Hub ai/functiongemma",
+   "licence": "Gemma Terms of Use (ai.google.dev/gemma/terms): комерційне й некомерційне використання дозволене з обмеженнями Prohibited Use Policy; передаючи ваги чи похідну модель далі, треба передати й ці умови"
+  }
+ },
+ "files": [
+  {
+   "path": "multilingual-e5-small/onnx_model_qint8_avx512_vnni.onnx",
+   "bytes": 118346824,
+   "sha256": "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
+   "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/model_qint8_avx512_vnni.onnx",
+   "note": "int8, робочий варіант для процесорів з AVX512-VNNI"
+  },
+  {
+   "path": "multilingual-e5-small/onnx_model.onnx",
+   "bytes": 470268510,
+   "sha256": "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665",
+   "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/model.onnx",
+   "note": "fp32, запасний для інших процесорів"
+  },
+  {
+   "path": "multilingual-e5-small/onnx_tokenizer.json",
+   "bytes": 17082730,
+   "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+   "url": "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json",
+   "note": "токенізатор"
+  },
+  {
+   "path": "functiongemma-270m-it/q8_0-8a17a4eda2b2",
+   "bytes": 291558624,
+   "sha256": "8a17a4eda2b28eaf685a487129fd5295eeff3f722b9c6451dd3d98c18c23a98d",
+   "url": "https://registry-1.docker.io/v2/ai/functiongemma/blobs/sha256:8a17a4eda2b28eaf685a487129fd5295eeff3f722b9c6451dd3d98c18c23a98d",
+   "note": "q8_0, вихідна модель без донавчання"
+  },
+  {
+   "path": "functiongemma-270m-it/bf16-2d9469b8ea30",
+   "bytes": 542847936,
+   "sha256": "2d9469b8ea30c0aaa73f4119ca52426acc2edbf34cda4847f11644f4d0cd0193",
+   "url": "https://registry-1.docker.io/v2/ai/functiongemma/blobs/sha256:2d9469b8ea30c0aaa73f4119ca52426acc2edbf34cda4847f11644f4d0cd0193",
+   "note": "bf16, основа для донавчання; для роботи сайту не потрібна"
+  }
+ ]
+}

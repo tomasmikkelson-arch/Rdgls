@@ -30,7 +30,7 @@ const Envelope = (() => {
   const ROUTES = ['engine', 'finder', 'proof', 'archive', 'deep', 'again', 'replay', 'restore'];
   // причина → яка якість відповіді для неї природна (engine може понизити, якщо була близька інша тема)
   const REASONS = {
-    match: 'exact', multi_entity: 'exact', clarified: 'exact', aspect: 'exact', bound: 'context', corrected: 'context', privacy: 'exact', exclusion: 'exact',
+    model: 'similar', match: 'exact', multi_entity: 'exact', clarified: 'exact', aspect: 'exact', bound: 'context', corrected: 'context', privacy: 'exact', exclusion: 'exact',
     unsure_safe: 'none', situation: 'exact', named_media: 'exact',
     context: 'context', pronoun: 'context', ordinal: 'context', known_entity: 'context', plural: 'context', continuation: 'context',
     search: 'similar', deep_guess: 'similar', aspect_partial: 'similar',
