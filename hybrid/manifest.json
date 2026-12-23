@@ -30,6 +30,16 @@
   "rr-ft": {
    "source": "mmarco, донавчено на власних парах (finetune_rr.py)",
    "licence": "Apache-2.0, як у вихідної моделі"
+  },
+  "qwen3-0.6b": {
+   "source": "huggingface.co/Qwen/Qwen3-0.6B, ваги bf16 у GGUF: huggingface.co/unsloth/Qwen3-0.6B-GGUF",
+   "revision": "50968a4468ef4233ed78cd7c3de230dd1d61a56b",
+   "licence": "Apache-2.0"
+  },
+  "rw": {
+   "source": "qwen3-0.6b з власним адаптером LoRA (finetune_rw.py, merge_rw.py); адаптер у приватному репозиторії",
+   "licence": "Apache-2.0, як у вихідної моделі",
+   "status": "експеримент 2h.5"
   }
  },
  "files": [
@@ -172,6 +182,32 @@
    "sha256": "af6fa31351ce4f9592dc82703b7fb913ef15bed6c0b40905a792fd71b1af330d",
    "url": null,
    "note": "запитання, балачка, розмова про бота (safety_head.py --kind)"
+  },
+  {
+   "path": "qwen3/Qwen3-0.6B-BF16.gguf",
+   "bytes": 1198182848,
+   "sha256": "f9c9f1d3c1e21755b82d4e165f88dbbbd4355646d632fb5d6cef7c66ed4ee04e",
+   "url": "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-BF16.gguf",
+   "note": "вихідні ваги для складання"
+  },
+  {
+   "path": "qwen3/rw-adapter.safetensors",
+   "bytes": 20225520,
+   "sha256": "c6be9d0aa31608880d7e0b5f7019c13d56021cd6163ee63ee209bd9666fd450a",
+   "note": "адаптер переформулювача, приватний"
+  },
+  {
+   "path": "qwen3/rw-q8_0.gguf",
+   "bytes": 639447488,
+   "sha256": "f4b05c0f860b8f534d4af57a45b161840ab4d8b3cf24ee05fa64237bd7ee40f5",
+   "note": "робочий файл: merge_rw.py із двох попередніх"
+  },
+  {
+   "path": "qwen3-hf/model.safetensors",
+   "bytes": 1503300328,
+   "sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/model.safetensors",
+   "note": "вихідні ваги для звірки під час складання"
   }
  ],
  "training": {
