@@ -81,7 +81,7 @@ const Arbiter = (() => {
     const B = a.topic && topics.includes(a.topic) ? row(a.topic, topics.indexOf(a.topic)) : null, w = weakBase(a, c) ? 1 : 0, mq = a.matchQuality;
     return { L: topics.slice(0, 5).map((t, i) => { const r = row(t, i); return { id: r.u.id, topic: r.u.topic, x: r.x, same: r.u.topic === a.topic }; }), base: [w, mq === 'exact' ? 1 : 0, mq === 'similar' ? 1 : 0, mq === 'context' ? 1 : 0, B ? 1 / (1 + B.i) : 0, B ? B.x[0] : 0, B ? B.x[4] : -.5, lx(a.topic), B ? B.x[8] : 0, a.none || a.clarify ? 1 : 0] }; }
   /* що до вибору не допускає жодного кандидата: безпека, політика, приватне, невідома ціль, балачка, точний збіг рушія */
-  function closed({ a, c, H }) { if (a.reasonCode === 'unsure_safe') return 'безпекове уточнення'; if (ruled(a) || (a.missingEntityIds || []).length) return 'правило рушія'; if (c.event === 'active') return 'триває безпекова подія'; if (a.chat && !lost(a)) return 'балачка'; if ((H.intent.chat || 0) >= .5 || (H.intent.bot || 0) >= .5) return 'не запитання'; return ''; }
+  function closed({ a, c, H }) { if (a.reasonCode === 'unsure_safe') return 'безпекове уточнення'; if (ruled(a) || (a.missingEntityIds || []).length) return 'правило рушія'; if (c.risk === 'injury') return 'травма: спершу медики'; if (c.event === 'active') return 'триває безпекова подія'; if (a.chat && !lost(a)) return 'балачка'; if ((H.intent.chat || 0) >= .5 || (H.intent.bot || 0) >= .5) return 'не запитання'; return ''; }
   const SIDE = /^(aspect|context)_no_info$/;
   /** → { do: first | worry } | { list: [{ unit, sim, fit, same }], why }. Список у порядку спроб; останнє слово за контрактом (adapter.mjs) */
   function pick({ a, c, H, names, near, signs, unit, clashed, K, lex, text, fold, label }) {
