@@ -53,3 +53,19 @@ node tools/test-hybrid.mjs                               # перевірки ш
 ## Запит і відповідь
 
 `{v, use, text, prev, target:{id,title}, lexical:[id]}` → `{e5:{topics:[[id,бал]], p, intent, safety, aspect, follow}, fg:{fn, p, topic, topics, aspect, follow, intent, state}, ms}`. Тексту для людини у відповіді немає.
+
+## Збереження ваг E5
+
+Моделі працюють лише на сервері, браузер їх не отримує.
+
+| Що | Команда |
+|---|---|
+| Скласти випуски `e5-small-original-v1` і `e5-small-redagalus-v1` | `python hybrid/release_e5.py pack <моделі> <дані> <куди>` |
+| Перевірити SHA-256 | `python hybrid/release_e5.py check <тека>` |
+| Завантажити в GitHub Releases (потрібне право на випуски) | `MODELS_REPO=власник/репозиторій python hybrid/release_e5.py upload <тека>` |
+| Узяти з випусків | `MODELS_REPO=… python hybrid/release_e5.py fetch <моделі>` |
+| Відновити донавчену модель із різниці (57 МБ) | `python hybrid/e5_delta.py restore <моделі> <різниця>` |
+| Отримати ваги PyTorch з ONNX | `python hybrid/onnx2pt.py <моделі> <тека ONNX> <куди>` |
+| Донавчати далі | `python hybrid/finetune_e5.py <моделі> --base <моделі>/e5-ft-pt --train … --out …` |
+
+Дані навчання приватні, тому сховищем має бути приватний репозиторій: `upload` відмовляється працювати з публічним. Вихідну модель можна взяти й напряму: `fetch.py` качає закріплену ревізію та звіряє суми.

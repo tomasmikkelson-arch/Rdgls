@@ -1,6 +1,13 @@
 """Донавчання E5 Small на парах «репліка, одиниця знання» (етап 2h.1, лише процесор). Негативні приклади: решта пакета й найсхожіші чужі одиниці.
 python hybrid/finetune_e5.py <моделі> --train pairs.jsonl --out <тека> [--epochs 2] [--threads 2]"""
 import sys, os, time, random, shutil; os.environ['TOKENIZERS_PARALLELISM'] = 'false'; from recall import *; import torch; from transformers import AutoModel; from tokenizers import Tokenizer
+def export(net, M, d):
+    os.makedirs(d, exist_ok=True); net.eval(); f = join(d, 'onnx_model.onnx'); ex = (torch.ones(2, 16, dtype=torch.long), torch.ones(2, 16, dtype=torch.long))
+    class Wr(torch.nn.Module):
+        def __init__(s): super().__init__(); s.m = net
+        def forward(s, i, a): return s.m(input_ids=i, attention_mask=a).last_hidden_state
+    torch.onnx.export(Wr(), ex, f, input_names=['input_ids', 'attention_mask'], output_names=['h'], dynamic_axes={'input_ids': {0: 'b', 1: 'n'}, 'attention_mask': {0: 'b', 1: 'n'}, 'h': {0: 'b', 1: 'n'}}, opset_version=17, dynamo=False)
+    from onnxruntime.quantization import quantize_dynamic, QuantType; quantize_dynamic(f, join(d, 'onnx_model_qint8_avx512_vnni.onnx'), weight_type=QuantType.QInt8, per_channel=True); shutil.copy(join(M, 'multilingual-e5-small/onnx_tokenizer.json'), d); print('збережено', d, flush=True)
 def main():
     M = sys.argv[1]; torch.set_num_threads(int(opt('--threads', 2))); random.seed(7); torch.manual_seed(7); s = Search(E5(join(M, 'multilingual-e5-small'), 2), join(M, 'index/units.jsonl'), join(M, 'index')); D = []; P = lambda u: 'passage: ' + s.U[s.at[u]]['title'] + '. ' + s.U[s.at[u]]['text'][:600]
     X = [(r['q'], [u for u in r['gold'] if u in s.at]) for r in rd(opt('--train'))]; al = [({'text': q, 'targets': []}, [u['id']]) for u in s.U if u['kind'] == 'topic' for q in u['alias']]; random.shuffle(al); X += al[:500]
@@ -24,10 +31,5 @@ def main():
             for z in o.param_groups: z['lr'] = 2e-5 * min(1, (step + 1) / 20) * max(.05, 1 - step / N)
             l = torch.nn.functional.cross_entropy(S, torch.arange(B)); l.backward(); torch.nn.utils.clip_grad_norm_(W, 1.0); o.step(); o.zero_grad(); step += 1; ls = .9 * ls + .1 * l.item() if step > 1 else l.item()
             if step % 10 == 0: print(f'крок {step}/{N} втрата {ls:.3f} {(time.time() - t0) / 60:.1f} хв', flush=True)
-    d = opt('--out'); os.makedirs(d, exist_ok=True); net.eval(); f = join(d, 'onnx_model.onnx'); ex = (torch.ones(2, 16, dtype=torch.long), torch.ones(2, 16, dtype=torch.long))
-    class Wr(torch.nn.Module):
-        def __init__(s): super().__init__(); s.m = net
-        def forward(s, i, a): return s.m(input_ids=i, attention_mask=a).last_hidden_state
-    torch.onnx.export(Wr(), ex, f, input_names=['input_ids', 'attention_mask'], output_names=['h'], dynamic_axes={'input_ids': {0: 'b', 1: 'n'}, 'attention_mask': {0: 'b', 1: 'n'}, 'h': {0: 'b', 1: 'n'}}, opset_version=17, dynamo=False)
-    from onnxruntime.quantization import quantize_dynamic, QuantType; quantize_dynamic(f, join(d, 'onnx_model_qint8_avx512_vnni.onnx'), weight_type=QuantType.QInt8, per_channel=True); shutil.copy(join(M, 'multilingual-e5-small/onnx_tokenizer.json'), d); print('збережено', d, flush=True)
+    export(net, M, opt('--out'))
 if __name__ == '__main__': main()

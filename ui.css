@@ -99,10 +99,6 @@ body.chat #start{display:none}
 @media(hover:hover){#wide:hover{background:var(--mist)}}
 #wide[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1px var(--ring);color:var(--b600)}
 .rb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .15s,color .15s,transform .2s}.rb:active{transform:scale(.93)}
-#mic{background:var(--tint);color:var(--b600)}@media(hover:hover){#mic:hover{background:#dfe4ff}}
-#mic i{display:none;width:5px;height:5px;border-radius:50%;background:#fff}
-body.listen #mic{background:var(--fiery);color:#fff;display:flex;align-items:center;justify-content:center;gap:3px}body.listen #mic svg{display:none}body.listen #mic i{display:block;animation:hop .45s ease-in-out infinite alternate}#mic i:nth-of-type(2){animation-delay:.15s}#mic i:nth-of-type(3){animation-delay:.3s}
-body.thinking #mic svg{animation:hop .5s ease-in-out infinite alternate}
 #send{background:var(--blue);color:#fff}#send:hover{background:#3550f5}#send:disabled{background:#c9d2f5;cursor:default}
 body.busy #f::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--turn),#0000 0 70%,var(--blue) 70%);animation:turn 1.9s linear infinite;
  -webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -114,7 +110,6 @@ body.busy #f::before{content:"";position:absolute;inset:0;border-radius:inherit;
 @media(hover:hover){.qb button:hover{background:var(--tint);color:var(--b600);box-shadow:inset 0 0 0 1px var(--ring)}}
 #sug{position:absolute;z-index:6;left:0;right:0;top:calc(100% - 52px);margin:0;padding:6px;background:#fff;border-radius:20px;box-shadow:var(--deep);list-style:none;text-align:left}
 #sug button{width:100%;min-height:42px;text-align:left;padding:8.5px 14px;border-radius:14px;line-height:1.3;font-size:15px;display:block}#sug button:hover,#sug button.on{background:var(--mist)}
-#hint{margin:10px 14px 0;font-size:13.5px;color:var(--t2);text-align:center}
 #note{display:none;margin:8px 8px 0;font-size:12px;line-height:1.35;color:var(--t4);text-align:center;text-wrap:balance}
 #hfoot{margin:auto 0 0;flex:none;min-height:64px;padding:20px 20px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px;font-size:13px;color:var(--t3);text-align:center}
 #hfoot button{color:var(--b600);font-weight:600}#hfoot button:hover{color:var(--press)}
@@ -218,7 +213,7 @@ body:not(.chat) #log{display:none}
 .load .body{animation:think 1.3s ease-in-out infinite}.load .eyes{animation:read 2.4s ease-in-out infinite}
 @keyframes think{0%,100%{transform:rotate(-5deg) scale(1.03,.96)}25%,75%{transform:scale(.96,1.06)}50%{transform:rotate(5deg) scale(1.03,.96)}}@keyframes read{0%,12%{transform:translate(-13px,3px)}45%,57%{transform:translate(13px,3px)}72%,84%{transform:translate(0,-7px)}100%{transform:translate(-13px,3px)}}
 @keyframes shimmer{to{background-position:-30% 0}}@keyframes show{from{opacity:0;translate:0 6px}}
-@keyframes hop{to{transform:translateY(-5px)}}@keyframes in{from{opacity:0}}
+@keyframes in{from{opacity:0}}
 /* картка розширеного пошуку */
 .wrap{display:flex;flex-direction:column;gap:14px}
 .rs{background:var(--mist);border-radius:24px;padding:20px 22px 22px;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;gap:16px}
