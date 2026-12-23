@@ -7,6 +7,7 @@
      focus   id предметів останньої змістової репліки людини, у її порядку
      group   { ids, mode: 'compare' | 'both', turn }: множина, яку обговорюють разом. mode compare: ідеться про порівняння
      ask     питання, що стоїть на порядку денному: { k: атрибут, q: самостійний текст, turn }
+     topic   { id, n, turn }: поняття чи тема останньої картки («Відмова в доступі»), коли власної назви предмета немає
      per     { ys: [роки в порядку розмови], m: місяць, q: запитання з роком, turn }: показник і періоди, про які йшлося
      turn    номер репліки
 
@@ -81,7 +82,7 @@ const Dialog = (() => {
     return null; }
 
   /* Стан після відповіді. Предметом стає те, що назвала людина або до чого вона відіслала; назване лише у відповіді йде в said */
-  function note(S0, f, p, X) { const S = JSON.parse(JSON.stringify(S0 || fresh())); S.turn++; const t = S.turn; if (X.chat) { /* подяка чи балачка нитки не рвуть */ for (const e of S.subj) if (e.turn === t - 1) e.turn = t; for (const z of ['group', 'ask', 'per']) if (S[z] && S[z].turn === t - 1) S[z].turn = t; return S; }
+  function note(S0, f, p, X) { const S = JSON.parse(JSON.stringify(S0 || fresh())); S.turn++; const t = S.turn; if (X.chat) { /* подяка чи балачка нитки не рвуть */ for (const e of S.subj) if (e.turn === t - 1) e.turn = t; for (const z of ['group', 'ask', 'per', 'topic']) if (S[z] && S[z].turn === t - 1) S[z].turn = t; return S; }
     const put = (A, e) => { const z = A.find(q => q.id === e.id || q.n === e.n); if (z) { z.turn = t; if (e.known && !z.known) Object.assign(z, e, { turn: t, t0: z.t0 }); return z; } const o = { id: e.id, n: e.n, kind: e.kind, g: e.g || 'x', known: e.known === 0 ? 0 : 1, t0: t, turn: t }; A.push(o); return o; };
     const own = [], add = e => { if (e && e.kind !== 'topic' && !own.some(z => z.id === e.id)) own.push(e); }; for (const e of [...(f ? f.names : []), ...(f ? f.unknown : [])]) add(e); if (p && p.ents) for (const e of p.ents) add(e); if (!own.length) for (const e of X.ents || []) add(e);
     const ids = own.map(e => put(S.subj, e).id); if (X.order && ids.length > 1) ids.sort((a, b) => X.order(by(S, a)) - X.order(by(S, b)));
@@ -90,11 +91,15 @@ const Dialog = (() => {
     if (ids.length > 1) { const same = S.group && S.group.ids.length === ids.length && S.group.ids.every(i => ids.includes(i)); S.group = { ids: same ? S.group.ids : ids, mode: p && p.op === 'compare' || f && f.cmp ? 'compare' : same ? S.group.mode : 'both', turn: t, t0: same ? S.group.t0 : t }; }
     else if (S.group && ids.length === 1 && S.group.ids.includes(ids[0])) S.group.turn = t; /* говорять про одного з пари: пара ще жива */
     const k = p && p.k || X.k || null; if (k) S.ask = { k, turn: t }; else if (ids.length && S.ask) S.ask = null;
+    if (X.topic) S.topic = { ...X.topic, turn: t }; else if (S.topic && X.keep) S.topic.turn = t;
     if (X.per) { const Y = p && p.ys && p.ys.length ? p.ys : X.years || []; if (Y.length) { const old = S.per && S.per.turn >= t - 3 ? S.per.ys : []; S.per = { ys: [...old.filter(y => !Y.includes(y)), ...(p && p.op === 'periods' ? [...Y].reverse() : Y)].slice(-4), m: X.month || 0, q: X.q || S.per && S.per.q || '', baro: X.baro ? 1 : 0, turn: t }; } else if (S.per) S.per.turn = t; }
     if (S.subj.length > 24) S.subj = S.subj.slice(-24); if (S.said.length > 16) S.said = S.said.slice(-16); return S; }
 
   /* Структурований запит для E5: предмет, атрибут, період і тип продовження окремими полями, а text це їх стисла самостійна форма */
-  function query(S, f, p, text, say) { const E = p && p.ents || f && f.names.length && f.names || f && f.unknown.length && f.unknown || [], self = !p && !(f && (f.how || f.plural || f.ord !== null || f.other)) , F = E.length ? E : self ? [] : ents(S, S.focus), k = p && p.k || f && (f.facts[0] || f.attr) || null, ys = p && p.ys || f && f.years.length && f.years || (self ? [] : S.per && S.per.turn >= S.turn - 1 ? S.per.ys.slice(-1) : []);
-    const rel = p ? p.op : self ? 'new' : 'follow', names = F.map(e => e.n); return { subjects: F.map(e => ({ id: e.id, n: e.n, kind: e.kind, known: e.known === 0 ? 0 : 1 })), attribute: k, period: ys, relation: rel, text: rel === 'new' ? text : [names.join(' і '), k && say ? say(k) : '', ys.length ? ys.join(', ') + ' рік' : '', text].filter(Boolean).join('. ') }; }
+  function query(S, f, p, text, say) { const named = p && p.ents || f && f.names.length && f.names || f && f.unknown.length && f.unknown || [], ref = !!(p || f && (f.how || f.plural || f.ord !== null || f.other)), top = S.topic && S.turn - S.topic.turn < 3 ? S.topic : null, F = named.length ? named : ref ? ents(S, S.focus) : [], E = F.length ? F : top ? [{ id: 'topic:' + top.id, n: top.n, kind: 'concept', known: 1 }] : [];
+    const k = p && p.k || f && (f.attr || f.facts[0]) || null, ys = p && p.ys || f && f.years.length && f.years || (named.length || !ref && !(f && f.year) ? [] : S.per && S.per.turn >= S.turn - 1 ? S.per.ys.slice(-1) : []);
+    /* new: предмет названо в самій репліці або розмови ще не було; follow: репліка відсилає до попередньої; open: предмета не названо й відсилання немає, тож тема розмови лише підказка */
+    const rel = p ? p.op : named.length || !E.length ? 'new' : ref ? 'follow' : 'open', fresh2 = E.filter(e => !F.length || !text.toLowerCase().includes(e.n.toLowerCase().slice(0, Math.max(4, e.n.length - 2))));
+    return { subjects: E.map(e => ({ id: e.id, n: e.n, kind: e.kind, known: e.known === 0 ? 0 : 1 })), attribute: k, period: ys, relation: rel, say: k && say ? say(k) : '', text: rel === 'new' ? text : [fresh2.map(e => e.n).join(' і '), ys.length && !f.years.length ? ys.join(', ') + ' рік' : '', text].filter(Boolean).join('. ') }; }
   return { fresh, read, plan, note, query, groupOf, L };
 })();

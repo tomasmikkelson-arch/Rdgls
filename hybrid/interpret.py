@@ -75,4 +75,10 @@ def clean2(q):
     if not isinstance(q, dict) or not isinstance(q.get('text'), str) or not q['text'].strip(): raise BadRequest('text')
     if len(q['text']) > MAX_TEXT * 4: raise BadRequest('text too long')
     st = lambda x, n: x[:n] if isinstance(x, str) else ''; ls = lambda x, n: x[:n] if isinstance(x, list) else []; own = q.get('own') if isinstance(q.get('own'), dict) else {}
-    return dict(text=q['text'].strip()[:MAX_TEXT], prev=st(q.get('prev'), MAX_PREV), targets=[dict(id=st(t.get('id'), 80), title=st(t.get('title'), 80), **{'from': st(t.get('from'), 8)}) for t in ls(q.get('targets'), 6) if isinstance(t, dict)], about=[dict(topic=st(t.get('topic'), 80), title=st(t.get('title'), 80)) for t in ls(q.get('about'), 2) if isinstance(t, dict)], own=dict(text=st(own.get('text'), 800)))
+    return dict(text=q['text'].strip()[:MAX_TEXT], prev=st(q.get('prev'), MAX_PREV), targets=[dict(id=st(t.get('id'), 80), title=st(t.get('title'), 80), **{'from': st(t.get('from'), 8)}) for t in ls(q.get('targets'), 6) if isinstance(t, dict)], about=[dict(topic=st(t.get('topic'), 80), title=st(t.get('title'), 80)) for t in ls(q.get('about'), 2) if isinstance(t, dict)], own=dict(text=st(own.get('text'), 800)), dialog=dlg(q.get('dialog')), variant=q.get('variant') if q.get('variant') in ('last', 'ctx', 'plan', 'filter', 'mix') else '')
+
+def dlg(d):
+    """структурований запит (етап 2h.4): предмети, атрибут, роки, тип продовження і стисла самостійна форма"""
+    if not isinstance(d, dict) or not isinstance(d.get('text'), str): return None
+    st = lambda x, n: x[:n] if isinstance(x, str) else ''
+    return dict(text=d['text'][:MAX_TEXT], say=st(d.get('say'), 80), relation=st(d.get('relation'), 12), attribute=st(d.get('attribute'), 20), period=[str(y) for y in (d.get('period') or [])[:4] if isinstance(y, int) and 1900 < y < 2100] if isinstance(d.get('period') or [], list) else [], subjects=[dict(id=st(x.get('id'), 80), n=st(x.get('n'), 80), kind=st(x.get('kind'), 20), known=0 if x.get('known') == 0 else 1) for x in (d.get('subjects') or [])[:4] if isinstance(x, dict)] if isinstance(d.get('subjects') or [], list) else [])

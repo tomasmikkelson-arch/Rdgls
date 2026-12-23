@@ -37,7 +37,7 @@ class BM:
             j = s.V.get(t)
             if j is not None: a, b = s.M.indptr[j], s.M.indptr[j + 1]; o[s.M.indices[a:b]] += s.M.data[a:b] * s.idf[j]
         return o
-W = dict(about=1.3, bm=1.0, ng=.5, e5=2.0, ctx=.6, boost=.25, arch=.6)
+W = dict(about=1.3, bm=1.0, ng=.5, e5=2.0, ctx=.6, boost=.25, arch=.6, raw=.6, one=1.0, open=.6, say=0)
 class Search:
     def __init__(s, e5, units, cache, extra=None):
         """extra: файл перефразувань {u, topics} навчальної частини; вони лише додаткові запитання до наявних одиниць"""
@@ -56,8 +56,17 @@ class Search:
         s.qi = np.array([i for _, i in Q]); s.pm, s.qm = s.P.mean(0), s.Q.mean(0); n = lambda A: A / np.linalg.norm(A, axis=1, keepdims=True); s.PX, s.QX = n(s.P - s.pm), n(s.Q - s.qm)
     def dense(s, v):
         a, b = v - s.pm, v - s.qm; p = s.PX @ (a / np.linalg.norm(a)); q = np.full(len(s.U), -1.0); np.maximum.at(q, s.qi, s.QX @ (b / np.linalg.norm(b))); s.last = (p, q); return np.maximum(p, .5 * p + .5 * q)
+    MODE = 'mix' # типовий вигляд запиту; порівняння чотирьох варіантів: hybrid/variants.py
     def variants(s, r):
-        """репліка як є; репліка з назвами цілей плану; попередня репліка разом із поточною"""
+        """last: лише остання репліка. ctx: репліка, вона ж із назвами цілей плану, попередня репліка разом із поточною (етапи 2h.1–2h.3). plan і filter: структурований запит зі стану діалогу; mix: структурований запит лише там, де стан діалогу однозначно розв'язав предмет чи період, інакше ctx (етап 2h.4)"""
+        mode, d = r.get('variant') or s.MODE, r.get('dialog')
+        if mode == 'last': return [(r['text'], 1.0)]
+        if mode == 'mix' and d and d['relation'] in ('subject', 'set', 'compare', 'period', 'periods') and all(x['known'] and x['kind'] != 'concept' for x in d['subjects']): return [(r['text'], 1.0), (d['text'], 1.0)]
+        if mode in ('plan', 'filter') and d: 
+            rel, say = d['relation'], d.get('say'); o = [(r['text'], W[{'new': 'one', 'open': 'one'}.get(rel, 'raw')])]
+            if rel != 'new': o.append((d['text'], W['open'] if rel == 'open' and len(words(r['text'])) > 9 else W['open'] * 1.5 if rel == 'open' else 1.0))
+            if rel != 'new' and rel != 'open' and say and W['say']: o.append((', '.join(x['n'] for x in d['subjects']) + '. ' + say, W['say']))
+            return o
         T = [t['title'] for t in r.get('targets', []) if t.get('title')]; plan = [t['title'] for t in r.get('targets', []) if t.get('from') == 'plan' and t.get('title')]; use = plan or T[:1]; q = r['text']; short = len(words(q)) <= 5; o = [(q, 1.0)]
         miss = [t for t in use if fold(t).split()[-1:] and fold(t).split()[-1][:5] not in fold(q)]
         if miss: o.append((' '.join(miss) + '. ' + q, 1.0 if plan else W['ctx']))
@@ -65,6 +74,23 @@ class Search:
         ab = [x['title'] for x in r.get('about', []) if x.get('title')][:1] # картка, яку людина щойно бачила: коротке продовження зазвичай про неї
         if ab and not plan and fold(ab[0]) not in fold(o[-1][0]) and (short or len(words(q)) <= 9): o.append((ab[0] + '. ' + q, W['ctx'] if short else W['ctx'] / 2))
         return o
+    ASPK = dict(boss='boss', role='boss', founder='boss', created='created', since='created', contact='contact', site='contact', money='money', cost='money', count='count')
+    def fit(s, S, d):
+        """фільтр кандидатів за предметом, атрибутом і періодом структурованого запиту. Одиниця про іншу названу сутність чи інший рік не є кандидатом; одиниця без сутності лишається зі зниженням"""
+        S = S.copy(); sub = [x for x in d['subjects'] if x['known'] and x['kind'] != 'concept']; ppl = bool(sub) and all(x['kind'] == 'person' for x in sub); ids = {x['id'] for x in sub}; nm = [fold(x['n']) for x in sub]; proj = [n for x, n in zip(sub, nm) if x['id'].startswith('s:')]; k = s.ASPK.get(d['attribute'])
+        for i in np.nonzero(S > 0)[0]:
+            u, hay = s.U[i], s.names[i]; own = u['ent'] in ids or any(n and (n in hay or hay and len(hay) > 3 and hay in n) for n in nm)
+            if sub and not own:
+                own = any(n and n in s.hay(i) for n in nm)
+                S[i] *= 1 if own else 0 if s.kind[i] == 'person' and ppl or s.kind[i] in ('org', 'map') and not ppl else .7 # інша людина замість людини, інша установа чи медіа замість установи
+            elif sub: S[i] *= 1.25
+            if d['period'] and u['period'] and s.kind[i] == 'stat': S[i] *= 1.5 if u['period'][:4] in d['period'] else 0
+            if k and u['asp']: S[i] *= 1.25 if u['asp'] == k else .8
+        return S
+    def hay(s, i):
+        h = s.__dict__.setdefault('_hay', {}); 
+        if i not in h: h[i] = fold(s.U[i]['title'] + ' ' + ' '.join(s.U[i]['alias'][:6]) + ' ' + s.U[i]['text'][:400])
+        return h[i]
     def rank(s, r, use=('bm', 'ng', 'e5'), n=20, vec=None, filt=True, ctx=True):
         V = s.variants(r) if ctx else [(r['text'], 1.0)]; E = vec if vec is not None else s.e5.embed(['query: ' + q for q, _ in V]) if 'e5' in use else [None] * len(V); S = np.zeros(len(s.U)); best = np.zeros(len(s.U)); qs, ps, bc = np.zeros(len(s.U)), np.zeros(len(s.U)), np.zeros(len(s.U))
         txt = fold(r['text']); named = np.array([bool(k) and k in txt for k in s.names]); block = (s.kind == 'map') & ~named
@@ -89,4 +115,5 @@ class Search:
         yrs = set(re.findall(r'\b(20[012]\d)\b', r['text']))
         if yrs:
             for i in np.nonzero(s.kind == 'stat')[0]: S[i] *= 1.5 if s.U[i]['period'][:4] in yrs else .5
+        if (r.get('variant') or s.MODE) == 'filter' and r.get('dialog'): S = s.fit(S, r['dialog'])
         o = np.argsort(-S)[:n]; s.sig = {s.ids[i]: (float(qs[i]), float(ps[i]), float(bc[i])) for i in o}; return [(s.ids[i], float(S[i]), float(best[i])) for i in o if S[i] > 0]
