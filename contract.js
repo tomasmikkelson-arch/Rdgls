@@ -83,7 +83,7 @@ const Contract = (() => {
   function check(a, c, route) {
     const R = (ok, why, coverage, o) => ({ ok, why: why || '', coverage, covered: [], missing: [], ...o });
     if (!a) return R(false, 'порожній кандидат', 'none'); if (route === 'proof' && c && !c.limits.proof && a.topic) return R(false, 'пошук підтверджень заборонено планом', 'none');
-    if (!c) return R(true, '', 'na'); c = { targets: [], memory: [], aspects: [], period: { years: [] }, limits: { proof: true, archive: true }, text: '', event: 'none', risk: 'unknown', ...c }; const U = units(a), full = ' ' + Engine.fold(U.map(x => x.t).join(' ')) + ' '; if (!full.trim()) return R(false, 'порожній зміст', 'none');
+    if (!c) return R(true, '', 'na'); if (a.topic && c.text && typeof Proc !== 'undefined' && Proc.denies(c.text) === a.topic) return R(false, 'репліка заперечує цю стадію справи', 'none'); c = { targets: [], memory: [], aspects: [], period: { years: [] }, limits: { proof: true, archive: true }, text: '', event: 'none', risk: 'unknown', ...c }; const U = units(a), full = ' ' + Engine.fold(U.map(x => x.t).join(' ')) + ' '; if (!full.trim()) return R(false, 'порожній зміст', 'none');
     /* «все обійшлося» показуємо на звістку про полегшення: нової небезпеки в репліці немає, тож екстрені номери перед нею зайві */
     if (a.topic === 'safe-ok' && c.risk !== 'injury' && !((F => F && F.hard && /^(self|other|harm|suic)$/.test(F.cls))(typeof Safety !== 'undefined' && Safety.read(c.text)))) return R(true, '', 'na');
     /* травма: допомогою є номер медиків. Картка про погрози чи напад не стає нею від того, що в ній теж є 112 або прапорець grave */
