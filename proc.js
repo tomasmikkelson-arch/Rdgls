@@ -3,6 +3,7 @@
 
    Proc.read(text, prev) → null або стан:
      file      людина хоче подати заяву
+     registered заяву прийняли чи зареєстрували, що далі (етап 2h.3)
      refused   заяву не приймають, не реєструють, не дають витягу
      inaction  заяву прийняли, але нічого не роблять
      opened    провадження відкрили, що далі
@@ -24,16 +25,31 @@ const Proc = (() => {
   const OPEN = R('(регистр*|registered|зареестр*) (a |the )?(criminal|кримин*|уголов*)|(начал*|початок|почал*|start|beginning) (\\S+ )?(расследован*|розслидуван*|investigation|провадж*)|(did|have|they|police) (start|open|launch)|start(ing)? a|assigned|дали номер|номер (справи|провадження|дела)|мене (визнали|викликают|визивают)|меня (признали|визивают|визвали)|видкрил*|видкрив|видкрито|открил*|открил*|открито|открито|opened|внесли|внес|внесено|зарееструва*|зарегистрирова*|registered|started|launched|розпоча*|начали|возбуди*|завели|порушили|порушено|заведено');
   const APPEAL = R('(отклонил*|видхилил*|rejected|denied) (\\S+ )?(жалоб*|скарг*|complaint|appeal)|не (згод*|соглас*) (з|с|из)?|disagree*|against (a |the |my )?(\\S+ )?(decision|ruling)|слидчого судди|следственно* суд*|investigating judge|оскарж*|обжал*|appeal*|contest|challenge|поскарж*|пожал*с*|пожаловат*|(подати |подат |написати |написат |подат |file |make )?(скарг*|жалоб*|complaint) (на|against|about)|complain (about|against|to)|скасува*|отменит*|overturn');
   const FILE = R('(пода*|напис*|склас*|склада*|оформ*|залиш*|остав*|зробит*|сделат*|офор*|зверн*|обрат*|подат*|file|filing|filed|submit*|make|write|report|lodge|зразок|образец|template|шаблон|приклад|пример|бланк|що вказати|що писати|что писат*|что указат*)');
+  /* ——— Полярність (етап 2h.3). Слово стадії ще не означає стадію: «справу НЕ закрили», «haven't closed», «не відмовляються». Дивимося, чи стоїть заперечення саме біля цього слова.
+     aff: стадію стверджено хоч раз; neg: її лише заперечено */
+  const NEGW = /^(не|ни|нихто|никто|not|never|nobody|havent|hasnt|hadnt|isnt|wasnt|arent|werent|didnt|doesnt|dont|wont|wouldnt|cant|without)$/, SOFTW = /^(ще|еще|yet|been|being|доси|пока|поки|справу|дело|справи|дела|ии|иого|его|even|actually|really|so|far|збираютс\S*|собира\S*|хоч\S*|хот\S*|буд\S*|going|to|they|вони|они|дуже)$/;
+  function polarity(f, stems) { const W = f.trim().split(' '), o = { aff: false, neg: false }; W.forEach((w, i) => { if (!stems.test(w)) return; let j = i - 1, k = 0; while (j >= 0 && k < 3 && SOFTW.test(W[j]) && !NEGW.test(W[j])) { j--; k++; } o[j >= 0 && NEGW.test(W[j]) ? 'neg' : 'aff'] = true; }); if (o.aff) o.neg = false; return o; }
+  const SHUTW = /^(закри(л\S*|в|то|та|те|ти|т|ття|ттям|тии|ют\S*|е|ет|ва\S*)|прекра\S*|припин\S*|clos(ed|ing|e|es)|dropped|dismissed|shelved|terminated|discontinued)$/, SAYNO = /^(видмов\S*|видхил\S*|отказ\S*|отклон\S*|refus\S*|reject\S*)$/, OPENW = /^(видкри\S*|откр\S*|opened|open|возбу\S*|завели|порушили|розпоча\S*|начали|started|launched|возобнов\S*|видновил\S*|поновил\S*|reopened)$/, TOOK = /^(зарееструвал\S*|зарееструвал|зарееструвати?|зареестр\S*|зарегистр\S*|registered|прииняв|прииняла|прииняли|прииняло|приинято|принял|приняла|приняли|принято|accepted|внесли|внесено|взяли|took)$/;
+  const GOT = R('(дали|видали|вид|отримал*|отримав|получил*|прислали|приишов|пришла|маю|е|got|gave|received|have) (\\S+ ){0,3}(витяг*|виписк*|виписк*|талон*|номер (справ*|провадж*|дела|ердр|заяв*)|case number|extract)|дали номер'), NEXT = R('(що|шо|что) (мени |мне |нам |теперь |тепер |робит* |делат* )*(дали|далше|далее|тепер|теперь|потим|потом)|дали|далше|далее|what (now|next|then)|whats next|what happens( next)?|next|тепер|теперь|скилки чекат*|сколко ждат*|how long|чекати|ждат');
   /* довідка про справи взагалі, а не стан власної справи */
   const GEN = R('(скилки|сколко) (\\S+ )?(справ|дел|проваджен*|заяв|производств)|статистик*|how many|чому справи|почему дела|why (do )?cases|шеремет*|гонгадз*|вбивств*|убииств*|шерем*|гандзюк*|доходят|доходят|в архиви|в архиве|(новини|новости|новост) (про|о|об)');
   const MY = R('мо(я|ю|е|и|ии|еи|его|го|ему|му|им)|наш*|мени|мне|мене|меня|я|нам|нас|ми|ми|my|our|me|i|us|we|за моею|по моеи');
   const OTHER = R('мап*|бил(ии|ого|ому) списк*|бел(ии|ого|ом|ии) списк*|white list|рубрик*|саит*|канал*|редакци* закри*|акредитац*|аккредитац*|запит на инфо*|запит*|запрос*|доступ*|сеси*|сесси*|позов*|иск|иска|lawsuit|newsrooms?|outlets?|журнал|газет*|программ*|програм*|рахунок|счет|справ(и|а) (як|как)|як справи|как дела|бюджет*');
-  const ASPECT = { closed: 'rt-closed', refused: 'rt-police-no', file: 'police', inaction: null, opened: null, appeal: null };
-  const OFT = { 'rt-closed': 'closed', 'rt-police-no': 'refused', police: 'file', 'rt-proc-inaction': 'inaction', 'rt-proc-opened': 'opened', 'rt-proc-appeal': 'appeal' };
-  function read(text, prev) { const f = ' ' + fold(text).replace(/(слухавк|трубк|телефон|phone)\S* (\S+ )?не (бер|пидн|подн|видпов|отвеч)\S*|не (бер|пидн|подн)\S* (слухавк|трубк|телефон)\S*/g, 'мовчат') + ' ', n = f.trim().split(' ').length, has = r => r.test(f); if (n > 45) return null;
-    const pol = has(POL), cs = has(CASE), st = has(STAT), appeal = has(APPEAL), live = !!prev; if (has(OTHER) || has(GEN)) return null;
+  const ASPECT = { registered: null, closed: 'rt-closed', refused: 'rt-police-no', file: 'police', inaction: null, opened: null, appeal: null };
+  const OFT = { 'rt-closed': 'closed', 'rt-police-no': 'refused', police: 'file', 'rt-proc-inaction': 'inaction', 'rt-proc-opened': 'opened', 'rt-proc-registered': 'registered', 'rt-proc-appeal': 'appeal' };
+  function read(text, prev, old) { const f = ' ' + fold(text).replace(/(слухавк|трубк|телефон|phone)\S* (\S+ )?не (бер|пидн|подн|видпов|отвеч)\S*|не (бер|пидн|подн)\S* (слухавк|трубк|телефон)\S*/g, 'мовчат') + ' ', n = f.trim().split(' ').length, has = r => r.test(f); if (n > 45) return null;
+    const pol = has(POL), cs = has(CASE), st = has(STAT), appeal = has(APPEAL), live = !!prev && (!(old = !!old) || pol || cs || st); if (has(OTHER) || has(GEN)) return null;
     if (!pol && !cs && !st && !live) return null;
     const crime = pol || /(^| )(злочин\S*|преступл\S*|кримин\S*|уголов\S*|criminal|crime|ердр|дизнан\S*|дознан\S*|досудов\S*|досудеб\S*|потерпил\S*|потерпевш\S*|проваджен\S*|proceedings?)( |$)/.test(f);
+    /* заперечена стадія: справа триває, заяву прийняли, провадження ще не розпочали. Далі вирішує те, що стверджено */
+    const shut = polarity(f, SHUTW), no = polarity(f, SAYNO), op = polarity(f, OPENW), took = polarity(f, TOOK), dom = pol || cs || st || live, idle = has(IDLE), back = /(^| )(возобнов\S*|видновил\S*|поновил\S*|reopened|знову|снова|опят|again)( |$)/.test(f);
+    if (shut.neg && (cs || live || has(MY) && pol)) return idle || prev === 'inaction' ? 'inaction' : 'opened';
+    if (op.neg && !shut.aff && dom && (cs || live) && !has(REFUSE)) return 'inaction';
+    if (op.aff && back && (cs || live) && !/(^| )(чи|как|як|how|can|можна|можно)( |$)/.test(f)) return 'opened';
+    const got = took.aff || has(GOT) && !/(^| )(не|havent|didnt|never|no) (\S+ )?(дали|дают|дают|видал\S*|отрим\S*|получ\S*|got|received|gave|have)( |$)/.test(f), filed = /(^| )(подав|подала|подали|подал|filed|submitted)( |$)/.test(f) && st && has(NEXT);
+    if ((got || filed || no.neg) && !shut.aff && !no.aff && !took.neg && (st || live && n <= 12 || cs && crime) && (crime || live || has(MY) || st) && !/(^| )(як|как|how|чи|чому|почему|why|якщо|если|if|щоб|чтоб\S*) /.test(f.replace(/(^| )(як|как) (доказ|proof)/g, ' ')) && !/(^| )(постанов\S*|постановлени\S*)( |$)/.test(f)) return idle ? 'inaction' : cs && op.aff ? 'opened' : 'registered';
+    if (live && !old && /^(registered|opened|inaction)$/.test(prev) && n <= 9 && !shut.aff && !has(REFUSE) && !has(FILE) && !has(APPEAL)) { if (idle) return 'inaction'; if (has(NEXT)) return prev; }
+    if (live && !old && /^(registered|opened)$/.test(prev) && n <= 9 && /(^| )(мину\S*|прош\S*|passed|later|вже|уже|already) /.test(f) && /(^| )(день|дни|днив|днеи|тижд\S*|тижн\S*|недел\S*|мисяц\S*|месяц\S*|рик|год|days?|weeks?|months?|year)( |$)/.test(f)) return 'inaction';
     const closeWord = has(CLOSE), act = closeWord && (cs || /(^| )(постанов\S*|постановлени\S*)( |$)/.test(f) || live && n <= 9 && pol || pol && /(^| )(склад\S*|состав\S*) (злочин\S*|преступлен\S*)( |$)/.test(f)), clash = /(^| )(доки|поки|пока|until) .*закри/.test(f);
     if (pol && /(^| )(склад\S*|состав\S*) (злочин\S*|преступлен\S*)( |$)/.test(f) && /(^| )(писати|писат|подавати|подават|заяв\S*) ?(ничого|не треба|не нужно|не надо)?( |$)/.test(f) && !cs) return 'refused'; /* відмовляють ще до заяви */
     if (has(REFUSE) && st && pol && !/(^| )(постанов\S*|постановлени\S*)( |$)/.test(f) && !/(^| )(закри\S*|закри\S*|closed|dropped)( |$)/.test(f)) return 'refused'; /* «складу злочину нема, заяву не беруть»: справи ще немає */
@@ -52,6 +68,7 @@ const Proc = (() => {
   const LINK = 'ІМІ писав про це в матеріалі «Що робити журналісту, якщо поліція не розслідує злочину», посилання нижче. Юристи ІМІ допоможуть, (050) 447-70-63.';
   const PENDING = { /* Д34, draft-technical */
     inaction: 'Перевіреної поради на випадок, коли заяву прийняли, але поліція нічого не робить, у мене ще немає, а вигадувати не буду. ' + LINK,
+    registered: 'Перевіреної поради, що робити після того, як заяву зареєстрували, у мене ще немає, а вигадувати не буду. ' + LINK, /* Д41, draft-technical, етап 2h.3 */
     opened: 'Перевіреної поради, що робити після відкриття провадження, у мене ще немає, а вигадувати не буду. ' + LINK,
     appeal: 'Перевіреної поради саме про таке оскарження в мене ще немає, а вигадувати не буду. Є відповіді про відмову прийняти заяву і про закриття справи. ' + LINK };
   return { read, TOPIC: ASPECT, OFT, PENDING };
