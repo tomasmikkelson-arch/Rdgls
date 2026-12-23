@@ -14,6 +14,8 @@ export function request(E, text, turns, mode, c, plan) { const C = c || (E.contr
 /* Переформулювання (етап 2h.5). rewrite: функція (запит) → пропозиція моделі; без неї модуля немає, і маршрут такий самий, як був.
    Порядок: 1) безпека й політика дивляться на початкову репліку, 2) лише потім модель пропонує самостійне запитання, 3) Rewrite.check, 4) звичайний маршрут уже з цим запитанням.
    Помилка, тайм-аут чи відхилена пропозиція: працює початкова репліка. */
+/* пороги арбітра лише для вже самостійного запитання (підібрано на розробницьких даних); для звичайних реплік вони ті самі, що у 2h.4 */
+export const KR = {};
 const HOT = a => a.grave || /^(danger_|unsure_safe|harm_|policy)/.test(a.reasonCode || '') || !!a._pol || /^(safety|safe|sos|rt-(threat|attack)|attack)$/.test(a.topic || '');
 export async function understand(X, text, turns, rewrite) { const { E, ctx } = X, S = ctx.Safety, t0 = performance.now(), no = (why, x) => ({ q: text, act: 'keep', why, ms: performance.now() - t0, ...x }); if (!turns.length) return no('перша репліка');
   if (E.openEv && E.openEv()) return no('незакрита небезпека'); const f = S && S.read(text); if (f && /^(self|other|harm|suic)$/.test(f.cls) || S && (S.injury(text) || S.fear(text) || S.hint(text) >= 2) || ctx.Intent.risk(text) || ctx.Intent.harm(text)) return no('безпека');
@@ -24,7 +26,7 @@ export async function ask(X, text, turns, o = {}) { if (!o.rewrite) return ask0(
   if (U.act === 'clarify') { const b = await ask0(X, text, turns, o), own = E.names(text).length, P = new Set(U.from.flatMap(n => turns[n - 1] ? E.names(turns[n - 1].u).filter(e => e.kind !== 'topic').map(e => e.id) : [])); if (own || HOT(b.a) || b.a.clarify || b.a.chat || P.size < 2) return end(b); /* перепитуємо, лише коли в названих моделлю репліках справді кілька предметів */
     const people = U.from.some(n => turns[n - 1] && E.names(turns[n - 1].u).some(e => e.kind === 'person')); E.back(z); const a = E.which(text, people), w = X.ctx.Envelope.finish(a, { route: 'engine' }); E.saw && E.saw(w, 1); return end({ a: w, via: 'rewrite:clarify', slow: false, grave: false }); }
   if (U.act !== 'rewrite') return end(await ask0(X, text, turns, o));
-  const r = await ask0(X, U.q, turns, { ...o, variant: 'last' }); if (!HOT(r.a)) return end(r);
+  E.alone(); const r = await ask0(X, U.q, [], { ...o, variant: 'last', K: { ...(o.K || {}), ...(o.KR || KR) } }); if (!HOT(r.a)) return end(r);
   U.act = 'keep'; U.why = 'переформулювання змінило маршрут на безпековий'; E.back(z); return end(await ask0(X, text, turns, o)); }
 async function ask0(X, text, turns, { mode = 'off', interpret, K, trace, units, variant } = {}) {
   if (mode in SEARCH) return search(X, text, turns, { mode, interpret, K, trace, units, variant });
@@ -60,3 +62,11 @@ async function search(X, text, turns, { mode, interpret, K, trace, units, varian
     const d = { ...k, fact: v ? v.coverage === 'na' ? 'full' : v.coverage : 'none' }; if (why) { info.tried.push({ ...d, why }); continue; }
     if (need) a.need = need; info.D = { do: 'unit', ...d, why: k.same ? 'інший факт тієї самої картки' : k.weak ? 'рушій не розпізнав' : 'тема кандидата ймовірніша' }; return done(ctx.Envelope.finish(a, { route: arch ? 'archive' : 'engine' }), 'unit'); }
   E.back(after); if (D.list.length) info.rejected = 1; return left(info); }
+
+/* Варіант C: переформулювання без мовної моделі. Кандидати складаємо самі: предмети попередніх реплік людини + поточна репліка. E5 вибирає той, для якого в базі є найближча одиниця.
+   Беремо кандидата, лише коли він помітно кращий за саму репліку (GAIN). Далі той самий Rewrite.check і той самий маршрут, що й для мовної моделі. */
+export const E5C = { GAIN: .02, FAR: .004 };
+export const byE5 = (X, search) => async q => { const { E, ctx } = X, keep = { action: 'keep', question: '', from: [] }, own = E.names(q.text).filter(e => !/^s:/.test(e.id)); if (own.length) return keep; const C = new Map(), add = (s, n, d) => { if (s && !C.has(s)) C.set(s, { from: [n], d }); };
+  [...q.turns].reverse().slice(0, 4).forEach((t, d) => { const N = E.names(t.u).filter(e => e.kind !== 'topic').slice(0, 3); for (const e of N) { const w = ctx.Rewrite ? e.n : e.n; add(w + ', ' + q.text, t.n, d); } if (N.length > 1) add(N.map(e => e.n).join(' і ') + ', ' + q.text, t.n, d); if (!N.length && t.u.length < 160) add(t.u.replace(/[?!.…\s]+$/, '') + ', ' + q.text, t.n, d); });
+  if (!C.size) return keep; const top = async s => { const r = await search({ text: s, prev: '', targets: [], about: [], own: { text: '' }, variant: 'last' }); return Math.max(0, ...(r.units || []).map(u => u.e)); };
+  const base = await top(q.text); let best = null; for (const [s, c] of C) { const v = await top(s) - c.d * E5C.FAR; if (!best || v > best.v) best = { s, v, ...c }; } return best.v > base + E5C.GAIN ? { action: 'rewrite', question: best.s, from: best.from } : keep; };
