@@ -2,6 +2,6 @@
 //   topic     звичайна картка рушія; fact картка тієї самої теми, але запитаний факт іде першим; person, org, stat, map рушій сам відповідає на канонічне запитання одиниці; arch уривок із посиланням
 export function answerUnit(X, text, u) { const { E, ctx } = X;
   if (u.kind === 'arch') return ctx.Envelope.finish({ topic: 'archive', title: '', len: 'm', none: 0, chat: 0, blocks: [{ p: 'Готової відповіді на це в мене немає, тож я пошукав в архіві ІМІ. Ось що там написано.', lead: 1 }, { cite: { t: u.title, d: u.date || u.period, u: u.src[0], p: u.text, old: 0 } }], src: [], next: [], reasonCode: 'model', confidence: 'medium' }, { route: 'archive' });
-  if (u.ask) { const a = E.ask(u.ask); if (a) a.asked = text; return a && ctx.Envelope.finish(a, { route: 'engine' }); }
+  if (u.ask) { const a = E.askVia(text, u.ask); return a && ctx.Envelope.finish(a, { route: 'engine' }); } /* зміст за канонічним запитанням, у пам'яті справжні слова людини */
   const a = E.askAs(text, { topic: u.topic }); if (!a) return null; if (u.kind === 'fact') { const L = a.blocks || [], same = b => typeof b.p === 'string' && b.p.includes(u.text.slice(0, 60)), i = L.findIndex(b => b.lead), rest = L.filter((b, j) => !same(b) && (j <= i || i < 0) ); a.blocks = [{ p: u.text, lead: 1 }, ...rest.filter(b => b.p).slice(0, 1).map(b => ({ p: b.p }))]; a.src = [...new Set([...(u.src || []), ...(a.src || [])])]; a.fixed = 1; delete a.recipe; delete a.envelope; }
   return ctx.Envelope.finish(a, { route: 'engine' }); }

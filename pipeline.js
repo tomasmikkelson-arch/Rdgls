@@ -82,5 +82,5 @@ const Pipeline = (() => {
     return turns.map(t => { if (!t || !t.a || !t.u) return t; const k = stale(t); if (k) return { ...t, a: seal(k, 'restore') }; const s = Engine.urgentFix && Engine.urgentFix(t.u, t.a); if (s) return { ...t, a: seal(s, 'restore') }; const d = Policy.decide(t.u); if (!d) return t; const v = Policy.verify(t.a, d);
       return v.replace ? { ...t, a: Engine.render(v.replace, t.u, d) } : t; });
   }
-  return { ask, again, replay, restore };
+  return { ask, again, replay, restore, need };
 })();

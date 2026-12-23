@@ -51,7 +51,7 @@ const Arbiter = (() => {
     if (topic === R.topic) return null;
     if (a.reasonCode === 'aspect_no_info' || a.reasonCode === 'context_no_info') return R.pt >= K.strongTopic ? { do: 'topic', topic: R.topic, why: 'тема замість «немає даних»' } : null;
     if (weak && R.pt >= K.weakTopic && R.none < .5) return { do: 'topic', topic: R.topic, why: 'рушій не розпізнав' };
-    if (!weak && R.pt >= K.strongTopic && !SAFE.test(topic) && !/^(exact)$/.test(c.d || '') && !(c.targets || []).some(t => title && t.id === cur)) return { do: 'topic', topic: R.topic, why: 'модель упевнена в іншій темі' };
+    if (!weak && R.pt >= K.strongTopic && !SAFE.test(topic) && a.matchQuality !== 'exact' && !(c.targets || []).some(t => title && t.id === cur)) return { do: 'topic', topic: R.topic, why: 'модель упевнена в іншій темі' };
     if (L && !a.clarify && R.topics.length > 1 && R.none < .5 && R.pt >= K.ask) return { do: 'ask', opts: R.topics.slice(0, 3).map(x => x[0]), why: 'неповна впевненість, пропонуємо найближчі запитання' };
     return null; }
   /* Етап 2h.1: кандидати це одиниці знання. Ознаки однакові для режимів із reranker і без нього; ваги TU підібрано лише на DEV (hybrid/fit_pick.py), контрольна вибірка в цьому участі не бере */
@@ -63,13 +63,33 @@ const Arbiter = (() => {
   /* порядок кандидатів: стандартизована оцінка reranker плюс mix × оцінка пошуку */
   const order = (U, mix) => { const z = k => { const v = U.map(u => u[k] === null ? 0 : u[k]), m = v.reduce((a, b) => a + b, 0) / v.length, s = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) + 1e-6; return v.map(x => (x - m) / s); }, F = z('f'), R = z('r'), rr = U.length && U[0].r !== null; return U.map((u, i) => ({ ...u, s: rr ? R[i] + mix * F[i] : F[i] })).sort((a, b) => b.s - a.s); };
   function features({ a, H, c, mix = 1 }) { const L = order(H.units, mix); if (!L.length) return null; const t = L[0], n = L.find(u => u.topic !== t.topic) || t, rr = t.r !== null, best = Math.max(...L.map(u => u.r === null ? 0 : u.r)); return { id: t.id, topic: t.topic, x: [t.q, t.p, t.b, L.slice(0, 8).filter(u => u.topic === t.topic).length / 4, t.q - Math.max(0, ...L.filter(u => u.topic !== t.topic).map(u => u.q)), t.b - Math.max(0, ...L.filter(u => u.topic !== t.topic).map(u => u.b)), t.s - n.s, 10 * t.f, rr ? t.r / 5 : 0, rr && H.own !== null ? (t.r - H.own) / 5 : 0, rr ? (best - t.r) / 5 : 0, weakBase(a, c) ? 1 : 0, a.topic === t.topic ? 1 : 0, (H.intent.chat || 0) + (H.intent.other || 0) + (H.intent.bot || 0)], top: L.slice(0, 5).map(u => u.id) }; }
-  function pick({ a, c, H, names, near, signs, unit, clashed, check, K }) {
-    if (!a || !H) return null; const R = { danger: (H.safety.active || 0) + (H.safety.ambiguous || 0) }, dg = danger({ a, c, R, near, signs, K }); if (dg) return dg; if (a.reasonCode === 'unsure_safe') return null;
-    if (ruled(a) || c.event === 'active' || (a.missingEntityIds || []).length || a.chat && !lost(a)) return null;
-    if (((H.intent.chat || 0) >= .5 || (H.intent.bot || 0) >= .5)) return null; const F = features({ a, H, c, mix: K.mix }); if (!F || !K.w || F.topic && F.topic === a.topic) return null; const u = unit(F.id), own = (names || []).filter(e => !/^s:/.test(e.id));
-    if (!u || clashed(u) || own.length && !own.some(e => e.id === u.ent || e.id === u.topic || check && u.title && check({ topic: u.topic, blocks: [{ p: u.title + '. ' + u.text }], entityIds: [] }, { targets: [e], period: { years: [] }, limits: { proof: true } }, 'engine').ok)) return null;
-    const v = F.x.reduce((s, x, i) => s + x * K.w[i], K.w[F.x.length]), p = 1 / (1 + Math.exp(-v)), weak = !!F.x[F.x.length - 3]; if (!weak && (/^(exact)$/.test(c.d || '') || SAFE.test(a.topic || ''))) return null;
-    return p >= (weak ? K.weak : K.strong) ? { do: 'unit', unit: F.id, p: Math.round(p * 1000) / 1000, why: weak ? 'рушій не розпізнав' : 'кращий кандидат' } : null; }
-  return { T, TU, validUnits, features, pick, weakBase, valid, read, clash, decide, danger, lost };
+  /* ——— Етап 2h.2. Три окремі питання замість одного порога ———
+     sim   наскільки фраза схожа на одиницю знання: модель і словниковий пошук (ваги TU, ті самі, що в S)
+     fit   чи тема саме та: ймовірність, що права тема кандидата, проти ймовірності, що права вже готова відповідь (ваги FIT, лише DEV)
+     fact  чи є в готовому тексті запитане: ціль, аспект, період, джерело. Це вирішує Contract, жоден бал його не замінює */
+  const FIT = /*FIT*/{ cand: null, base: null, gain: .25, floor: .5 }/*FIT*/;
+  const sig = (x, w) => 1 / (1 + Math.exp(-(x.reduce((s, v, i) => s + v * w[i], 0) + w[x.length]))), word = t => String(t).split(/[^a-zа-я0-9]+/).filter(z => z.length > 3).map(z => z.slice(0, Math.max(4, z.length - 2)));
+  /* частка змістових слів репліки, які є в самій одиниці. Для чужої мови нуль, це не вирок, а відсутність підтвердження */
+  const cover = (said, hay) => { const L = [...new Set(word(said))], h = ' ' + hay; return L.length ? L.filter(z => h.includes(' ' + z)).length / L.length : 0; };
+  /* кандидати: найкраща одиниця кожної з перших тем, а всередині теми найближча до запитання */
+  function rank({ a, H, c, K, lex = [], unit, text, fold, label }) { const L = order(H.units, K.mix); if (!L.length) return { L: [], base: null }; const topics = [...new Set(L.map(u => u.topic === 'arch' ? u.id : u.topic))], of = t => L.filter(u => (u.topic === 'arch' ? u.id : u.topic) === t), lx = t => { const i = lex.findIndex(x => x[0] === t); return i < 0 ? 0 : 1 / (1 + i); }, hay = u => { const d = unit(u.id) || {}; return fold([d.title, d.text, ...(d.alias || [])].join(' ')) + ' ' + (label ? label(u.topic) : ''); }, said = fold(text), mood = (H.intent.chat || 0) + (H.intent.other || 0) + (H.intent.bot || 0);
+    const row = (t, i) => { const G = of(t), u = G[0], O = L.filter(z => !G.includes(z)), mx = (X, k) => X.length ? Math.max(...X.map(z => z[k])) : 0; return { u, i, x: [u.q, u.p, u.b, Math.min(8, G.length) / 4, mx(G, 'q') - mx(O, 'q'), mx(G, 'b') - mx(O, 'b'), 1 / (1 + i), lx(t), cover(said, hay(u)), mood] }; };
+    const B = a.topic && topics.includes(a.topic) ? row(a.topic, topics.indexOf(a.topic)) : null, w = weakBase(a, c) ? 1 : 0, mq = a.matchQuality;
+    return { L: topics.slice(0, 5).map((t, i) => { const r = row(t, i); return { id: r.u.id, topic: r.u.topic, x: r.x, same: r.u.topic === a.topic }; }), base: [w, mq === 'exact' ? 1 : 0, mq === 'similar' ? 1 : 0, mq === 'context' ? 1 : 0, B ? 1 / (1 + B.i) : 0, B ? B.x[0] : 0, B ? B.x[4] : -.5, lx(a.topic), B ? B.x[8] : 0, a.none || a.clarify ? 1 : 0] }; }
+  /* що до вибору не допускає жодного кандидата: безпека, політика, приватне, невідома ціль, балачка, точний збіг рушія */
+  function closed({ a, c, H }) { if (a.reasonCode === 'unsure_safe') return 'безпекове уточнення'; if (ruled(a) || (a.missingEntityIds || []).length) return 'правило рушія'; if (c.event === 'active') return 'триває безпекова подія'; if (a.chat && !lost(a)) return 'балачка'; if ((H.intent.chat || 0) >= .5 || (H.intent.bot || 0) >= .5) return 'не запитання'; return ''; }
+  const SIDE = /^(aspect|context)_no_info$/;
+  /** → { do: first | worry } | { list: [{ unit, sim, fit, same }], why }. Список у порядку спроб; останнє слово за контрактом (adapter.mjs) */
+  function pick({ a, c, H, names, near, signs, unit, clashed, K, lex, text, fold, label }) {
+    if (!a || !H) return { list: [], why: 'немає даних' }; const dg = danger({ a, c, R: { danger: (H.safety.active || 0) + (H.safety.ambiguous || 0) }, near, signs, K }); if (dg) return dg;
+    const no = closed({ a, c, H }); if (no) return { list: [], why: no }; const F = features({ a, H, c, mix: K.mix }); if (!F || !K.w) return { list: [], why: 'немає кандидатів' };
+    const Q = rank({ a, H, c, K, lex, unit, text, fold, label }), weak = weakBase(a, c), sim0 = sig(F.x, K.w), W = K.fit || FIT, own = (names || []).filter(e => !/^s:/.test(e.id)), pb = W.base ? sig(Q.base, W.base) : weak ? 0 : .9, list = [], tried = [];
+    for (const k of Q.L) { const u = unit(k.id), sim = k.id === F.id || k.topic === F.topic ? sim0 : W.cand ? sig(k.x, W.cand) : sim0 * .5, pc = W.cand ? sig(k.x, W.cand) : sim, fit = pc - pb, o = { unit: k.id, sim: Math.round(sim * 1000) / 1000, fit: Math.round(fit * 1000) / 1000, pc: Math.round(pc * 1000) / 1000, pb: Math.round(pb * 1000) / 1000, same: k.same, weak };
+      const why = !u ? 'немає одиниці' : clashed(u) ? 'інша власна назва' : !weak && a.matchQuality === 'exact' && !k.same ? 'точний збіг рушія' : !weak && SAFE.test(a.topic || '') && !SAFE.test(k.topic) ? 'безпекова картка' : k.same && weak && !a.none ? '' : '';
+      if (why) { tried.push({ ...o, why }); continue; }
+      /* слабку відповідь замінює достатньо схожий кандидат (поріг той самий, що в S), готову лише той, чия тема помітно ймовірніша */
+      const pass = k.same ? pc >= W.floor : weak && k.topic === F.topic && sim0 >= K.weak || pc >= W.floor && fit >= W.gain; if (!pass) { tried.push({ ...o, why: weak ? 'замала схожість' : 'тема не ймовірніша за готову' }); continue; } list.push(o); }
+    return { list, tried, own: own.length, why: list.length ? '' : tried.length ? tried[0].why : 'немає кандидатів', Q }; }
+  return { T, TU, FIT, validUnits, features, rank, cover, pick, weakBase, valid, read, clash, decide, danger, lost };
 })();
 if (typeof globalThis !== 'undefined') globalThis.Arbiter = Arbiter;
