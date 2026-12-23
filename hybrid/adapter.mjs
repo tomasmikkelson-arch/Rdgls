@@ -15,7 +15,7 @@ export function request(E, text, turns, mode, c, plan) { const C = c || (E.contr
    Порядок: 1) безпека й політика дивляться на початкову репліку, 2) лише потім модель пропонує самостійне запитання, 3) Rewrite.check, 4) звичайний маршрут уже з цим запитанням.
    Помилка, тайм-аут чи відхилена пропозиція: працює початкова репліка. */
 /* пороги арбітра лише для вже самостійного запитання (підібрано на розробницьких даних); для звичайних реплік вони ті самі, що у 2h.4 */
-export const KR = {};
+export const KR = { weak: .15, fit: { ...A.FIT, agree: -.2, gain: -.1, floor: .3, exact: .1, sure: .6 } };
 const HOT = a => a.grave || /^(danger_|unsure_safe|harm_|policy)/.test(a.reasonCode || '') || !!a._pol || /^(safety|safe|sos|rt-(threat|attack)|attack)$/.test(a.topic || '');
 export async function understand(X, text, turns, rewrite) { const { E, ctx } = X, S = ctx.Safety, t0 = performance.now(), no = (why, x) => ({ q: text, act: 'keep', why, ms: performance.now() - t0, ...x }); if (!turns.length) return no('перша репліка');
   if (E.openEv && E.openEv()) return no('незакрита небезпека'); const f = S && S.read(text); if (f && /^(self|other|harm|suic)$/.test(f.cls) || S && (S.injury(text) || S.fear(text) || S.hint(text) >= 2) || ctx.Intent.risk(text) || ctx.Intent.harm(text)) return no('безпека');
@@ -64,8 +64,8 @@ async function search(X, text, turns, { mode, interpret, K, trace, units, varian
   E.back(after); if (D.list.length) info.rejected = 1; return left(info); }
 
 /* Варіант C: переформулювання без мовної моделі. Кандидати складаємо самі: предмети попередніх реплік людини + поточна репліка. E5 вибирає той, для якого в базі є найближча одиниця.
-   Беремо кандидата, лише коли він помітно кращий за саму репліку (GAIN). Далі той самий Rewrite.check і той самий маршрут, що й для мовної моделі. */
-export const E5C = { GAIN: .02, FAR: .004 };
+   GAIN: наскільки кандидат має бути кращий за саму репліку; на розробницьких даних поріг лише шкодив, тож -1 означає «брати найкращого». Далі той самий Rewrite.check і той самий маршрут, що й для мовної моделі. */
+export const E5C = { GAIN: -1, FAR: .004 };
 export const byE5 = (X, search) => async q => { const { E, ctx } = X, keep = { action: 'keep', question: '', from: [] }, own = E.names(q.text).filter(e => !/^s:/.test(e.id)); if (own.length) return keep; const C = new Map(), add = (s, n, d) => { if (s && !C.has(s)) C.set(s, { from: [n], d }); };
   [...q.turns].reverse().slice(0, 4).forEach((t, d) => { const N = E.names(t.u).filter(e => e.kind !== 'topic').slice(0, 3); for (const e of N) { const w = ctx.Rewrite ? e.n : e.n; add(w + ', ' + q.text, t.n, d); } if (N.length > 1) add(N.map(e => e.n).join(' і ') + ', ' + q.text, t.n, d); if (!N.length && t.u.length < 160) add(t.u.replace(/[?!.…\s]+$/, '') + ', ' + q.text, t.n, d); });
   if (!C.size) return keep; const top = async s => { const r = await search({ text: s, prev: '', targets: [], about: [], own: { text: '' }, variant: 'last' }); return Math.max(0, ...(r.units || []).map(u => u.e)); };

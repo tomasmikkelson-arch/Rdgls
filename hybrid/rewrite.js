@@ -37,7 +37,7 @@ globalThis.Rewrite = (() => {
     /* заперечене не може стати предметом */
     const qn = [...q.matchAll(NEG)].map(m => norm(m[1])); for (const w of neg) if (w.length > 4 && !GLUE.has(w) && attr(w) < 0 && W.some(x => same(x[1], w)) && !qn.some(x => same(x, w)) && !words(text.replace(NEG, ' ')).map(norm).some(x => same(x, w))) return no('заперечений предмет ' + w);
     /* у запитанні має лишитися щось із самої репліки або її атрибут; інакше модель переказала попереднє запитання */
-    const mine = words(text).filter(w => w.length > 2 && !GLUE.has(base(w)) && !ORD.test(w)).map(norm), QA = attrsOf(W.map(x => x[0])), OA = attrsOf(words(text)); if (mine.length && !neg.length && !mine.some(w => W.some(x => same(x[1], w))) && ![...OA].some(i => QA.has(i)) && !RELY.test(text) && !yearsOf(text).size) return no('загублено зміст репліки');
+    const mine = words(text).filter(w => w.length > 2 && !GLUE.has(base(w)) && !ORD.test(w)).map(norm), QA = attrsOf(W.map(x => x[0])), OA = attrsOf(words(text)); const kept = N.some(i => Q.includes(i)); /* назва з репліки на місці: зміст утримано */ if (mine.length && !neg.length && !kept && !mine.some(w => W.some(x => same(x[1], w))) && ![...OA].some(i => QA.has(i)) && !RELY.test(text) && !yearsOf(text).size) return no('загублено зміст репліки');
     if ([...OA].length && ![...OA].some(i => QA.has(i)) && !mine.some(w => attr(w) < 0 && W.some(x => same(x[1], w)))) return no('загублено атрибут');
     if (T.some(t => norm(words(t.u).join(' ')) === norm(words(q).join(' ')))) return no('повтор попереднього запитання'); if (norm(words(text).join(' ')) === norm(words(q).join(' '))) return no('те саме');
     return { action: 'rewrite', question: q, from, why: '' }; }
