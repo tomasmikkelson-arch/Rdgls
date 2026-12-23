@@ -36,7 +36,7 @@ const Contract = (() => {
     if (ev && ev.safe) return Intent.risk(text) ? 'unknown' : 'resolved'; if (ev && ev.now) return 'active'; if (d && /^(quote|story|negated)$/.test(d.type) || /(^| )(скилки|сколко|статистик\S*|how many|в играх?|у гри|тиммеит\S*|teammates?)( |$)/.test(f)) return 'negative'; return 'unknown'; }
   const CMP = /(^| )(поривня\S*|сравн\S*|compare\S*|versus|vs|ризниц\S*|разниц\S*|differ\S*|видризня\S*|отлича\S*)( |$)/;
   function of(plan, text) {
-    const d = plan.d, s = Engine.fold(text), named = Engine.names(plan.query || text), seen = new Set(), targets = [...idsOf(d), ...named].filter(e => !seen.has(e.id) && seen.add(e.id));
+    const d = plan.d, dq = d && d.dlg && d.text || '', s = Engine.fold(dq || text) /* продовження перевіряємо за розв'язаним запитанням, а не за обірваною реплікою */, named = Engine.names(plan.query || text), seen = new Set(), targets = [...idsOf(d), ...named].filter(e => !seen.has(e.id) && seen.add(e.id));
     const cmp = CMP.test(s); if (cmp && / (ими|imi|институт\S* масово\S* информаци\S*)( |$)/.test(' ' + s) && !targets.some(e => e.id === 's:ІМІ')) targets.push({ id: 's:ІМІ', n: 'ІМІ', kind: 'organization' }); /* «порівняй ІМІ і …»: ІМІ тут одна з цілей, а не тло */
     const ev = Engine.live && Engine.live(), clar = !!(d && d.a && d.a.clarify), risk = typeof Intent !== 'undefined' && !!(Intent.situation(plan.base || text, '') || Intent.risk(plan.base || text));
     const fromMemory = !!d || (plan.query || text) !== (plan.base || text); /* ціль узято з пам'яті розмови: випадковий збіг слів у статті її не замінює */
