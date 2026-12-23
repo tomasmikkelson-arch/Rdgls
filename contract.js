@@ -1,4 +1,4 @@
-/* Контракт плану (етап 2h): одна коротка структура про те, що саме запитано. Її складає рушій до відповіді, а перевіряє pipeline.js перед тим, як віддати
+/* Контракт плану, версія 3 (етапи 2h і 2h.2): одна коротка структура про те, що саме запитано. Її складає рушій до відповіді, а перевіряє pipeline.js перед тим, як віддати
    кандидата й записати його в пам'ять. Правило одне для всіх маршрутів (Proof, Finder, Archive, enrich): кандидат не може відповідати про іншу ціль, ніж план.
 
    Contract.of(plan, text) → {
@@ -9,13 +9,18 @@
      aspects    аспекти, які розпізнав рушій
      period     роки й місяць із запитання
      event      none | ambiguous | active | closed: стан безпекової події
-     risk       active | resolved | negative | unknown: що кажуть правила про ризик саме цієї репліки
+     risk       injury | active | resolved | negative | unknown: що кажуть правила про ризик саме цієї репліки
      limits     { archive, proof }: чи дозволено маршруту замінити готову відповідь
      understood yes | ambiguous | no }
    Contract.check(a, c, route) → { ok, why, coverage, covered, missing }: чи можна віддати кандидата a за планом c (етап 2h.1). ID самі по собі не доказ:
      ціль має бути в самому тексті або в реченні з її картки. Перевіряються також період і аспект. coverage: full, partial (є не все), none, na (уточнення, балачка).
      s:… (ІМІ, Мапа, Барометр) це необов'язкові цілі: вони часто лише тло запитання.
-   Contract.mask(text, names) → текст без власних назв: слово «доказ» у назві «Медіа Доказ» не є проханням показати доказ. */
+   Contract.mask(text, names) → текст без власних назв: слово «доказ» у назві «Медіа Доказ» не є проханням показати доказ. 
+   Версія 3 перевіряє не збіг слів, а доказ: речення або рядок картки, у якому ціль, запитаний факт, аспект і період стоять разом, плюс джерело для архіву.
+     check(a, c, route) → { ok, why, coverage: full | partial | none | na, covered, missing }
+     Маршрути: engine, archive, finder, proof, again, hybrid. Для hybrid, archive і finder діє суворий режим: предмет із пам'яті сам не приписується чужому реченню.
+     Прапорці chat, grave і keep не звільняють від перевірки. При risk = injury допомогою є лише номер медиків, картка про погрози чи статтю кодексу нею не вважається.
+   Хто користується: pipeline.js (guard, need, restore, again, replay) і hybrid/adapter.mjs. Відхилений кандидат не показується й не лишається в пам'яті. */
 const Contract = (() => {
   const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const mask = (text, names) => { let t = String(text || ''); for (const e of names || []) if (e.kind !== 'person') t = t.replace(new RegExp(esc(e.n), 'gi'), ' '); return t.replace(/[«"“][^»"”]{2,60}[»"”]/g, q => (names || []).some(e => Engine.fold(q).includes(Engine.fold(e.n)) || Engine.fold(e.n).includes(Engine.fold(q).trim())) ? ' ' : q).replace(/\s+/g, ' ').trim(); };
