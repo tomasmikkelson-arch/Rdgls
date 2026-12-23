@@ -46,6 +46,7 @@ const Proc = (() => {
     /* заперечена стадія: справа триває, заяву прийняли, провадження ще не розпочали. Далі вирішує те, що стверджено */
     const shut = polarity(f, SHUTW), no = polarity(f, SAYNO), op = polarity(f, OPENW), took = polarity(f, TOOK), dom = pol || cs || st || live, idle = has(IDLE), back = /(^| )(возобнов\S*|видновил\S*|поновил\S*|reopened|знову|снова|опят|again)( |$)/.test(f);
     if (shut.neg && (cs || live || has(MY) && pol)) return idle || prev === 'inaction' ? 'inaction' : 'opened';
+    if (live && !old && /^(registered|inaction)$/.test(prev) && op.aff && !shut.aff && !shut.neg && n <= 9 && !/\?\s*$/.test(String(text)) && !/(^| )(двер\S*|door|саит\S*|site|редакц\S*|рахунок|счет|канал\S*)( |$)/.test(f)) return 'opened'; /* «відкрили, але за хуліганством»: предмет названо раніше */
     if (op.neg && !shut.aff && dom && (cs || live) && !has(REFUSE)) return 'inaction';
     if (op.aff && back && (cs || live) && !/(^| )(чи|как|як|how|can|можна|можно)( |$)/.test(f)) return 'opened';
     const got = took.aff || has(GOT) && !/(^| )(не|havent|didnt|never|no) (\S+ )?(дали|дают|дают|видал\S*|отрим\S*|получ\S*|got|received|gave|have)( |$)/.test(f), filed = /(^| )(подав|подала|подали|подал|filed|submitted)( |$)/.test(f) && st && has(NEXT);
