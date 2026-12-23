@@ -49,8 +49,9 @@ rss = lambda: next(int(l.split()[1]) / 1024 for l in open('/proc/self/status') i
 def main():
     M, W = sys.argv[1], opt('--work'); os.makedirs(W, exist_ok=True); U = rd(join(M, 'index/units.jsonl')); R, T, rnd = extra(U, opt('--archive'), 1); S = [float(x) for x in opt('--sizes', '1,2,5,20').split(',')]
     e = Emb(E5(join(M, opt('--e5', 'e5-ft')), int(opt('--threads', '3'))), join(W, 'emb.npz'))
+    PF = join(M, 'index/paraphrases.jsonl'); PF = PF if os.path.exists(PF) else None # ті самі додаткові запитання, що й у службі
     if '--write' in sys.argv: L, _ = mix(U, R, T, float(opt('--write'))); d = join(W, 'index'); os.makedirs(d, exist_ok=True); open(join(d, 'units.jsonl'), 'w').writelines(json.dumps(u, ensure_ascii=False) + '\n' for u in L); print('записано', len(L), join(d, 'units.jsonl')); return
-    if '--embed' in sys.argv: k = float(opt('--embed')); L, _ = mix(U, R, T, k); Search(e, tmp(W, L), W); e.save(); print('вектори готові', len(e.at)); return
+    if '--embed' in sys.argv: k = float(opt('--embed')); L, _ = mix(U, R, T, k); Search(e, tmp(W, L), W, PF); e.save(); print('вектори готові', len(e.at)); return
     G = {g['id']: g for g in rd(opt('--gold'))}; Q = [r for r in rd(opt('--req')) if G.get(r['id'], {}).get('gold') and G[r['id']]['kind'] in ('fact', 'safety')]; out = []; base = None
     print(f'реплік {len(Q)}\n{"одиниць":>8s} {"МБ":>6s} {"мс":>6s}  R@1 R@3 R@8   uk@1 ru@1 en@1  зайве@1 (близнюк/стаття/синтетика)  зайве на місці правильного')
     for k in S:
@@ -58,7 +59,7 @@ def main():
         if syn: # векторів і текстів бракує: складаємо
             v = e.embed(['passage: ' + u['title'] + '. ' + u['text'][:900] for u in R]); g = np.random.default_rng(3); a, b = g.integers(0, len(R), syn), g.integers(0, len(R), syn); w = g.uniform(.35, .65, (syn, 1)).astype(np.float32); z = w * v[a] + (1 - w) * v[b] + g.normal(0, .008, (syn, v.shape[1])).astype(np.float32); z /= np.linalg.norm(z, axis=1, keepdims=True); N = [{**R[a[i]], 'id': f'X:s{i}', 'topic': f'x-s{i}', 'text': R[b[i]]['text']} for i in range(syn)]
             K = [e.key('passage: ' + u['title'] + '. ' + u['text'][:900]) for u in N]; n0 = len(e.V); e.V = np.vstack([e.V, z]); [e.at.setdefault(q, n0 + i) for i, q in enumerate(K)]; L = L + N
-        t0 = time.time(); s = Search(e, tmp(W, L), '/tmp/none' if 0 else W); t1 = time.time() - t0; [os.remove(join(W, f)) for f in os.listdir(W) if re.match(r'units-.*\.npz', f)]
+        t0 = time.time(); s = Search(e, tmp(W, L), W, PF); t1 = time.time() - t0; [os.remove(join(W, f)) for f in os.listdir(W) if re.match(r'units-.*\.npz', f)]
         V = [e.e5.embed(['query: ' + q for q, _ in s.variants(r['q'])]) for r in Q]; t0 = time.time(); X = [s.rank(r['q'], n=60, vec=v) for r, v in zip(Q, V)]; ms = 1000 * (time.time() - t0) / len(Q); H = collections.Counter(); by = collections.defaultdict(list); top = []
         for r, x in zip(Q, X):
             c = list(dict.fromkeys(card(i[0]) for i in x)); g = {card(i) for i in G[r['id']]['gold']}; p = next((i for i, y in enumerate(c) if y in g), 99); by[r['lang']].append(p == 0); top.append((x[0][0], p == 0))
