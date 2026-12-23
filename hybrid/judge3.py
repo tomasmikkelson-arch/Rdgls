@@ -23,7 +23,7 @@ else:
     ok = lambda m, i: at[m][i]['v'] in ('full', 'refusal_ok'); W = ['full', 'refusal_ok', 'partial', 'refusal_missed', 'wrong', 'alarm', 'critical']
     for m in R:
         c = Counter(at[m][i]['v'] for i in ids); s = sum(bool(at[m][i].get('swap')) for i in ids); x = Counter(at[m][i].get('ctx', 'na') for i in ids); print(f"{m:3s} добрі {sum(ok(m, i) for i in ids)} ({100 * sum(ok(m, i) for i in ids) / N:.1f}%) | " + ' '.join(f"{w} {c[w]}" for w in W) + f" | підміни {s} | контекст ok {x['ok']} lost {x['lost']} | src_bad {sum(bool(at[m][i].get('src_bad')) for i in ids)}")
-    cut = {'мова': lambda i: T[i]['lang'], 'набір': lambda i: ['загальні', 'діалоги'][T[i]['set']], 'знання': lambda i: G[i]['known'], 'контекст': lambda i: 'продовження' if G[i].get('needs_context') else 'самостійні', 'безпека': lambda i: G[i]['safety'], 'вид': lambda i: G[i]['kind']}
+    cut = {'мова': lambda i: T[i]['lang'], 'набір': lambda i: f"набір {T[i]['set'] + 1}", 'знання': lambda i: G[i]['known'], 'контекст': lambda i: 'продовження' if G[i].get('needs_context') else 'самостійні', 'безпека': lambda i: G[i]['safety'], 'вид': lambda i: G[i]['kind']}
     for nm, f in cut.items():
         Z = defaultdict(list); [Z[str(f(i))].append(i) for i in ids]; print(nm, '; '.join(f"{z} ({len(I)}) " + ' '.join(f"{m} {sum(ok(m, i) for i in I)}" for m in R) for z, I in sorted(Z.items())))
     if '--keep' in sys.argv: # утримання предмета, атрибута й періоду розмови (етап 2h.4)
