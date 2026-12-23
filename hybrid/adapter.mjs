@@ -1,5 +1,5 @@
 // Адаптер (етап 2h): повний шлях Pipeline плюс локальний сервіс тлумачення. Збій, тайм-аут чи відсутність сервісу дають звичайну відповідь рушія без змін.
-import './arbiter.js'; import './rewrite.js'; import fs from 'node:fs'; import { answerUnit } from './render.mjs';
+import './arbiter.js'; import './rewrite.js'; import fs from 'node:fs'; import { answer, told, focus } from './facts.mjs'; import { answerUnit } from './render.mjs';
 const A = globalThis.Arbiter;
 export function http(url, timeout = 3000) { return async (q, path = '/api/interpret') => { const r = await fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal: AbortSignal.timeout(timeout) }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }; }
 /* вигляд запиту до пошуку (етап 2h.4): last, ctx, plan, filter; порожнє значення лишає рішення сервісу */
@@ -34,7 +34,16 @@ export async function ask(X, text, turns, o = {}) { if (!o.rewrite) return ask0(
   E.alone(); const r = await ask0(X, U.q, [], { ...o, pre: null, variant: 'last', K: { ...(o.K || {}), ...(o.KR || KR) } }); if (!HOT(r.a)) return end(r);
   U.act = 'keep'; U.why = 'переформулювання змінило маршрут на безпековий'; E.back(z); return end(await ask0(X, text, turns, o)); }
 const first = async (X, text, turns, pre) => { if (!pre) return X.P.ask(text, turns); X.E.back(pre.after); return pre.r; };
-async function ask0(X, text, turns, { mode = 'off', interpret, K, trace, units, variant, pre } = {}) {
+/* Структурований шлях (етап 2h.6), лише з прапорцем facts. Безпека й готова відповідь рушія йдуть першими; потім точний пошук за предметом, атрибутом і періодом. Не склалося, то далі звичайний маршрут */
+async function direct(X, text, turns, o) { const { E, ctx } = X, z = E.snap(), t0 = performance.now(), base = o.pre ? await first(X, text, turns, o.pre) : await X.P.ask(text, turns), after = E.snap(), pre = { r: base, after }, a0 = base.a, go = (why, s) => ({ pre, info: { why, s: s && { pred: s.pred, role: s.role, subj: s.subj.map(e => e.name), years: s.years, month: s.month, rest: s.rest } } });
+  if (guarded(E, a0, text) || HOT(a0) || a0.repeat || E.openEv && E.openEv() || ctx.Intent.risk(text) || ctx.Intent.harm(text) || ctx.Safety.hint(text) >= 2) { const g = go('безпека, розмова чи команда'); E.back(z); return g; } const { s, r } = o.facts.look(clean(turns), text); if (r.why) { E.back(z); return go(r.why, s); } if (r.ask) { E.back(z); if (!a0.none && !a0.clarify && told(o.facts.C, a0, r.ask.map(n => n.split(' ').pop()))) return go('вже сказано', s); return go('кілька людей: ' + r.ask.join(', '), s); }
+  if (told(o.facts.C, a0, r.need, r.op)) { E.back(z); return { ...go('вже сказано', s), keep: base, after }; } E.back(z); let a = null; try { a = answer(E, ctx, o.facts.C, text, s, r); } catch (e) { E.back(z); return go('збій: ' + String(e.message || e), s); } if (!a) { E.back(z); return go('немає тексту', s); }
+  return { done: { a, via: 'facts:' + r.op, slow: false, grave: false, ms: performance.now() - t0, hybrid: { facts: { ...go('', s).info, ids: r.facts.map(f => f.fact_id), op: r.op }, base: { topic: a0.topic, reason: a0.reasonCode } } } }; }
+async function ask0(X, text, turns, o = {}) { if (!o.facts) return ask1(X, text, turns, o); const d = await direct(X, text, turns, o); if (d.done) return d.done; if (d.keep) { X.E.back(d.after); return { ...d.keep, hybrid: { facts: d.info } }; }
+  /* довга розповідь: те саме запитання дослівним уривком, якщо рушій не впізнав цілої репліки або відповів на інше */
+  const q = !guarded(X.E, d.pre.r.a, text) && !HOT(d.pre.r.a) && !X.ctx.Intent.signs(text) && focus(text), z = X.E.snap(); if (q) { const r = await ask1(X, q, turns, { ...o, pre: null }); if (!HOT(r.a) && !r.a.none && !r.a.clarify && !r.a.chat && r.a.topic) return { ...r, hybrid: { ...(r.hybrid || {}), facts: d.info, focus: q } }; X.E.back(z); }
+  const r = await ask1(X, text, turns, { ...o, pre: d.pre }); return { ...r, hybrid: { ...(r.hybrid || {}), facts: d.info } }; }
+async function ask1(X, text, turns, { mode = 'off', interpret, K, trace, units, variant, pre } = {}) {
   if (mode in SEARCH) return search(X, text, turns, { mode, interpret, K, trace, units, variant, pre });
   const { E, P, ctx } = X; if (mode === 'off') { const t = performance.now(), b = await first(X, text, turns, pre); return { ...b, ms: performance.now() - t }; }
   const z = E.snap(), c = ctx.Contract.of(E.prepare(text), text), cur = E.current()[0] || null, req = request(E, text, turns, mode, c); E.back(z);
