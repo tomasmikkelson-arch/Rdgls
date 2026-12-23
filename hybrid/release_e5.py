@@ -3,6 +3,7 @@ python hybrid/release_e5.py pack  <моделі> <дані навчання> <к
 python hybrid/release_e5.py check <тека випуску>                    звіряє розміри й SHA-256
 python hybrid/release_e5.py upload <тека випуску>                   створює випуск і завантажує файли (потрібні gh з правом на випуски й MODELS_REPO=власник/репозиторій)
 python hybrid/release_e5.py fetch <моделі>                          бере файли з випусків і звіряє їх (потрібен gh із доступом і MODELS_REPO=власник/репозиторій)
+python hybrid/release_e5.py restore <моделі> --from <тека>          те саме без мережі: <тека> містить обидві теки випусків, узяті з будь-якого приватного сховища
 Дані навчання приватні, тому сховищем має бути лише приватний репозиторій. Браузер ці файли не отримує ніколи."""
 import hashlib, json, os, shutil, subprocess, sys, tarfile
 H = os.path.dirname(os.path.abspath(__file__)); J = os.path.join; TAGS = {'base': 'e5-small-original-v1', 'ft': 'e5-small-redagalus-v1'}; MF = json.load(open(J(H, 'manifest.json')))
@@ -62,6 +63,17 @@ def upload(d):
     if subprocess.check_output(['gh', 'api', f'repos/{R}', '--jq', '.private'], text=True).strip() != 'true': sys.exit('репозиторій публічний, а дані навчання приватні')
     if check(d): return 1
     return subprocess.call(['gh', 'release', 'create', tag, '-R', R, '--prerelease', '--title', tag, '--notes', 'E5 Small, ліцензія MIT. Склад і походження в manifest.json, контрольні суми в SHA256SUMS.', *sorted(J(d, f) for f in os.listdir(d))])
+def place(d, M):
+    """файли випуску на свої місця. Спершу звіряємо всю теку, тож пошкоджена копія нічого не перезапише"""
+    if not os.path.exists(J(d, 'SHA256SUMS')): print('немає теки', d); return 1
+    if check(d): return 1
+    known = {f['path']: f['sha256'] for f in MF['files']}
+    for f in json.load(open(J(d, 'manifest.json')))['files']:
+        if '/' not in f['path']: continue
+        if known.get(f['path'], f['sha256']) != f['sha256']: print('не збігається з hybrid/manifest.json:', f['path']); return 1
+        p = J(M, f['path']); os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copy(J(d, f['asset']), p + '.part'); os.replace(p + '.part', p)
+    return 0
+def restore(M, *a): S = a[a.index('--from') + 1]; return max(place(J(S, t), M) for t in TAGS.values())
 def fetch(M):
     R = os.environ['MODELS_REPO']; bad = 0
     for tag in TAGS.values():
@@ -70,8 +82,6 @@ def fetch(M):
             if not os.path.exists(J(d, n)):
                 with open(J(d, n + '.part'), 'wb') as w: subprocess.check_call(['gh', 'api', '-H', 'Accept: application/octet-stream', f'repos/{R}/releases/assets/{i}'], stdout=w)
                 os.replace(J(d, n + '.part'), J(d, n))
-        if check(d): bad = 1; continue
-        for f in json.load(open(J(d, 'manifest.json')))['files']:
-            if '/' in f['path']: p = J(M, f['path']); os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copy(J(d, f['asset']), p)
+        bad |= place(d, M)
     return bad
-if __name__ == '__main__': a = sys.argv[1:]; sys.exit({'pack': pack, 'check': check, 'upload': upload, 'fetch': fetch}[a[0]](*a[1:]) or 0)
+if __name__ == '__main__': a = sys.argv[1:]; sys.exit({'pack': pack, 'check': check, 'upload': upload, 'fetch': fetch, 'restore': restore}[a[0]](*a[1:]) or 0)
