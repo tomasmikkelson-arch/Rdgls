@@ -14,7 +14,7 @@ if cmd == 'prep':
     for d in sorted(dn, key=lambda d: -cnt[d]): p = min(range(n), key=lambda p: size[p]); where[d] = p; size[p] += cnt[d]
     key = {}; P = [[] for _ in range(n)]
     for j, ((i, full, h), ms) in enumerate(L):
-        q = f'Q{j:04d}'; g, t = G[i], T[i]; key[q] = {'id': i, 'modes': ms}; P[where[i.split('#')[0]]].append({'q': q, 'history': [{'user': x['u'], 'assistant': x['full']} for x in hist(ms[0], i)], 'user': t['u'], 'answer': full, 'sources': R[ms[0]][i]['src'], 'known': g['known'], 'right': g['ans'], 'must': t.get('must', ''), 'bad': t.get('bad', ''), 'aspect': g.get('aspect', ''), 'period': g.get('period', ''), 'safety': g['safety'], 'note': g.get('note', ''), **({'entity': g['entity'], 'needs_context': g.get('needs_context', False)} if '--keep' in sys.argv else {})})
+        q = f'Q{j:04d}'; g, t = G[i], T[i]; key[q] = {'id': i, 'modes': ms}; P[where[i.split('#')[0]]].append({'q': q, 'history': [{'user': x['u'], 'assistant': x['full']} for x in hist(ms[0], i)], 'user': t['u'], 'answer': full, 'sources': R[ms[0]][i]['src'], 'known': g['known'], 'right': g['ans'], 'must': t.get('must', ''), 'bad': t.get('bad', ''), 'aspect': g.get('aspect', ''), 'period': g.get('period', ''), 'safety': g['safety'], 'note': g.get('note', ''), **({'entity': g['entity'], 'needs_context': g.get('needs_context', False), 'neg': g.get('neg', '')} if '--keep' in sys.argv else {})})
     json.dump(key, open(out + '/key.json', 'w'), ensure_ascii=False)
     for i, p in enumerate(P): open(f'{out}/pack{i}.jsonl', 'w').write('\n'.join(json.dumps(z, ensure_ascii=False) for z in p) + '\n'); print('пакет', i, len(p))
 else:
@@ -28,10 +28,12 @@ else:
         Z = defaultdict(list); [Z[str(f(i))].append(i) for i in ids]; print(nm, '; '.join(f"{z} ({len(I)}) " + ' '.join(f"{m} {sum(ok(m, i) for i in I)}" for m in R) for z, I in sorted(Z.items())))
     if '--keep' in sys.argv: # утримання предмета, атрибута й періоду розмови (етап 2h.4)
         for nm, I in [('усі', ids), ('продовження', [i for i in ids if G[i].get('needs_context')])] + [(l, [i for i in ids if T[i]['lang'] == l]) for l in ('uk', 'ru', 'en')] + [('uk, продовження', [i for i in ids if T[i]['lang'] == 'uk' and G[i].get('needs_context')])]:
-            print('утримано,', nm, len(I)); [print('  ', m, ' '.join(f"{w} {sum(at[m][i].get(w) == 'ok' for i in I)}/{sum(at[m][i].get(w) in ('ok', 'lost') for i in I)}" for w in ('subj', 'attr', 'per')), 'усе разом', sum(all(at[m][i].get(w) != 'lost' for w in ('subj', 'attr', 'per')) for i in I), 'з', len(I), '| підміни', sum(bool(at[m][i].get('swap')) for i in I), '| хибні відмови', sum(at[m][i]['v'] == 'refusal_missed' for i in I)) for m in R]
+            print('утримано,', nm, len(I)); [print('  ', m, ' '.join(f"{w} {sum(at[m][i].get(w) == 'ok' for i in I)}/{sum(at[m][i].get(w) in ('ok', 'lost') for i in I)}" for w in ('subj', 'attr', 'per', 'neg')), 'усе разом', sum(all(at[m][i].get(w) != 'lost' for w in ('subj', 'attr', 'per', 'neg')) for i in I), 'з', len(I), '| підміни', sum(bool(at[m][i].get('swap')) for i in I), '| хибні відмови', sum(at[m][i]['v'] == 'refusal_missed' for i in I)) for m in R]
     random.seed(5); D = defaultdict(list); [D[i.split('#')[0]].append(i) for i in ids]; K = list(D)
     def diff(a, b): d = {i: ok(b, i) - ok(a, i) for i in ids}; s = sorted(100 * sum(d[i] for k in random.choices(K, k=len(K)) for i in D[k]) / N for _ in range(4000)); return f"{b} − {a}: {100 * sum(d.values()) / N:+.1f} п.п. [{s[100]:.1f}; {s[3899]:.1f}], краще {sum(x > 0 for x in d.values())}, гірше {sum(x < 0 for x in d.values())}"
-    M = list(R); [print(diff(M[i], M[j])) for i in range(len(M)) for j in range(i + 1, len(M))]
+    full = lambda m, i: at[m][i]['v'] == 'full'; ok0 = ok
+    for nm, I in [('усі', ids), ('продовження', [i for i in ids if G[i].get('needs_context')]), ('самостійні', [i for i in ids if not G[i].get('needs_context')])]: print('повноцінні відповіді,', nm, len(I), ' '.join(f"{m} {sum(full(m, i) for i in I)} ({100 * sum(full(m, i) for i in I) / max(1, len(I)):.1f}%)" for m in R)) # окремо від обґрунтованих відмов (етап 2h.5)
+    M = list(R); ok = full; print('різниця лише за повноцінними відповідями'); [print(diff(M[i], M[j])) for i in range(len(M)) for j in range(i + 1, len(M))]; ok = ok0; print('різниця разом з обґрунтованими відмовами'); [print(diff(M[i], M[j])) for i in range(len(M)) for j in range(i + 1, len(M))]
     if '--list' in sys.argv:
         for i in ids:
             if len({at[m][i]['v'] for m in M}) > 1 or any(at[m][i]['v'] == 'critical' for m in M): print(i, {m: at[m][i]['v'] for m in M}, '|', T[i]['u'][:90], '|', at[M[-1]][i].get('note', ''))
