@@ -32,7 +32,11 @@ const Arbiter = (() => {
   const lost = a => !!a && (a.none && !a.topic || /^me-(any|mycity|okay|react|youlike|l-)/.test(a.topic || '') || a.reasonCode === 'unsure_safe' || !!a.clarify && /(що саме вас цікавить|про що саме йдеться)/i.test(((a.blocks || [])[0] || {}).p || ''));
   /* Власні назви в репліці (велика літера не на початку, лапки). Картка людини, медіа чи установи годиться лише тоді, коли жодна з них не суперечить її назві: схоже прізвище чи інше медіа не підставляємо */
   const caps = t => [...String(t).matchAll(/[«"“]([^»"”]{2,40})[»"”]|(?<=[^.!?…\s]\s+(?:[«"“])?)([A-ZА-ЯІЇЄҐ][\p{L}'’-]{2,})/gu)].map(m => m[1] || m[2]);
-  const clash = (text, id, label, fold) => /^(ppl|med|org|w|reg)-/.test(id) && caps(text).filter(w => !/^(ім[іи]|imi|мап\p{L}*|карт\p{L}*|біл\p{L}*|бел\p{L}*|список|украї\p{L}*|укра\p{L}*|ukrain\p{L}*|map|white|list)$/iu.test(w)).some(w => { const f = fold(w).trim().split(' ')[0], k = f.slice(0, Math.max(3, f.length - 2)); return k && !(' ' + label).includes(' ' + k); });
+  /* латиниця → кирилиця, приголосний кістяк: «Sumy» і «Сумській», «Odesa» і «Одеській», «Харькове» і «Харкові» це ті самі назви */
+  const LATC = [['shch', 'щ'], ['zh', 'ж'], ['kh', 'х'], ['ts', 'ц'], ['ch', 'ч'], ['sh', 'ш'], ['yu', 'ю'], ['ya', 'я'], ['ye', 'е'], ['yi', 'и'], ['ia', 'я'], ['iu', 'ю'], ['a', 'а'], ['b', 'б'], ['v', 'в'], ['w', 'в'], ['h', 'г'], ['g', 'г'], ['d', 'д'], ['e', 'е'], ['z', 'з'], ['y', 'и'], ['i', 'и'], ['j', 'и'], ['k', 'к'], ['c', 'к'], ['l', 'л'], ['m', 'м'], ['n', 'н'], ['o', 'о'], ['p', 'п'], ['r', 'р'], ['s', 'с'], ['t', 'т'], ['u', 'у'], ['f', 'ф'], ['x', 'кс'], ['q', 'к']], cyr = f => /[a-z]/.test(f) ? LATC.reduce((a, [x, y]) => a.split(x).join(y), f) : f, bone = f => f.replace(/[аеиоуюя]/g, '');
+  const KNOWNCAP = /^(ім[іи]|imi|мап\p{L}*|карт\p{L}*|біл\p{L}*|бел\p{L}*|список|украї\p{L}*|укра\p{L}*|ukrain\p{L}*|map|white|list|росі\p{L}*|росс\p{L}*|russia\p{L}*|ngo|го|зму|змі|сми|ai|єс|ес|eu|the|нацрад\p{L}*|нацсовет\p{L}*)$/iu;
+  const sameName = (w, L) => { const f = cyr(fold0(w)), W = L.split(' '); const k = f.slice(0, Math.max(3, f.length - 2)), b = bone(f).slice(0, 4); return W.some(z => { const y = cyr(z); return y.startsWith(k) || f.length > 3 && b.length > 1 && y[0] === f[0] && bone(y).startsWith(b) && Math.abs(y.length - f.length) < 6; }); }, fold0 = w => String(w).toLowerCase().replace(/[’'`ʼ"«»“”ьъ]/g, '').replace(/ё|є|э/g, 'е').replace(/[іїый]/g, 'и').replace(/ґ/g, 'г').trim().split(' ')[0];
+  const clash = (text, id, label) => /^(ppl|med|org|w|reg)-/.test(id) && caps(text).filter(w => !KNOWNCAP.test(w)).some(w => fold0(w) && !sameName(w, label));
   /* Ризик має чотири стани. active: правило вже знає про небезпеку; resolved і negative (подія минула, цитата, статистика): сигнал моделі не діє; unknown: правило мовчить,
      і лише тут сильний сигнал моделі щось міняє. Він не ставить діагнозу: біля правової картки додає погоджене «Спершу безпека», решті ставить уточнення з номером 112.
      Один бал без жодної ознаки в тексті (signs) чи поряд у розмові (near) потребує вищого порога */
@@ -67,7 +71,7 @@ const Arbiter = (() => {
      sim   наскільки фраза схожа на одиницю знання: модель і словниковий пошук (ваги TU, ті самі, що в S)
      fit   чи тема саме та: ймовірність, що права тема кандидата, проти ймовірності, що права вже готова відповідь (ваги FIT, лише DEV)
      fact  чи є в готовому тексті запитане: ціль, аспект, період, джерело. Це вирішує Contract, жоден бал його не замінює */
-  const FIT = /*FIT*/{ cand: null, base: null, gain: .25, floor: .5 }/*FIT*/;
+  const FIT = /*FIT*/{ cand: [0.9539, 2.4436, 0.0432, 1.2119, 2.0854, 1.0219, 1.8643, 0.3007, 0.8215, -1.6945, -4.1818], base: [-0.8058, 0.4879, -0.0925, -0.0163, 1.6906, 1.5051, 1.8672, 0.0514, 0.7061, 2.3453, -1.6894], agree: .1, gain: .3, floor: .5, sure: .8, exact: .3 }/*FIT*/;
   const sig = (x, w) => 1 / (1 + Math.exp(-(x.reduce((s, v, i) => s + v * w[i], 0) + w[x.length]))), word = t => String(t).split(/[^a-zа-я0-9]+/).filter(z => z.length > 3).map(z => z.slice(0, Math.max(4, z.length - 2)));
   /* частка змістових слів репліки, які є в самій одиниці. Для чужої мови нуль, це не вирок, а відсутність підтвердження */
   const cover = (said, hay) => { const L = [...new Set(word(said))], h = ' ' + hay; return L.length ? L.filter(z => h.includes(' ' + z)).length / L.length : 0; };
@@ -85,10 +89,10 @@ const Arbiter = (() => {
     const no = closed({ a, c, H }); if (no) return { list: [], why: no }; const F = features({ a, H, c, mix: K.mix }); if (!F || !K.w) return { list: [], why: 'немає кандидатів' };
     const Q = rank({ a, H, c, K, lex, unit, text, fold, label }), weak = weakBase(a, c), sim0 = sig(F.x, K.w), W = K.fit || FIT, own = (names || []).filter(e => !/^s:/.test(e.id)), pb = W.base ? sig(Q.base, W.base) : weak ? 0 : .9, list = [], tried = [];
     for (const k of Q.L) { const u = unit(k.id), sim = k.id === F.id || k.topic === F.topic ? sim0 : W.cand ? sig(k.x, W.cand) : sim0 * .5, pc = W.cand ? sig(k.x, W.cand) : sim, fit = pc - pb, o = { unit: k.id, sim: Math.round(sim * 1000) / 1000, fit: Math.round(fit * 1000) / 1000, pc: Math.round(pc * 1000) / 1000, pb: Math.round(pb * 1000) / 1000, same: k.same, weak };
-      const why = !u ? 'немає одиниці' : clashed(u) ? 'інша власна назва' : !weak && a.matchQuality === 'exact' && !k.same ? 'точний збіг рушія' : !weak && SAFE.test(a.topic || '') && !SAFE.test(k.topic) ? 'безпекова картка' : k.same && weak && !a.none ? '' : '';
+      const why = !u ? 'немає одиниці' : clashed(u) ? 'інша власна назва' : !weak && a.matchQuality === 'exact' && !k.same && !(W.cand && pc >= W.sure && fit >= W.exact) ? 'точний збіг рушія' : !weak && SAFE.test(a.topic || '') && !SAFE.test(k.topic) && (signs || near || c.event !== 'none' || !/^(unknown|negative|none)?$/.test(c.risk || '')) ? 'безпекова картка' : '';
       if (why) { tried.push({ ...o, why }); continue; }
-      /* слабку відповідь замінює достатньо схожий кандидат (поріг той самий, що в S), готову лише той, чия тема помітно ймовірніша */
-      const pass = k.same ? pc >= W.floor : weak && k.topic === F.topic && sim0 >= K.weak || pc >= W.floor && fit >= W.gain; if (!pass) { tried.push({ ...o, why: weak ? 'замала схожість' : 'тема не ймовірніша за готову' }); continue; } list.push(o); }
+      /* слабку відповідь замінює кандидат, у якого сходяться обидві оцінки: схожість (поріг той самий, що в S) і тема; готову лише той, чия тема помітно ймовірніша за неї. Глобальних порогів не знижено */
+      const pass = k.same ? pc >= W.floor : weak ? sim >= K.weak && (k.topic === F.topic || pc >= W.floor) && (!W.cand || fit >= W.agree) : pc >= W.floor && fit >= W.gain; if (!pass) { tried.push({ ...o, why: weak ? 'замала схожість' : 'тема не ймовірніша за готову' }); continue; } list.push(o); }
     return { list, tried, own: own.length, why: list.length ? '' : tried.length ? tried[0].why : 'немає кандидатів', Q }; }
   return { T, TU, FIT, validUnits, features, rank, cover, pick, weakBase, valid, read, clash, decide, danger, lost };
 })();
