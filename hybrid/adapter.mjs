@@ -22,7 +22,7 @@ export async function ask(X, text, turns, { mode = 'off', interpret, K, trace, u
   const after = E.snap(); E.back(z); let a = null; try { a = D.do === 'first' ? (E.back(after), E.safeFirst(base.a)) : D.do === 'worry' ? E.worry(text) : D.do === 'neutral' || D.do === 'ask' ? E.neutral(text, D.opts) : E.askAs(text, D); } catch (e) { info.fail = String(e.message || e); }
   const ok = a && (D.do === 'first' || D.do === 'worry' || D.do === 'neutral' || D.do === 'ask' || !a.none && !a.clarify && ctx.Contract.check(a, plan2(E, c, names, D), 'hybrid').ok);
   if (!ok) { E.back(after); info.rejected = 1; return { ...base, ms: performance.now() - t0, hybrid: info }; }
-  return { a: ctx.Envelope.finish(a, { route: 'engine' }), via: 'hybrid:' + D.do, slow: false, grave: false, ms: performance.now() - t0, hybrid: info }; }
+  const z2 = ctx.Envelope.finish(a, { route: 'engine' }); if (E.saw) E.saw(z2); return { a: z2, via: 'hybrid:' + D.do, slow: false, grave: false, ms: performance.now() - t0, hybrid: info }; }
 /* план після підказки (етап 2h.2): усі цілі контракту лишаються обов'язковими. Модель може лише додати ціль, до якої прив'язала репліку, коли план своєї не мав */
 function plan2(E, c, names, D) { if (c.targets.some(t => !/^s:/.test(t.id)) || !D.entity) return c; const cur = E.current().find(e => e.id === D.entity); return cur && !c.targets.some(t => t.id === cur.id) ? { ...c, targets: [...c.targets, { id: cur.id, n: cur.n, kind: cur.kind }], memory: [...(c.memory || []), cur.id] } : c; }
 
@@ -34,7 +34,8 @@ async function search(X, text, turns, { mode, interpret, K, trace, units }) { co
   const lex = E.lex(text, 5), names = E.names(text), near = turns.slice(-3).some(t => t.a && (/^(danger|unsure_safe|safe)/.test(t.a.reasonCode || '') || /^(safety|safe|rt-(threat|attack)|attack|police)/.test(t.a.topic || ''))), KK = { ...A.T, ...A.TU[mode], ...(K || {}) };
   const D = A.pick({ a: base.a, c, H, names, near, signs: ctx.Intent.signs(text), unit: id => units.get(id), clashed: u => A.clash(text, u.kind === 'person' || u.kind === 'map' || u.kind === 'org' ? 'ppl-' : u.topic, E.fold([u.title, ...(u.alias || []), u.text].join(' ')) + ' ' + E.label(u.topic), E.fold), K: KK, lex, text, fold: E.fold, label: E.label, dialog: req.dialog });
   const info = { D: D.do ? D : null, why: D.why, tried: D.tried || [], ...(trace ? { F: A.features({ a: base.a, H, c, mix: KK.mix }), Q: D.Q || A.rank({ a: base.a, H, c, K: KK, lex, unit: id => units.get(id), text, fold: E.fold, label: E.label }), H: { units: H.units.slice(0, 8), own: H.own, safety: H.safety, intent: H.intent }, contract: base.contract } : {}), base: { topic: base.a.topic, reason: base.a.reasonCode } };
-  const after = E.snap(), done = (a, d) => ({ a, via: 'hybrid:' + d, slow: false, grave: false, ms: performance.now() - t0, hybrid: info });
+  /* як і Pipeline.out: у пам'яті лишається саме та відповідь, яку побачила людина (етап 2h.4) */
+  const after = E.snap(), done = (a, d) => (E.saw && E.saw(a, 1), { a, via: 'hybrid:' + d, slow: false, grave: false, ms: performance.now() - t0, hybrid: info });
   if (D.do) { let a = null; try { if (D.do === 'worry') E.back(z); a = D.do === 'first' ? E.safeFirst(base.a) : E.worry(text); } catch (e) { info.fail = String(e.message || e); } if (a) return done(ctx.Envelope.finish(a, { route: 'engine' }), D.do); E.back(after); return left(info); }
   /* кандидати по черзі. Кожен проходить повний контракт репліки (усі цілі, аспект, період, джерело); не пройшов, то й сліду в пам'яті не лишає */
   const shown = plain(base.a), need = c && ctx.Pipeline && ctx.Pipeline.need ? ctx.Pipeline.need(c) : undefined;
