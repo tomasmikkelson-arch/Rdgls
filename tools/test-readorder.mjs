@@ -1,0 +1,10 @@
+/* Порядок, у якому прочиталися файли архіву, не має змінювати відповідь: node tools/test-readorder.mjs [--root тека]
+   Ті самі розмови йдуть кілька разів, щоразу з іншими затримками читання. Відповіді мають збігтися дослівно. */
+import fs from 'node:fs'; import path from 'node:path'; import { loadEngine } from '../hybrid/load.mjs';
+const k = process.argv.indexOf('--root'), root = path.resolve(k > 0 ? process.argv[k + 1] : new URL('..', import.meta.url).pathname);
+const D = ['сколько нарушений свободы слова зафиксировали в 2025 году|ой, я ошиблась, за 2022', 'Скільки порушень свободи слова було у 2025 році?|а у 2023?|звідки це?', 'Скільки медіа в Білому списку?|доведи', 'Що таке Барометр свободи слова?|звідки ці дані?|а за 2024?', 'Хто директорка ІМІ?|звідки ти це знаєш?',
+  'Скільки медіа на Мапі?|де про це написано?', 'покажи барометр за жовтень 2025|а за вересень?', 'що писав ІМІ про джинсу в Одесі|ще', 'статті про SLAPP за 2024 рік|покажи ще', 'Який штраф за перешкоджання журналісту?|пруфи?', 'How many press freedom violations in 2025?|source?|and in 2022?', 'мониторинг стандартов в регионах|а в Харькове?'];
+const hash = s => { let h = 7; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }, res = [];
+for (let r = 0; r < 4; r++) { const X = loadEngine({ root }); X.ctx.Archive.use('archive/', async p => { if (r) await new Promise(f => setTimeout(f, hash(p + r) % 25)); const t = await fs.promises.readFile(path.join(root, 'archive', p), 'utf8'); return /\.json$/.test(p) ? JSON.parse(t) : t; });
+  const o = []; for (const d of D) { X.reset(); const T = []; for (const u of d.split('|')) { const { a } = await X.P.ask(u, T); T.push({ u, a }); o.push([d + ' · ' + u, JSON.stringify([a.topic, a.title, a.blocks, a.src])]); } } res.push(o); }
+let bad = 0; res[0].forEach(([n], i) => { const v = new Set(res.map(o => o[i][1])); if (v.size > 1) { bad++; console.log('✗', n, '| варіантів', v.size); } }); console.log(bad ? `не пройшло ${bad} з ${res[0].length}` : `усі ${res[0].length} пройшли`); process.exit(bad ? 1 : 0);
