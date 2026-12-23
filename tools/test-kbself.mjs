@@ -1,0 +1,7 @@
+// Самоузгодженість (етап 2h.3): кожна відповідь самої бази на власне канонічне запитання має проходити контракт на суворому маршруті.
+// node tools/test-kbself.mjs [--part=i/n]. Без індексу моделей: беремо теми, людей, організації й періоди Барометра просто з бази
+import { loadEngine } from '../hybrid/load.mjs';
+const X = loadEngine(), C = X.ctx.Contract, P = (process.argv.find(a => a.startsWith('--part=')) || '--part=1/1').slice(7).split('/').map(Number), D = X.run('REGDATA'), f1 = v => Array.isArray(v) ? f1(v[0]) : v;
+const Q = [...X.ctx.TOPICS.filter(t => !t.chat && !/^(me-|safe)/.test(t.id)).map(t => f1(t.q) || t.w || t.t), ...D.people.map(p => `Хто це ${p[0]}?`), ...D.orgs.map(o => `Що таке ${o[0]}?`), ...[2019, 2020, 2021, 2022, 2023, 2024, 2025].map(y => `Скільки порушень свободи слова було у ${y} році?`), ...X.run('Facts').baro.MON.slice(0, 11).map(m => `Скільки порушень свободи слова було за ${m} 2026 року?`)].filter(q => typeof q === 'string');
+let n = 0; const bad = []; Q.forEach((q, i) => { if (i % P[1] !== P[0] - 1) return; X.reset(); const c = C.of(X.E.prepare(q), q), a = X.E.ask(q); if (!a || a.none || a.clarify || a.chat || c.risk === 'active' || /^(safety|safe)/.test(a.topic || '')) return; n++; const v = C.check(a, c, 'hybrid'); if (!v.ok && v.claim) bad.push(`${q} → ${a.topic}: ${v.why}`); });
+bad.forEach(x => console.log('✗ ' + x)); console.log(bad.length ? `не пройшло ${bad.length} з ${n}` : `усі ${n} пройшли`); process.exit(bad.length ? 1 : 0);
