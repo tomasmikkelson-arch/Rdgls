@@ -18,6 +18,8 @@
      missingEntityIds    названі в запитанні, але відсутні в перевірених джерелах (unknown:Ім'я)
      excludedEntityIds   явно виключені («не про Дячук»)
      sourceRefs          джерела відповіді [{ key?, title, url? }]
+     ruleIds             правила політики (policy.js), які спрацювали для цієї відповіді, у порядку пріоритету
+     policyVersion       версія політики (чернетка, поки ІМІ не погодить)
      route               engine | finder | proof | archive | deep | again | replay
      queryLang           uk | ru | en, мова запитання. Відповідь завжди українською
      canVary             чи можна «Інша відповідь», «Коротше», «Докладніше»: лише для відповіді з рецептом (recipe). Уточнення, «немає даних»,
@@ -25,13 +27,15 @@
 const Envelope = (() => {
   const VERSION = 1;
   const MODES = ['answer', 'clarify', 'no_info'], CONF = ['high', 'medium', 'low'], QUALITY = ['exact', 'similar', 'context', 'weak', 'none'];
-  const ROUTES = ['engine', 'finder', 'proof', 'archive', 'deep', 'again', 'replay'];
+  const ROUTES = ['engine', 'finder', 'proof', 'archive', 'deep', 'again', 'replay', 'restore'];
   // причина → яка якість відповіді для неї природна (engine може понизити, якщо була близька інша тема)
   const REASONS = {
-    match: 'exact', multi_entity: 'exact', clarified: 'exact', aspect: 'exact', privacy: 'exact', exclusion: 'exact',
+    match: 'exact', multi_entity: 'exact', clarified: 'exact', aspect: 'exact', bound: 'context', corrected: 'context', privacy: 'exact', exclusion: 'exact',
+    unsure_safe: 'none', situation: 'exact', named_media: 'exact',
     context: 'context', pronoun: 'context', ordinal: 'context', known_entity: 'context', plural: 'context', continuation: 'context',
     search: 'similar', deep_guess: 'similar', aspect_partial: 'similar',
     no_match: 'none', context_no_info: 'none', aspect_no_info: 'none',
+    policy: 'exact', policy_refusal: 'exact', policy_fallback: 'none', self: 'exact', unknown_entity: 'none', entity_mismatch: 'none', multi_part: 'exact', continuation_after: 'none', danger_other: 'weak', danger_now: 'weak', danger_next: 'weak', repeat_empty: 'none', danger_clarify: 'none', danger_quote: 'none', expand: 'exact', shorten: 'exact', unknown_referent: 'none',
     ambiguous_referent: 'none', ordinal_unresolved: 'none', pronoun_unresolved: 'none', continuation_unresolved: 'none', plural_unresolved: 'none',
   };
   const ID_FIELDS = ['entityIds', 'requestedEntityIds', 'resolvedEntityIds', 'missingEntityIds', 'excludedEntityIds'];
@@ -41,6 +45,7 @@ const Envelope = (() => {
   function sources(a) {
     const S = reg(), out = [], seen = new Set(), add = r => { const k = r.url || r.key; if (k && !seen.has(k)) { seen.add(k); out.push(r); } };
     for (const k of a.src || []) { const s = S[k]; add(s ? { key: k, title: s[0], url: s[2] || '' } : { key: k, title: '', url: '' }); }
+    for (const b of a.blocks || []) if (b.doc && b.doc.s) { const s = S[b.doc.s]; add({ key: b.doc.s, title: s ? s[0] : '', url: s ? s[2] || '' : '' }); } /* документ, з якого взято цитату, теж джерело: інакше впевненість залежала від того, яку додаткову частину випадково додано до картки */
     for (const b of a.blocks || []) { const f = b.found || b.cite; if (f && f.u) add({ title: f.t || '', url: f.u }); }
     return out;
   }
@@ -50,6 +55,8 @@ const Envelope = (() => {
     const m = mode(a), q = a.matchQuality; if (m !== 'answer' || q === 'none' || q === 'weak') return 'low';
     let c = q === 'exact' && (a.sourceRefs || []).length ? 'high' : 'medium';
     if ((a.missingEntityIds || []).length && c === 'high') c = 'medium';
+    // POL-CONF: усі запитані сутності мають бути у відповіді зі змістом (крім відмов за правилом, де змісту навмисно немає)
+    if (c === 'high' && !/^(privacy|policy_refusal)$/.test(a.reasonCode || '') && !/^(ppl-priv|ppl-fake|pol-secret)$/.test(a.topic || '') && (a.requestedEntityIds || []).some(id => !(a.entityIds || []).includes(id))) c = 'medium';
     return c;
   }
   // дописати чи перерахувати конверт. f: { route, lang } — необов'язково. Можна викликати скільки завгодно разів
@@ -69,6 +76,7 @@ const Envelope = (() => {
     a.requestedEntityIds = uniq([...a.requestedEntityIds, ...a.resolvedEntityIds, ...a.missingEntityIds]);
     if (f.route) a.route = f.route; if (!ROUTES.includes(a.route)) a.route = 'engine';
     if (f.lang) a.queryLang = f.lang; if (!/^(uk|ru|en)$/.test(a.queryLang || '')) a.queryLang = 'uk';
+    if (typeof Policy !== 'undefined') Policy.stamp(a); else a.ruleIds = Array.isArray(a.ruleIds) ? a.ruleIds : [];
     a.sourceRefs = sources(a); a.confidence = confidence(a);
     a.canVary = !!(a.recipe && a.recipe.length) && a.responseMode === 'answer' && !a.chat && !a.fixed && !/^(archive|find|proof)$/.test(a.topic || '');
     delete a.score;
@@ -91,6 +99,8 @@ const Envelope = (() => {
     if (!ROUTES.includes(a.route)) p.push(`маршрут ${a.route}`);
     if (!/^(uk|ru|en)$/.test(a.queryLang || '')) p.push(`мова ${a.queryLang}`);
     if (!Array.isArray(a.sourceRefs)) p.push('sourceRefs не масив');
+    if (!Array.isArray(a.ruleIds)) p.push('ruleIds не масив');
+    else if (typeof Policy !== 'undefined') { for (const id of a.ruleIds) if (!Policy.RULES.some(r => r.id === id)) p.push(`невідоме правило ${id}`); if (a.policyVersion !== Policy.VERSION) p.push('немає policyVersion'); }
     if (typeof a.canVary !== 'boolean') p.push('немає canVary');
     else if (a.canVary && (a.responseMode !== 'answer' || !(a.recipe && a.recipe.length))) p.push('canVary без рецепта чи не для відповіді');
     if (p.length) return p;
